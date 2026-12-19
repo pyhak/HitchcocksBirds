@@ -55,15 +55,21 @@ Lahtised: kiire tagasitee järel puuduv lind, tegelik aktiivne Clear-quest ja ra
 
 [Raport ee4e236](https://github.com/pyhak/HitchcocksBirds/blob/ee4e23665cdbe02d9a46715aa74c20463e9c3ee0/docs/reports/E1c.2.md). Ülevaataja käivitas 11/11 Python-testi ja kontrollis hilinenud surma pärast reset'i. Kuue rea kokkuvõte eristab ID 180 kadumist 46,288 s järel ning ID 188 väljas tapmist. Pidev mängija kohalolek ja kadumise põhjus on tõendamata. Skripti edukas väljumine kinnitab käivituskontrolli, gameplay tulemus tuleb eraldi hinnata.
 
-## Aktiivne ülesanne E1c.3 – üks automaatne püsimiskatse
+## E1c.3 ülevaatus – PASS ettevalmistusele
 
-Haru `feat/e1b-single-bird`, baas `ee4e236`. Valmista ette üks kohalik test. Ära käivita mängu ega jälgi ekraani. Üks build ja sihitud offline-testid. Ära tee üldist testiraamistikku.
+[Raport 1e96887](https://github.com/pyhak/HitchcocksBirds/blob/1e9688775e41e28e7f9fdee61b1e76f627b57273/docs/reports/E1c.3.md). Ülevaataja käivitas 18/18 Python-testi ning bash -n. Kohalik raport kinnitab MCS build'i. Mängus laadimine ja 60 s püsimiskatse on NOT TESTED.
 
-- Lisa valikuline `--hold-test` olemasolevale `prototype --early` testikäivitusele. Ainult eraldatud üksikmäng ja sama terve testmaja. Kasuta olemasolevat diagnostikat. Ära muuda taimerit, spawni, AI-d ega mängija olekut.
-- Mõõda sama varajase linnu ID, instantsi, ala, indeksi ja reset'i piires 60 s aktiivset mänguaega. Kontrolli elus kohaliku mängija pidevat lähedust (katseparameeter kuni 80 plokki POI XZ-piirist), vanilla touch'i puudumist, linnu olemasolu ja taimerit. Paus, laadimine, proovide lünk, surm, reset, lahkumine, touch või ID vahetus ei tohi anda ekslikku PASS-i ega väidet taimeri põhjuslikkusest.
-- Loo piiratud väljundiga kohalik otsus PASS (püsis), FAIL (kadus kehtiva vaatluse ajal) või INCONCLUSIVE (andmed puuduvad või katse katkes). Kontrolli sünteetiliselt vähemalt püsivat, kaduvat ja katkestatud vaatlust. Vana logi on uue mõõtmise jaoks ebapiisav.
-- Anna üks käivituskäsk ning lühike mängijajuhis koos E1c.1 teadaoleva vaatepunktiga. Tulemus kuva terminalis automaatselt, ilma et kasutaja peaks logi otsima. Mängija saab ise ühe korra katse läbi teha. Varem toiminud režiimid säilivad.
-- Raport `docs/reports/E1c.3.md` kuni 10 rida, commit ja push. Piirdu aktiivse ülesandega, ära loe varasemaid raporteid tervikuna. Kui otsene takistus, dokumenteeri see ja säilita tehtu.
+## Järgmine samm – üks kohalik mängijakatse
+
+Haru `feat/e1b-single-bird`. Repo juurest tavalisest graafilisest terminalist, Steam avatud:
+
+```bash
+bash tools/trial.sh prototype --early --hold-test
+```
+
+Vali värske Offline Pregen06k01. Pärast STARTUP OK mine väljapoole POI 80 ploki puhvrit (enne katset konsoolis `tp 247 42 -985 n`). Lähene väljast jalgsi, varjatud valiku koht oli (247,39,-940). Püsi elus läheduses. Pärast valikut väldi pausi, teleporti, maja triggerit ja linnu tapmist. Terminal kuvab automaatselt HOLD PASS/FAIL/INCONCLUSIVE. Jaga ainult seda ühte rida; alglogi jääb kohalikuks. Mängutesti ajaks ei ole Codexi sessiooni vaja.
+
+Pärast tulemust otsustame E1c.4 konkreetse paranduse. Kui FAIL, kontrollime ühe linnu elutsükli ja taimeri, kui INCONCLUSIVE, kasutame põhjust järgmise sihitud katse jaoks. Ära alusta uue suure testiraamistiku loomist.
 
 ## Üldine limiidi kokkuhoid
 
