@@ -57,9 +57,9 @@ Lahtised: kiire tagasitee järel puuduv lind, tegelik aktiivne Clear-quest ja ra
 
 ## E1c.3 ülevaatus – PASS ettevalmistusele
 
-[Raport 1e96887](https://github.com/pyhak/HitchcocksBirds/blob/1e9688775e41e28e7f9fdee61b1e76f627b57273/docs/reports/E1c.3.md). Ülevaataja käivitas 18/18 Python-testi ning bash -n. Kohalik raport kinnitab MCS build'i. Mängus laadimine ja 60 s püsimiskatse on NOT TESTED.
+[Raport 1e96887](https://github.com/pyhak/HitchcocksBirds/blob/1e9688775e41e28e7f9fdee61b1e76f627b57273/docs/reports/E1c.3.md). Ülevaataja käivitas 18/18 Python-testi ning bash -n. Kohalik raport kinnitab MCS build'i. Kasutaja reaalses katses laadis mod ja loodi ID 176, indeks 0, (239.50,49.15,-877.50), 50.15 ploki kaugusel. Begin present=1 timer=896, 0,565 s hiljem interrupt clock-gap. Püsimist ei mõõdetud. Logis on Selected rida kahe tühikuga, parser ootab ühte.
 
-## Järgmine samm – üks kohalik mängijakatse
+## E1c.3 esialgne mängijakatse – INCONCLUSIVE
 
 Haru `feat/e1b-single-bird`. Repo juurest tavalisest graafilisest terminalist, Steam avatud:
 
@@ -69,7 +69,13 @@ bash tools/trial.sh prototype --early --hold-test
 
 Vali värske Offline Pregen06k01. Pärast STARTUP OK mine väljapoole POI 80 ploki puhvrit (enne katset konsoolis `tp 247 42 -985 n`). Lähene väljast jalgsi, varjatud valiku koht oli (247,39,-940). Püsi elus läheduses. Pärast valikut väldi pausi, teleporti, maja triggerit ja linnu tapmist. Terminal kuvab automaatselt HOLD PASS/FAIL/INCONCLUSIVE. Jaga ainult seda ühte rida; alglogi jääb kohalikuks. Mängutesti ajaks ei ole Codexi sessiooni vaja.
 
-Pärast tulemust otsustame E1c.4 konkreetse paranduse. Kui FAIL, kontrollime ühe linnu elutsükli ja taimeri, kui INCONCLUSIVE, kasutame põhjust järgmise sihitud katse jaoks. Ära alusta uue suure testiraamistiku loomist.
+## Aktiivne ülesanne E1c.3a – parandada kaks konkreetset testiprobleemi
+
+Haru `feat/e1b-single-bird`, baas 1e96887. Ainult HoldTest ja hold_summary. Ära käivita mängu. 
+- Selected logi kahe tühiku tõttu ei sobi parseriga. Tee vorming ühtlaseks ja parser tolerantseks vana ning uue logi suhtes. Lisa päris logivorminguga regressioonitest.
+- Clock-gap juhtumi puhul erista logis konkreetne katkestuse tingimus (frame delta, wall delta, active delta, tick age, drift) ning turvaline mõõdetud arv. Säilita PASS-i eeltingimused. Ära käsitle pelgalt ühe sleeper volume'i tick-paigalolekut mängu pausina, kui mänguaeg jätkub ja maailm/identiteet/tegelik lähedus on kontrollitud; põhjenda, kui jätad kontrolli alles. Ära tee kadumise põhjust kindlaks taimeri põhjal üksi.
+- Loe säilinud ID 176 kohaliku logi lühikest taastamisjada, kui see on kättesaadav, ära loe toorlogi mudelisse. Raporteeri kas pärast interrupti lind kadus, mis taimeriga, kas oli update touch. Märgi teadmata, kas elus mängija püsis lähedal.
+- Üks build, üks offline testikäsk, raport kuni 8 rida, commit ja push. Mängutesti teeb kasutaja pärast seda oma terminalis. Ära muuda modi mängukäitumist.
 
 ## Üldine limiidi kokkuhoid
 
