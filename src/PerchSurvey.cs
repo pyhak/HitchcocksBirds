@@ -27,12 +27,7 @@ namespace HitchcocksBirds
             {
                 var p = GameManager.Instance.GetDynamicPrefabDecorator().GetPrefabFromWorldPos(228, -892);
                 if (Diagnostics.Area(p) != 2) return;
-                var b = p.boundingBoxPosition;
-                var s = p.boundingBoxSize;
-                // Wait until the whole footprint has colliders.
-                for (int x = 0; x <= s.x; x += 4)
-                    for (int z = 0; z <= s.z; z += 4)
-                        if (!w.IsChunkAreaCollidersLoaded(new Vector3(b.x + x, b.y + s.y, b.z + z))) return;
+                if (!Loaded(w, p)) return;
                 done = true;
                 Volumes(p);
                 Surfaces(w, p);
@@ -42,6 +37,17 @@ namespace HitchcocksBirds
                 done = true;
                 Log.Out(Tag + "failed reason=" + ex.GetType().Name);
             }
+        }
+
+        // The whole footprint has colliders.
+        internal static bool Loaded(World w, PrefabInstance p)
+        {
+            var b = p.boundingBoxPosition;
+            var s = p.boundingBoxSize;
+            for (int x = 0; x <= s.x; x += 4)
+                for (int z = 0; z <= s.z; z += 4)
+                    if (!w.IsChunkAreaCollidersLoaded(new Vector3(b.x + x, b.y + s.y, b.z + z))) return false;
+            return true;
         }
 
         static void Volumes(PrefabInstance p)
@@ -58,15 +64,16 @@ namespace HitchcocksBirds
             }
         }
 
-        struct Cell { public int x, z; public float y; public bool slope, roomy; }
+        internal struct Cell { public int x, z; public float y; public bool slope, roomy; }
 
-        static void Surfaces(World w, PrefabInstance p)
+        // Shared by E1d.2: exposed top surfaces of the prefab where a sitting vulture fits.
+        internal static Dictionary<long, Cell> Scan(World w, PrefabInstance p, out int entity, out int steep,
+            out int box, SortedDictionary<int, int> boxY)
         {
             var b = p.boundingBoxPosition;
             var s = p.boundingBoxSize;
             var cells = new Dictionary<long, Cell>();
-            int entity = 0, steep = 0, box = 0;
-            var boxY = new SortedDictionary<int, int>();
+            entity = 0; steep = 0; box = 0;
             for (int x = 0; x < s.x; x++)
                 for (int z = 0; z < s.z; z++)
                 {
@@ -91,14 +98,22 @@ namespace HitchcocksBirds
                         box++;
                         int key = Mathf.FloorToInt(contact.y);
                         int old;
-                        boxY.TryGetValue(key, out old);
-                        boxY[key] = old + 1;
+                        if (boxY != null) { boxY.TryGetValue(key, out old); boxY[key] = old + 1; }
                         continue;
                     }
                     bool roomy = !Physics.CheckBox(hit.point + Vector3.up * (1.05f + lift * 4 / 3), new Vector3(.4f, 1f, .4f),
                         Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                     cells[Key(x, z)] = new Cell { x = x, z = z, y = contact.y, slope = hit.normal.y < .99f, roomy = roomy };
                 }
+            return cells;
+        }
+
+        static void Surfaces(World w, PrefabInstance p)
+        {
+            var b = p.boundingBoxPosition;
+            int entity, steep, box;
+            var boxY = new SortedDictionary<int, int>();
+            var cells = Scan(w, p, out entity, out steep, out box, boxY);
             // Flood fill 4-neighbours whose surfaces differ by at most 0.6.
             var seen = new HashSet<long>();
             var patches = new List<string>();
@@ -141,7 +156,7 @@ namespace HitchcocksBirds
             foreach (var line in patches) Log.Out(Tag + line.Substring(line.IndexOf('|') + 1));
         }
 
-        static long Key(int x, int z)
+        internal static long Key(int x, int z)
         {
             return ((long)x << 32) ^ (uint)z;
         }

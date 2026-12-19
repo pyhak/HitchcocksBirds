@@ -1,0 +1,10 @@
+# E1d.2 – mitu lindu kolmel kõrgusel
+- **Muudatus.** Lipp `bash tools/trial.sh prototype --early --flock` (HB_E1D=1). Kõik house_burnt_01 vanilla sleeper-spawnid peale ala 2 asendab `Flock.Choose` sama transpileri kaudu raisakotkaga. Ala 2 varajane lind (E1c) jääb muutmata. --flock ei ühildu --quest ja --hold-test lippudega.
+- **Kohavalik.** E1d.1 `PerchSurvey.Scan` annab tulemuse, millest jäetakse välja üksikud lahtrid (aiapostid, korstnad) ja 2,5 ploki raadius E1c punkti ümber. Kihid on: veranda katus (y < 47,5, z ≤ −884), põhikatus (y ≥ 47,5) ja taga (y < 47,5, z ≥ −870). Igale uuele linnule valitakse kõige vähem kasutatud kiht ja selle sees koht, mis on teistest lindudest kõige kaugemal, vähemalt 2 plokki. Volume'i ja spawn-indeksi paar jätab koha meelde, nii et taastamisel saab lind sama koha seni, kuni world püsib. Pärast salvestuse laadimist võib koht muutuda.
+- **VERIFIED mängus (agendi katse, värske Offline Pregen06k01).** Pool: porch=23, roof=221, back=141. Teleport maja esimesele ja teisele korrusele ning tagaossa käivitas 7 vanilla spawni ja kõik 7 asendati.
+  - Veranda katus: volume 7/0 zombieJoe (238.5,42.4,−886.5), volume 8/2 zombieBoe (244.5,42.4,−886.5), volume 0/0 animalZombieVulture (241.5,42.9,−885.5).
+  - Põhikatus: volume 8/1 zombieYo (237.5,48.65,−869.5), volume 4/0 zombieNurse (251.5,48.65,−869.5).
+  - Taga: volume 9/0 zombieBurnt (259.5,42.65,−852.5), volume 5/0 zombieBurnt (251.5,42.65,−859.5).
+- **Piirang (VERIFIED).** Linnud tekivad alles vanilla touch'i ajal. Teleport majja äratas need ja vähemalt üks lendas tänava kohale ning ründas. Magavat jaotust tänavalt pildistada ei õnnestunud.
+- **INFERRED.** Põhikatuse kaugeima koha reegel valis tagumised alumised nurgad (y 48,65, z −869,5), mis tänavalt ei paista. Põhikatusel tuleks eelistada tänavapoolset ja kõrgemat osa.
+- **Järgmine samm (E1d.3).** Varajane spawn ja alleshoidmine kõigile maja aladele, et linnud istuksid kohal juba enne, kui mängija majja jõuab. Põhikatusel eelistada tänavapoolset külge.

@@ -75,7 +75,15 @@ namespace HitchcocksBirds
                     !ReferenceEquals(world, GameManager.Instance.World)) return original;
                 var area = p.prefab.SleeperVolumeList[2];
                 var min = p.boundingBoxPosition + area.startPos;
-                if (!v.BoxMin.Equals(min) || !v.BoxMax.Equals(min + area.size)) return original;
+                if (!v.BoxMin.Equals(min) || !v.BoxMax.Equals(min + area.size))
+                {
+                    if (!Flock.Enabled) return original;
+                    int flockId = EntityClass.FromString(Name);
+                    EntityClass flockBird;
+                    if (!EntityClass.list.TryGetValue(flockId, out flockBird) || flockBird.classname != typeof(EntityVulture))
+                        return Keep(original, "class");
+                    return Flock.Choose(original, v, world, index, flockId, ref position);
+                }
                 if (v.groupId != 2 || area.groupId != 2 || v.groupName != "GroupGenericZombie" ||
                     v.spawnCountMin != 1 || v.spawnCountMax != 1 || !v.isSpawning ||
                     index < 0 || index >= v.spawnPointList.Count || v.wasCleared)
