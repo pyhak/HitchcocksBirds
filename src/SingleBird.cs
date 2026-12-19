@@ -144,7 +144,13 @@ namespace HitchcocksBirds
                 string tag = " " + x + "," + z + ":";
                 if (x < 1 || z < 1 || x >= size.x - 1 || z >= size.z - 1) { why += tag + "range"; continue; }
                 var top = new Vector3(b.x + x + .5f, b.y + size.y + 2, b.z + z + .5f);
-                if (!w.IsChunkAreaCollidersLoaded(top)) { why += tag + "colliders"; continue; }
+                if (!w.IsChunkAreaCollidersLoaded(top))
+                {
+                    why += tag + "colliders";
+                    // Early path: wait for the street column to load instead of taking a hidden one.
+                    if (streetFirst && i == StreetColumn) return false;
+                    continue;
+                }
                 RaycastHit hit;
                 if (!Physics.Raycast(top - Origin.position, Vector3.down, out hit, top.y - floor + 3,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
