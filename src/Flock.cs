@@ -16,7 +16,7 @@ namespace HitchcocksBirds
         // E1c early bird perch in area 2; keep the flock clear of it.
         static readonly Vector3 Reserved = new Vector3(249.5f, 50.15f, -883.5f);
 
-        struct Perch { public Vector3 point; public int layer; }
+        struct Perch { public Vector3 point; public int layer; public bool eave; }
 
         static World current;
         static int prefabId = -1;
@@ -62,8 +62,10 @@ namespace HitchcocksBirds
             complete = unloaded == 0;
             var counts = new int[Layers.Length];
             foreach (var c in pool) counts[c.layer]++;
+            int eaves = 0;
+            foreach (var c in pool) if (c.layer == 1 && c.eave) eaves++;
             Log.Out(Tag + "pool porch=" + counts[0] + " roof=" + counts[1] + " back=" + counts[2] +
-                " unloadedColumns=" + unloaded);
+                " roofEaves=" + eaves + " unloadedColumns=" + unloaded);
             return pool.Count > 0;
         }
 
@@ -96,7 +98,7 @@ namespace HitchcocksBirds
             float best = -1;
             foreach (var c in pool)
             {
-                if (c.layer != 1 || Taken(c.point) || !EarlyBird.Visible(w, StreetEye, c.point)) continue;
+                if (c.layer != 1 || !c.eave || Taken(c.point) || !EarlyBird.Visible(w, StreetEye, c.point)) continue;
                 float near = Flat(c.point - Reserved);
                 foreach (var a in assigned.Values) near = Mathf.Min(near, Flat(c.point - a.point));
                 foreach (var t in targets.Values) near = Mathf.Min(near, Flat(c.point - t));
@@ -118,7 +120,8 @@ namespace HitchcocksBirds
             Perch from;
             var bird = entity as EntityVulture;
             if (bird == null || !assigned.TryGetValue(key, out from)) { targets.Remove(key); return; }
-            Arrival.Plan(entity.world, bird, from.point, target, key);
+            var centre = p.boundingBoxPosition.ToVector3() + p.boundingBoxSize.ToVector3() * .5f;
+            Arrival.Plan(entity.world, bird, from.point, target, centre, key);
         }
 
         internal static bool Occupied(Vector3 target, int self)
@@ -213,7 +216,12 @@ namespace HitchcocksBirds
                 var point = new Vector3(b.x + c.x + .5f, c.y + .15f, b.z + c.z + .5f);
                 int layer = LayerOf(point);
                 if (!joined || layer < 0 || Flat(point - Reserved) < 2.5f) continue;
-                list.Add(new Perch { point = point, layer = layer });
+                // E1d.5 eave: the roof drops away (or ends) on the street side (-z) and continues
+                // on the other side, so chimneys and peaks are not eaves.
+                PerchSurvey.Cell south, north;
+                bool drop = !cells.TryGetValue(PerchSurvey.Key(c.x, c.z - 1), out south) || south.y < c.y - 1.5f;
+                bool behind = cells.TryGetValue(PerchSurvey.Key(c.x, c.z + 1), out north) && north.y > c.y - 1.1f;
+                list.Add(new Perch { point = point, layer = layer, eave = drop && behind });
             }
             return list;
         }
