@@ -16,6 +16,7 @@ namespace HitchcocksBirds
         static SleeperVolume kept;
         static World keptWorld;
         static int keptId = -1;
+        static string lastPerch;
 
         internal static void Install()
         {
@@ -84,8 +85,16 @@ namespace HitchcocksBirds
             if (!EntityClass.list.TryGetValue(id, out bird) || bird.entityClassName != "animalZombieVulture" ||
                 bird.classname != typeof(EntityVulture)) return;
             Vector3 point;
-            if (!SingleBird.Perch(w, p, min.y, out point, true) || !Hidden(w, player.getHeadPosition(), point))
-                return;
+            string why;
+            bool perched = SingleBird.Perch(w, p, min.y, out point, out why, true);
+            bool hidden = perched && Hidden(w, player.getHeadPosition(), point);
+            string state = why + (perched ? (hidden ? "" : " chosen:visible") : " none");
+            if (state != lastPerch)
+            {
+                lastPerch = state;
+                Log.Out(Tag + "perch floor=" + min.y + (perched ? " point=" + point : "") + " rejected=" + state.Trim());
+            }
+            if (!hidden) return;
             // Do not advance vanilla RNG merely to check a candidate spawn index.
             bool available = false;
             foreach (var spawn in v.spawnPointList)

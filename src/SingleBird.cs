@@ -124,7 +124,16 @@ namespace HitchcocksBirds
 
         internal static bool Perch(World w, PrefabInstance p, int floor, out Vector3 point, bool streetFirst = false)
         {
+            string why;
+            return Perch(w, p, floor, out point, out why, streetFirst);
+        }
+
+        // why lists each rejected column before the chosen one, e.g. "21,8:box".
+        internal static bool Perch(World w, PrefabInstance p, int floor, out Vector3 point, out string why,
+            bool streetFirst)
+        {
             point = default(Vector3);
+            why = "";
             var b = p.boundingBoxPosition;
             var size = p.boundingBoxSize;
             int count = Columns.GetLength(0);
@@ -132,20 +141,26 @@ namespace HitchcocksBirds
             {
                 int i = streetFirst ? (StreetColumn + n) % count : n;
                 int x = Columns[i,0], z = Columns[i,1];
-                if (x < 1 || z < 1 || x >= size.x - 1 || z >= size.z - 1) continue;
+                string tag = " " + x + "," + z + ":";
+                if (x < 1 || z < 1 || x >= size.x - 1 || z >= size.z - 1) { why += tag + "range"; continue; }
                 var top = new Vector3(b.x + x + .5f, b.y + size.y + 2, b.z + z + .5f);
-                if (!w.IsChunkAreaCollidersLoaded(top)) continue;
+                if (!w.IsChunkAreaCollidersLoaded(top)) { why += tag + "colliders"; continue; }
                 RaycastHit hit;
                 if (!Physics.Raycast(top - Origin.position, Vector3.down, out hit, top.y - floor + 3,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
-                    hit.normal.y < .99f || hit.rigidbody != null || hit.collider == null ||
-                    hit.collider.GetComponentInParent<Entity>() != null) continue;
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                { why += tag + "noHit"; continue; }
                 var contact = hit.point + Origin.position;
-                if (Mathf.Abs(contact.y - floor) > 1.05f || !w.IsChunkAreaCollidersLoaded(contact) ||
-                    w.GetBlock(b.x+x, Mathf.FloorToInt(contact.y-.05f), b.z+z).isair) continue;
+                string at = "@" + contact.y.ToString("0.00");
+                if (hit.normal.y < .99f) { why += tag + "slope" + at; continue; }
+                if (hit.rigidbody != null || hit.collider == null || hit.collider.GetComponentInParent<Entity>() != null)
+                { why += tag + "entity" + at; continue; }
+                if (Mathf.Abs(contact.y - floor) > 1.05f) { why += tag + "height" + at; continue; }
+                if (!w.IsChunkAreaCollidersLoaded(contact) ||
+                    w.GetBlock(b.x+x, Mathf.FloorToInt(contact.y-.05f), b.z+z).isair) { why += tag + "air" + at; continue; }
                 var local = hit.point + Vector3.up * .05f;
                 if (Physics.CheckBox(local + Vector3.up * 1.5f, new Vector3(.48f,1.49f,.48f),
-                    Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                    Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                { why += tag + "box" + at; continue; }
                 point = contact + Vector3.up * .15f;
                 return true;
             }
