@@ -1,13 +1,24 @@
 # Hitchcock’s Birds – tööjärg
 
-## Töökorraldus
+## Aktiivne töökorraldus (alates 19.12.2026)
 
-- Ülesanded ja ülevaatuse otsused on selle faili kaudu main-harus. Enne tööd tee `git fetch origin` ning loe `git show origin/main:docs/WORK.md`. Kontrolli, et origin viitab pyhak/HitchcocksBirds repole. Säilita olemasolevad kohalikud muudatused.
-- Kohalik Codex teeb ainult aktiivse ülesande. Alusta näidatud haru origin/main pealt või jätka olemasolevat ülesande haru. Kui raport on juba esitatud, oota ülevaatust.
-- Kirjuta raport eesti keeles määratud faili. Märgi mängu build, uuritud baascommit, kontrollimeetod, tõendid, järeldused ja lahtised küsimused. Erista VERIFIED, INFERRED, UNVERIFIED ja BLOCKED. Staatiline kontroll ei tõenda mängus töötamist.
-- Kontrolli diffi, commiti ainult ülesande failid ja push'i ülesande haru originisse. Ära tee force-push'i ega merge'i. Kui push ebaõnnestub, anna kasutajale lokaalne commit ja veateate ohutu kokkuvõte.
-- Ülevaataja kontrollib GitHubist raportit ja muudatusi ning märgib siia läbivaadatud commit'i, otsuse ja järgmise ülesande. Git ei käivita agente automaatselt.
-- Repo on avalik. Hoia väljas kohalikud kasutajaandmed, absoluutsed kodukausta teed, toorlogid, salvestused, mängu DLL-id, dekompileeritud kood ja mängu originaalvarad. Kasuta viidetes suhtelisi teid, klassi- ja meetodinimesid.
+**Kehtiv ülesannete järjekord ja vastuvõtukriteeriumid: [ROADMAP.md](ROADMAP.md).** E1 on main-i ühendatud, sh PR #1. Vana E1c.3a ülesanne on lõpetatud ja asendatud uue tööplaaniga. [Claude'i E1 kokkuvõte](E1-seis.md) kirjeldab katseid ning piiranguid.
+
+- Enne muudatusi kontrolli git status, origin, fetch ja loe `git show origin/main:docs/WORK.md` ning `git show origin/main:docs/ROADMAP.md`. Alusta E2.1 uusimast main-ist harus `feat/hb-roadmap`, või jätka olemasolevat sama plaani elluviivat haru. Säilita kohalikud muudatused, ära kirjuta üle teise agendi tööd. Üks kirjutaja korraga.
+- **Claude, Codex või muu agent võib järgmise valmis tööpaketi kohe ise ette võtta**, kuni kasutaja peatab või tekib reaalne turva-/andme-/disainiblokeering. Ülevaataja luba iga paketi järel ei ole enam nõutav. Blokeeritud sõltuvused märgi eraldi, jätka sõltumatut tööd. Runtime-kontrollimata funktsioonid jäävad opt-in, kuni vajalik gate läbitud.
+- Loo arendusharus `docs/PROGRESS.md` (E2.1). Uuenda iga tööpaketi järel: ID, olek, tõend, commit (või eelnev commit + diff), järgmine ID, võimaliku blokeeringu põhjus. Raportid eesti või inglise keeles, lühidalt; VERIFIED/PENDING-RUNTIME/BLOCKED eraldi. Varasemaid raporteid ära kirjuta ümber.
+- Tee väiksed commit'id ja push'i aktiivsele arendusharule. Ära tee force-push'i ega merge'i main-i/release'i ilma omanikuta. Limiidi lähenedes tee korras checkpoint ja push; pärast saab teine agent samast seisust jätkata. Git ei käivita agente automaatselt.
+- Mängu käivita lubatud eraldatud trial-profiilis, mitte kasutaja päris save'is; kui võimalik, testi mitut seotud funktsiooni ühe jooksuga. Kasuta automaatteste, filtreeritud logikokkuvõtteid ja olemasolevaid skripte. Staatiline test ei tõesta gameplay'd; põhjalik runtime gate on etapi lõpus. Pärast kahte ebaõnnestunud sama stsenaariumi katset dokumenteeri põhjus, jätka muu tööga.
+- Repo on avalik. Ära lisa mängu DLL-e, dekompileeritud lähtekoodi, mängu originaalvarasid, isiklikke andmeid, toorloge, salvestusi ega kohalikke absoluutseid kodukatalooge. Ei muudeta mängu originaalfaile.
+- Varasemad mängulisuse valikud (10/80 plokki, 2 saabujat) jäävad esialgseks seadistatavaks baasiks; rakenda uue plaani kriteeriume, mitte uusi püsivaid piiranguid. Täiesti uued mängudisaini otsused, mis muudavad kinnitatud eesmärke, vajavad omanikku.
+
+## E1 ülevaatus – prototüüp vastu võetud, E2 avatud
+
+Claude'i E1d.1–10 tulemused on sisuliselt suur edasiminek: kaheksa välislindu, varajane nähtavus, saabumislend, püsimine, Clear ja kohtade taastamine on kohalike mänguraportite järgi testitud ühes POI-s. PR #1 on merged; E1d tipust a42019d kuni main-i võrdlus näitas ainult dokumentatsioonimuudatusi. Ülevaataja jooksutas E1d tipust 22/22 Python-testi ja `bash -n tools/trial.sh` (PASS); C# build ja mängukatsed on Claude'i raportite, mitte sõltumatu korduskatse põhjal. Tootevalmis mod ei ole veel olemas.
+
+E2 peab enne üldist sisse lülitamist lahendama ühe maja/ühe POI globaalse oleku, humanoid-fallbacki, top-only skanni, multi-POI salvestuse, püsiva variandivaliku ning tegeliku koha märgise (E3). E4–E9 täielik järjekord on ROADMAP-is. Täpsed katsed, otsused ja piirangud [E1-seis.md](E1-seis.md).
+
+## Varasemate etappide ajaloolised ülevaatused
 
 ## E0 ülevaatus – tingimuslik GO jätkuanalüüsiks
 
@@ -59,24 +70,3 @@ Lahtised: kiire tagasitee järel puuduv lind, tegelik aktiivne Clear-quest ja ra
 
 [Raport 1e96887](https://github.com/pyhak/HitchcocksBirds/blob/1e9688775e41e28e7f9fdee61b1e76f627b57273/docs/reports/E1c.3.md). Ülevaataja käivitas 18/18 Python-testi ning bash -n. Kohalik raport kinnitab MCS build'i. Kasutaja reaalses katses laadis mod ja loodi ID 176, indeks 0, (239.50,49.15,-877.50), 50.15 ploki kaugusel. Begin present=1 timer=896, 0,565 s hiljem interrupt clock-gap. Püsimist ei mõõdetud. Logis on Selected rida kahe tühikuga, parser ootab ühte.
 
-## E1c.3 esialgne mängijakatse – INCONCLUSIVE
-
-Haru `feat/e1b-single-bird`. Repo juurest tavalisest graafilisest terminalist, Steam avatud:
-
-```bash
-bash tools/trial.sh prototype --early --hold-test
-```
-
-Vali värske Offline Pregen06k01. Pärast STARTUP OK mine väljapoole POI 80 ploki puhvrit (enne katset konsoolis `tp 247 42 -985 n`). Lähene väljast jalgsi, varjatud valiku koht oli (247,39,-940). Püsi elus läheduses. Pärast valikut väldi pausi, teleporti, maja triggerit ja linnu tapmist. Terminal kuvab automaatselt HOLD PASS/FAIL/INCONCLUSIVE. Jaga ainult seda ühte rida; alglogi jääb kohalikuks. Mängutesti ajaks ei ole Codexi sessiooni vaja.
-
-## Aktiivne ülesanne E1c.3a – parandada kaks konkreetset testiprobleemi
-
-Haru `feat/e1b-single-bird`, baas 1e96887. Ainult HoldTest ja hold_summary. Ära käivita mängu. 
-- Selected logi kahe tühiku tõttu ei sobi parseriga. Tee vorming ühtlaseks ja parser tolerantseks vana ning uue logi suhtes. Lisa päris logivorminguga regressioonitest.
-- Clock-gap juhtumi puhul erista logis konkreetne katkestuse tingimus (frame delta, wall delta, active delta, tick age, drift) ning turvaline mõõdetud arv. Säilita PASS-i eeltingimused. Ära käsitle pelgalt ühe sleeper volume'i tick-paigalolekut mängu pausina, kui mänguaeg jätkub ja maailm/identiteet/tegelik lähedus on kontrollitud; põhjenda, kui jätad kontrolli alles. Ära tee kadumise põhjust kindlaks taimeri põhjal üksi.
-- Loe säilinud ID 176 kohaliku logi lühikest taastamisjada, kui see on kättesaadav, ära loe toorlogi mudelisse. Raporteeri kas pärast interrupti lind kadus, mis taimeriga, kas oli update touch. Märgi teadmata, kas elus mängija püsis lähedal.
-- Üks build, üks offline testikäsk, raport kuni 8 rida, commit ja push. Mängutesti teeb kasutaja pärast seda oma terminalis. Ära muuda modi mängukäitumist.
-
-## Üldine limiidi kokkuhoid
-
-Tee üks väike ülesanne korraga, eelisjärjekorras Sol Medium. Ära ekspordi pikka IL-i ega toorloge mudeli konteksti; filtreeri vajalikud read. Kasuta olemasolevaid tulemusi ja skripte. Väldi korduvaid täisskaneeringuid ja ekraanitõmmiseid. Testide detailid jäävad lokaalsetesse logidesse. Teata tegelikest tulemustest lühidalt. Jätka varasemast commit'ist, kui töö katkeb limiidi tõttu.
