@@ -29,9 +29,21 @@ Autor kinnitas 19.12.2026 E1 alustamise ja järgmised otsused.
 - Viimase vastase vihje juhatab linnu tegeliku asukoha juurde. Kontrolli eraldi kollast ala- ja punast vastaseikooni.
 - GameStage määratakse linnu esmakordsel loomisel vanilla arvutusreeglite järgi. Eeltöö ei lukusta raskust. Sama linnu taastamine ei anna uut loosimist. Pärast questi lähtestust on uus populatsioon.
 
-## Aktiivne ülesanne E1a – arenduskeskkond ja vanilla käitumise mõõtmine
+## E1a ülevaatus – osaline tulemus
 
-Haru `feat/e1a-diagnostics` · Raport `docs/reports/E1a.md` · Alusta kohe
+[Commit 3edbcff](https://github.com/pyhak/HitchcocksBirds/commit/3edbcffd1d8e6b1c37352cd6bb40e3151b629365) ja [raport](https://github.com/pyhak/HitchcocksBirds/blob/3edbcffd1d8e6b1c37352cd6bb40e3151b629365/docs/reports/E1a.md). Raporti järgi MCS-build, kahe failiga pakend, eraldatud kliendis kahe modi laadimine, 12/12 vaatluspunkti registreerimine ja väljalülitus korras. SDK build ja mängumaailma sündmused kontrollimata. Käivituse ajalimiit 124 ei tõenda mängutesti. E1b ootab mõõtmist.
+
+## Aktiivne ülesanne E1a.1 – diagnostika täpsus ja mängutesti ettevalmistus
+
+Jätka olemasoleval harul `feat/e1a-diagnostics` commit'ist `3edbcff`. Loe ülesanne värskest origin/main harust. Säilita E1a failid. Varasem raport käib E1a kohta. Uus raport `docs/reports/E1a.1.md`. E1a eraldatuse ja paigalduse tingimused jäävad kehtima. Tee järgmised tööd järjest.
+
+1. `src/Diagnostics.cs` – `Added` registreerib entity alles AddEnemyToWorld postfixis. Varasemad State-kutsed võivad kaduda. Erista lisamisel nähtud algseisund hiljem vaadeldud muutustest. Kui võimalik, jälgi ka lisamise ajal toimuvaid üleminekuid filtriga, mis ei muuda mängu olekut. Märgi varasem teadmata aeg selgelt. Kontrolli ka IL-i põhjal, kas Added.__2 on tõesti spawnPointIndex. Seo logid respawnMap-i indeksi ja ID-ga ning teata lahknevusest.
+2. `Sample` jätab esimese collider'i tabamuse kuni lahkumise või reset'ini meelde. Kontrolli pinna ja geomeetria valmidust, välista liikuvad entity'd ning valideeri proov uuesti piiratud sagedusel. Erista ebakindel proov, punkti vahetus ja stabiilne proov. Eri punktide esimest nähtavust ära liida. Ebausaldusväärne või laadimata pind peab jääma teadmata. Kontrolli, et maailma esmane sidumine View sees ei kustutaks juba sama maailma kohta kogutud sündmusi.
+3. Lisa üks korratav käsk eraldatud graafilise katse ettevalmistuseks ja teine kohaliku logi anonüümseks kokkuvõtteks. Kontrolli enne käivitust mängu, testijuure, HOME ja andmete eraldatust. Kontrolli laadimisel tegelikku kasutajaandmete teed, EAC-d ja modide nimekirja. Ära eelda smoke.sh /test/user teed graafilises jooksus. Testi kokkuvõtet sünteetiliste näidetega, sh ainult laadimine, puuduv sündmus ja pinna muutus. Pelk 12/12 peab andma mänguvaatluse tulemuseks NOT TESTED.
+4. Tee üks kiire kuva, Steam-seansi ja testiprofiili eelkontroll. Kui keskkond lubab, tee alltoodud E1a mõõtmised. Kui ligipääs puudub, ära korda sama headless-katset mängutesti asenduseks. Anna üks konkreetne käivituskäsk ning lühike mängijale vajalik juhis. Väldi tarbetuid uusi suuri koopiaid. Ära muuda tavaprofiili ega Undead Water III installi.
+5. Kontrolli muudetud build'i, pakendit ja laadimist sihitult. Ajakulu kuni 30 minutit enne vahearuannet. Commit'i muudatused ja uus raport samale harule, push'i ja peatu. Ära alusta E1b-d.
+
+## E1a algne ülesanne ja jätkuvalt kehtivad katsetingimused
 
 Kohalikul Codexil on luba paigaldada vajalikud arendustööriistad kasutaja tasemel või eraldi arenduskonteineris, kirjutada ja kompileerida diagnostikamod ning käivitada eraldatud kohalik test. Eesmärk on saada võrreldavad vaatlused enne mänguloogika muutmist. Loe eespool viidatud E0.1 raportit. Kui Git-transpordi DNS-tõrge kordub, kasuta võimalusel GitHubi ühendust ning kontrolli baascommit'i ja haru enne kirjutamist.
 
