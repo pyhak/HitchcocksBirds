@@ -18,7 +18,7 @@ for key in "inside sleeper passive sleeping accepted mapped".split():
     VALUES[key] = {"True", "False"}
 
 
-def summary(log, mode=None):
+def startup(log, mode=None):
     paths = re.findall(r"Overriding default user data path to (.*)", log)
     mods = re.findall(r"Loaded Mod: (\S+)", log)
     order = ["Version: V 3.5.0 (b16)", "Overriding default user data path to ",
@@ -29,18 +29,26 @@ def summary(log, mode=None):
     for marker in order:
         index = log.find(marker, offset)
         if index < 0:
-            return ["STARTUP FAILED"]
+            return None, "STARTUP FAILED"
         offset = index + len(marker)
     if (paths != ["/trial/user"] or mods != ["TFP_Harmony", "HitchcocksBirdsDiagnostics"]
             or "Undead-Water-III" in log or "[HB.E1a] skip=" in log
             or re.search(r"\bstarted with EAC", log.replace("Not started with EAC", ""), re.I)):
-        return ["STARTUP FAILED"]
+        return None, "STARTUP FAILED"
     result = ["STARTUP OK | b16 | data OK | EAC off | TFP_Harmony + HitchcocksBirdsDiagnostics | 12/12"]
     if mode is not None:
         modes = re.findall(r"\[HB.E1b\] (vanilla|prototype|disabled)\s*$", log[:offset], re.M)
         if modes != [mode] or mode not in ("vanilla", "prototype"):
-            return ["STARTUP FAILED"]
+            return None, "STARTUP FAILED"
         result[0] += " | " + mode
+    return offset, result[0]
+
+
+def summary(log, mode=None):
+    offset, status = startup(log, mode)
+    if offset is None:
+        return [status]
+    result = [status]
     first = set()
     seen = {}
     count = 0
