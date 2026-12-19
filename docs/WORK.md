@@ -33,44 +33,22 @@ Autor kinnitas 19.12.2026 E1 alustamise ja järgmised otsused.
 
 [Commit 3edbcff](https://github.com/pyhak/HitchcocksBirds/commit/3edbcffd1d8e6b1c37352cd6bb40e3151b629365) ja [raport](https://github.com/pyhak/HitchcocksBirds/blob/3edbcffd1d8e6b1c37352cd6bb40e3151b629365/docs/reports/E1a.md). Raporti järgi MCS-build, kahe failiga pakend, eraldatud kliendis kahe modi laadimine, 12/12 vaatluspunkti registreerimine ja väljalülitus korras. SDK build ja mängumaailma sündmused kontrollimata. Käivituse ajalimiit 124 ei tõenda mängutesti. E1b ootab mõõtmist.
 
-## Aktiivne ülesanne E1a.1 – diagnostika täpsus ja mängutesti ettevalmistus
+## E1a.1 ülevaatus – diagnostika vastu võetud, gameplay lahtine
 
-Jätka olemasoleval harul `feat/e1a-diagnostics` commit'ist `3edbcff`. Loe ülesanne värskest origin/main harust. Säilita E1a failid. Varasem raport käib E1a kohta. Uus raport `docs/reports/E1a.1.md`. E1a eraldatuse ja paigalduse tingimused jäävad kehtima. Tee järgmised tööd järjest.
+[Commit 7e59596](https://github.com/pyhak/HitchcocksBirds/commit/7e59596614926e3f3a469898129717e09d8b9ccb), [raport](https://github.com/pyhak/HitchcocksBirds/blob/7e59596614926e3f3a469898129717e09d8b9ccb/docs/reports/E1a.1.md). Lisamise prefix/postfix, respawnMap kontroll, ühine world-bind ja pinna kordusvalideerimine olemas. Ülevaataja käivitas eraldi summary.py kolm sünteetilist testi ning trial.sh süntaksikontrolli, kõik läbitud. Kohalik raport kinnitab MCS build'i ja 12/12 laadimist. EPERM takistab X11/Waylandi ja võrgu ühendust, Steam PID pole nähtav. Mängumaailm, vanilla vaatlus ja Clear on NOT TESTED. Graafilise skripti Steam-integratsioon on samuti kontrollimata.
 
-1. `src/Diagnostics.cs` – `Added` registreerib entity alles AddEnemyToWorld postfixis. Varasemad State-kutsed võivad kaduda. Erista lisamisel nähtud algseisund hiljem vaadeldud muutustest. Kui võimalik, jälgi ka lisamise ajal toimuvaid üleminekuid filtriga, mis ei muuda mängu olekut. Märgi varasem teadmata aeg selgelt. Kontrolli ka IL-i põhjal, kas Added.__2 on tõesti spawnPointIndex. Seo logid respawnMap-i indeksi ja ID-ga ning teata lahknevusest.
-2. `Sample` jätab esimese collider'i tabamuse kuni lahkumise või reset'ini meelde. Kontrolli pinna ja geomeetria valmidust, välista liikuvad entity'd ning valideeri proov uuesti piiratud sagedusel. Erista ebakindel proov, punkti vahetus ja stabiilne proov. Eri punktide esimest nähtavust ära liida. Ebausaldusväärne või laadimata pind peab jääma teadmata. Kontrolli, et maailma esmane sidumine View sees ei kustutaks juba sama maailma kohta kogutud sündmusi.
-3. Lisa üks korratav käsk eraldatud graafilise katse ettevalmistuseks ja teine kohaliku logi anonüümseks kokkuvõtteks. Kontrolli enne käivitust mängu, testijuure, HOME ja andmete eraldatust. Kontrolli laadimisel tegelikku kasutajaandmete teed, EAC-d ja modide nimekirja. Ära eelda smoke.sh /test/user teed graafilises jooksus. Testi kokkuvõtet sünteetiliste näidetega, sh ainult laadimine, puuduv sündmus ja pinna muutus. Pelk 12/12 peab andma mänguvaatluse tulemuseks NOT TESTED.
-4. Tee üks kiire kuva, Steam-seansi ja testiprofiili eelkontroll. Kui keskkond lubab, tee alltoodud E1a mõõtmised. Kui ligipääs puudub, ära korda sama headless-katset mängutesti asenduseks. Anna üks konkreetne käivituskäsk ning lühike mängijale vajalik juhis. Väldi tarbetuid uusi suuri koopiaid. Ära muuda tavaprofiili ega Undead Water III installi.
-5. Kontrolli muudetud build'i, pakendit ja laadimist sihitult. Ajakulu kuni 30 minutit enne vahearuannet. Commit'i muudatused ja uus raport samale harule, push'i ja peatu. Ära alusta E1b-d.
+## Aktiivne ülesanne E1b – ühe vastase eksperimentaalne asendamine
 
-## E1a algne ülesanne ja jätkuvalt kehtivad katsetingimused
+Jätka E1a.1 lähtekoodi sisaldaval harul `feat/e1a-diagnostics` commit'ist `7e59596` (või sellelt loodaval harul `feat/e1b-single-bird`). Raport `docs/reports/E1b.md`. Ülevaatus ei tunnista runtime-kontrolle läbituks. Valmista E1b ette ka siis, kui graafiline test jääb blokeerituks. Kui kohalik test on võimalik, mõõda esmalt muutmata vanilla režiimi ja seejärel prototüüpi. Ära tee uut tervet auditit.
 
-Kohalikul Codexil on luba paigaldada vajalikud arendustööriistad kasutaja tasemel või eraldi arenduskonteineris, kirjutada ja kompileerida diagnostikamod ning käivitada eraldatud kohalik test. Eesmärk on saada võrreldavad vaatlused enne mänguloogika muutmist. Loe eespool viidatud E0.1 raportit. Kui Git-transpordi DNS-tõrge kordub, kasuta võimalusel GitHubi ühendust ning kontrolli baascommit'i ja haru enne kirjutamist.
+- Ainult üks testinstants `house_burnt_01`, area 2, üks vanilla poolt päriselt valitud vastane. Sama algne volume, spawn index, loosimis- ja loendiloogika. Kasuta täpselt selle build'i tegelikke klassi- ja meetodisignatuure. Ära loo võõrast lisalindu ega filtreeri ülejäänud maailma. Olemasolev tower area 19 jääb vanilla kontrolliks.
+- Kontrolli ühe sobiva tasase välispinna valikut enne entity loomist ja selle positsiooni kasutamist kuni AddEnemyToWorld-ni. Vali POI piires, originaalvolume'i kõrguse lähedal, väljas ning vaba õhuruumiga. Eksperiment võib kasutada käsitsi määratud ja runtime'is valideeritud testpunkti. Kui punkt või klass pole kehtiv, ära osaliselt asenda vastast. Logi põhjused ja jäta vanilla alles. Ära muuda triggerite ajastust.
+- Kontrolli ühise spawn-tee mõju värskele loomisele ja taastamisele. Sama loogiline vastane jääb väljas, vana ID ei dubleeru, reset tühistab vana arvestuse. Väldi varase teleportimise kõrvalmõjusid SetSleeper kodualale. Kui täpne seos või asukoht vajab veel mängutesti, märgi see selgelt.
+- Eraldi vaikimisi väljas prototüübilipp (nt HB_E1B=1). HB_E1A=1 diagnostika jätkuvalt kasutatav nii vanilla kui ka prototüübi režiimis. Sõltumatud testsituatsioonid värske profiiliga. Väljalülitatud režiim ei muuda mängukäitumist. Hoia üksiku valiku prototüüp ülejäänud diagnostikast eraldi.
+- Säilita olemasolev installatsioon, Undead Water III ja salvestused. Kasuta juba loodud eraldatud testikoopiat. Ära tee tarbetuid suuri koopiaid. Kontrolli graafilise ligipääsu olemasolu üks kord, kui õigused on muutunud. Kui see puudub, ära korda sama keskkonna ebaõnnestunud käivitusi. Valmista ette üks konkreetne käivituskäsk olemasoleva testikoopia ja õige pakendiga, eraldi vanilla/prototüübi valikutega. Skript peab enne maailma kasutamist kinnitama eraldatud andmetee, EAC väljas ja kahe modi allowlisti. Vajadusel anna kasutajale käsk tema tavalises Bazzite terminalis käivitamiseks.
+- Kompileeri, kontrolli pakendit ja laadimist sihitult. Lisa sünteetilised või muud sihitud testid, kus päris mängu pole vaja. Kui runtime võimalik, kontrolli ühe linnu asukohta, passiivsust, ärkamist, tapmist väljaspool algala ja Clear-progressi, taastamist ning reset'i. Enne tuppa minemist nähtavus võib E1b-s jääda lahendamata, see on E1c ülesanne. Raporteeri eraldi, mida päriselt katsetati. Kui pole maailmavaatlusi, siis gameplay NOT TESTED.
+- Ära alusta üldist katuseotsijat, varajast spawn'i, akende lõhkumist, kogu maailma asendamist ega Blood Mooni. Ajakulu 30 minutit enne vahearuannet. Commit ja push lähtekood, testid ja raport ning peatu.
 
-### 1. Keskkond ja build
+## Järgmised katsed
 
-- Kontrolli Bazzite'i, Linux native mängu build'i, Mono, IModApi ja TFP HarmonyX-i tegelikke signatuure. Lähtu kohalikest assembly'dest. Versioonierinevuse korral kontrolli mõjutatud meetodid uuesti.
-- Kasuta olemasolevaid tööriistu. Vajadusel paigalda ametlikest allikatest sobiv .NET SDK ja ilspycmd. Eelista kasutajapõhist installi või eraldi Distroboxi. Ära muuda hosti süsteemipakette ega olemasolevaid konteinereid. Dokumenteeri versioonid ja korduvkasutatavad käsud.
-- Loo minimaalne C# projekt, ModInfo.xml, .gitignore ja korratavad build'i ning testpaigalduse käsud. Kasuta asukohamuutujaid ja kontrolli sihtteid. Viita mängu ja Harmony teekidele lokaalselt. Kontrolli väljundi faililoendit ning välista võõraste DLL-ide kopeerimine.
-
-### 2. Testikeskkond
-
-- Tuvasta kõik tegelikud modide ning kasutajaandmete laadimisteed. Kasuta eraldi testipaigaldust, eraldi kasutajaandmeid ja uut testimaailma. Enne kopeerimist kontrolli kettaruumi. Väldi algsete failidega ühiseid kirjutatavaid linke. Ära liiguta, nimeta ümber ega muuda olemasolevaid mode, salvestusi, Steamiga hallatud faile või püsiseadeid.
-- Käivita ainult eraldatud kohalik test mängu toetatud EAC-ta käivitusviisiga. Ära ava avalikku serverit. Kontrolli logist, et laaditi TFP Harmony ja meie diagnostika ning Undead Water III ega muud kõrvalised modid ei laaditud. Kui eraldatust ei saa enne käivitust tagada, jätka build'i ja staatiliste kontrollidega ning dokumenteeri takistus.
-
-### 3. Vaatlus ja kontroll
-
-- Lisa ainult vaatlev, väljalülitatav Harmony diagnostika. Ära muuda argumente, tagastusväärtusi, juhuarve, spawn'e, AI-d, questiarvestust ega mängu XML-e. Piira logimist valitud instantside ja olekumuutustega. Tundmatu signatuuri korral jäta vastav mõõtmine vahele ja teata sellest.
-- Jälgi `house_burnt_01` ala 2 koos grupikaaslasega 1 ning `skyscraper_04` ala 19 vanilla raisakotkast. Indeksid algavad nullist. Kontrolli vastavust tegelike piiride ja grupiga. Märgi, kui valitud maailmas sobivat instantsi ei leidu.
-- Võrdle tänavalt lähenemist ja alasse sisenemist. Seo ajaliselt POI XZ-kaugus, esimene takistusteta vaade valitud välispinnale, ala puudutus, GameStage, spawnivalik, asünkroonne loomine, maailma lisamine, passiivsuse lõpp, ärkamine ja sihtimine. Erista kliendi vaatlus serveri sündmustest. Ära võrdsusta geomeetrilist vaatekiirt kliendi renderdusega.
-- Võimalusel jälgi aktiivse Cleari ajal reset'i, surma ja ala puhastumist. Märgi instants, ala, spawn-indeks, klass, entity ID, asukoht, sleeper-lipud ja ajamärk. Erista tegelikult vaadeldud tulemused katseplaanist.
-- Kontrolli build'i, pakendi sisu, diagnostika laadimist ja sündmuste järjekorda eraldi. Kui interaktiivne test vajab mängijat, anna täpsed lühikesed sammud koos eeldatavate logitunnustega. Ära märgi tegemata testi läbituks.
-
-### 4. Üleandmine
-
-Tee sihitud kontrollid ühe korraga, ära dubleeri protsesse. Piira üksiku build'i või testkäivituse ootamist ja diagnoosi hangumise põhjust. Kui 30 minutiga jääb mõni kontroll pooleli, esita vahearuandes tehtu, takistus ja järgmine konkreetne samm. Lisa raportisse lühike anonüümne sündmuste tabel, kontrollide tulemused ja E1b soovitus. Commit'i lähtekood, juhised ja raport ülesande harusse, push'i ning peatu ülevaatuseks. Ära avalda binaare ega toorloge.
-
-## Järgmised katsed pärast E1a ülevaatust
-
-- E1b. Üks vanilla valik ja üks kontrollitud välispind. Kontrolli väljaspool algala tapmist, Clear-progressi, elusalt taastamist ja reset'i. Kui tänavalt lindu veel näha pole, registreeri see eraldi. Vajadusel testi arvestust pärast tavapärast aktiveerimist, märgi enne sisenemist tapmine sel juhul testimata.
-- E1c. Kui ajastus nõuab, katseta sama valiku varasemat käivitamist ilma teise linnu, grupi äratamise või skriptide enneaegse käivitamiseta. Kontrolli ka enne tuppa minekut tapmist ja viimase linnu leitavust.
+E1c. Varasem tänavalt nähtav spawn sama arvestusliku valikuga. Ainult pärast E1b arvestuse ja asukoha kontrolli. Väldi grupi äratamist või skriptide enneaegset käivitamist. Hiljem kontrolli ka enne hoonesse sisenemist tapmist ja viimase vastase leitavust.
