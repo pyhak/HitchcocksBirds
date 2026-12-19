@@ -186,12 +186,15 @@ namespace HitchcocksBirds
                 int frameDelta = Time.frameCount - frame;
                 string cond = "";
                 if (frameDelta != 1) cond += ",frame";
-                if (elapsed <= 0 || elapsed > .5) cond += ",wall";
+                // Measurement runs on game time. A load hitch (E1c.4: 568 ms wall, 333 ms capped game
+                // step after the vulture spawned) only makes game time lag; pause and loading are
+                // caught by the hooks and IsPaused/timeScale checks above, a long freeze by wall > 2 s.
+                if (elapsed <= 0 || elapsed > 2) cond += ",wall";
                 if (step <= 0) cond += ",active";
                 // One frame may book game time differently from LateUpdate wall time (E1c.4: 119 vs
                 // 19 ms right after spawn). Pause or stall still shows as cumulative drift below.
                 if (step > .5) cond += ",step";
-                if (Math.Abs(drift) > .5) cond += ",drift";
+                if (drift > .5 || drift < -5) cond += ",drift";
                 if (cond.Length > 0)
                 {
                     Interrupt("clock-gap", " cond=" + cond.Substring(1) + " frameDelta=" + frameDelta +

@@ -55,7 +55,7 @@ class HoldSummaryTest(unittest.TestCase):
 
     def test_gap_and_clock(self):
         for bad in (sample(32000), sample(31000, wall=32000), sample(31000, frame=100),
-                    sample(31000, ticks=599), sample(31000, present=0, wall=33000)):
+                    sample(31000, ticks=599), sample(31000, present=0, wall=34600)):
             self.assertIn("HOLD INCONCLUSIVE", decide(track(30) + bad))
         self.assertIn("HOLD INCONCLUSIVE", decide(track(1) + sample(60000)))
 
@@ -78,6 +78,13 @@ class HoldSummaryTest(unittest.TestCase):
         log = START + SELECTED + sample(0) + sample(1000, ticks=0)
         log += "".join(sample(i * 1000) for i in range(2, 61))
         self.assertIn("HOLD PASS", decide(log))
+
+    def test_load_hitch_lags_game_time(self):
+        log = START + SELECTED + sample(0) + sample(1000, wall=1235)
+        log += "".join(sample(i * 1000, wall=i * 1000 + 235) for i in range(2, 61))
+        self.assertIn("HOLD PASS", decide(log))
+        for bad in (sample(31000, wall=35500), sample(31000, wall=36500), sample(31000, wall=30400)):
+            self.assertIn("HOLD INCONCLUSIVE", decide(track(30) + bad))
 
     def test_identity_change(self):
         for key in (KEY.replace("id=180", "id=188"), KEY.replace("reset=0", "reset=1"),

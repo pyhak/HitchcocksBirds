@@ -76,8 +76,8 @@ def evaluate(records):
         else:
             old_active, old_wall, old_frame, old_ticks = previous
             if (kind != "sample" or not 0 < active - old_active <= 1500
-                    or not 0 < wall - old_wall <= 1500 or frame <= old_frame
-                    or ticks < old_ticks or abs(active - wall) > 500):
+                    or not 0 < wall - old_wall <= 3500 or frame <= old_frame
+                    or ticks < old_ticks or not -5000 <= active - wall <= 500):
                 return inconclusive("clock-gap")
         previous = active, wall, frame, ticks
         if not present or active >= 60000:
