@@ -19,6 +19,10 @@ Disaini eesmärk on väljas nähtav ja tänavale reageeriv lind. Sobivad ka rõd
 
 Haru `audit/e0-1` · Raport `docs/reports/E0.1.md` · Ainult analüüs
 
+Uuri esmalt POI piire maja seinte asemel. Kontrolli PrefabInstance.boundingBoxPosition ja boundingBoxSize koordinaate, pööratud prefabi ning seost tegeliku questialaga. Kas mängija horisontaalne kaugus POI ristkülikust (sees 0) koos välise puhvriga sobib läheneva mängija tuvastamiseks juba tänaval? Erista istumiskohtade ettevalmistus, nähtava passiivse linnu loomine ja kohaliku grupi ärkamine. Kontrolli, milline neist on võimalik enne vanilla spawnivalikut ilma topeltarvestuseta.
+
+Võrdle tänavalt möödumist, suurt parklat, kõrvutisi POI-sid ja torni ülemist korrust. POI lähedus üksi ei peaks äratama kõiki korruseid. Hoia analüüs sama ajapiiri sees.
+
 1. Kasuta olemasolevat E0 materjali ja kohalikke mängufaile. Ära korda kogu auditit. Uuri house_burnt_01 ühe tavalise volume'i näitel, mis hetkel on vastase arv, klass ja spawn index teada. Võrdle skyscraper_04 olemasoleva animalZombieVulture grupiga. Erista XML-i arv ja tegelik spawn.
 2. Jälgi teed lähenemisest kuni linnu loomiseni. Kontrolli muu hulgas CheckTouching, CheckTrigger, UpdateSpawn, FindSpawnIndex, SpawnPointIsHidden, Spawn ja AddEnemyToWorld. Mis juhtub, kui mängija juba näeb valitud välispinda? Kas linnu loomine on eraldatav toa trigger'ist, lõksudest ja ärkamisest? Ära eelda, et positsiooni muutmine lahendab ajastuse.
 3. Jälgi ühe linnu arvestust väljas tapmisel, elusana chunk'i taaslaadimisel ja pärast quest reset'i. Milline seos säilib, milline luuakse uuesti ja kus võib tekkida duplikaat või siseruumi naasmine? Kontrolli ka viimase vastase markeri asukohta. Erista aktiivset questi ja enne questi tehtud tapmist.
