@@ -61,7 +61,9 @@ namespace HitchcocksBirds
                 for (int i = 0; i < args.Length; i++)
                     if (parameters[i].ParameterType != args[i]) throw new MissingMethodException();
                 var callback = typeof(Diagnostics).GetMethod(observer, BindingFlags.Static | BindingFlags.NonPublic);
-                harmony.Patch(method, postfix: new HarmonyMethod(callback));
+                var before = observer == "Added" ? new HarmonyMethod(typeof(Diagnostics).GetMethod(
+                    "Adding", BindingFlags.Static | BindingFlags.NonPublic)) : null;
+                harmony.Patch(method, prefix: before, postfix: new HarmonyMethod(callback));
                 hooks++;
             }
             catch (Exception ex) { Skip(name, ex); }
@@ -101,6 +103,7 @@ namespace HitchcocksBirds
         static string Match(SleeperVolume v)
         {
             if (GameManager.Instance == null || GameManager.Instance.World == null || GameManager.Instance.World.IsRemote()) return null;
+            Bind(GameManager.Instance.World);
             var p = v.prefabInstance;
             int first = Area(p);
             if (first < 0) return null;
@@ -118,22 +121,39 @@ namespace HitchcocksBirds
             return null;
         }
 
-        static readonly Dictionary<int, Vector3> Surfaces = new Dictionary<int, Vector3>();
+        sealed class Surface
+        {
+            public Vector3 Point;
+            public Collider Collider;
+            public uint Block;
+            public int Serial;
+            public double Next;
+            public bool Stable;
+        }
+
+        static readonly Dictionary<int, Surface> Surfaces = new Dictionary<int, Surface>();
+        static int serial;
+
+        static void Bind(World current)
+        {
+            if (ReferenceEquals(world, current)) return;
+            world = current;
+            Views.Clear();
+            Surfaces.Clear();
+            TouchState.Clear();
+            Tracked.Clear();
+            nextFrame = 0;
+        }
+
         static void View(EntityPlayerLocal __instance)
         {
             try
             {
                 var player = __instance;
-                if (!ReferenceEquals(world, player.world))
-                {
-                    world = player.world;
-                    Views.Clear();
-                    Surfaces.Clear();
-                    TouchState.Clear();
-                    Tracked.Clear();
-                    nextFrame = 0;
-                }
-                if (world == null || Time.frameCount < nextFrame) return;
+                if (player.world == null || GameManager.Instance == null ||
+                    !ReferenceEquals(player.world, GameManager.Instance.World)) return;
+                Bind(player.world);
+                if (Time.frameCount < nextFrame) return;
                 nextFrame = Time.frameCount + 4;
                 Sample(player, 1402, 1182, 42);
                 Sample(player, -1443, 1188, 60);
@@ -166,7 +186,7 @@ namespace HitchcocksBirds
             }
             var p = GameManager.Instance.GetDynamicPrefabDecorator().GetPrefabFromWorldPos(x, z);
             int i = Area(p);
-            if (i < 0) { Skip("instance-" + x, new InvalidOperationException()); return; }
+            if (i < 0) { Surfaces.Remove(x); Views.Remove(x); Skip("instance-" + x, new InvalidOperationException()); return; }
             var b = p.boundingBoxPosition;
             var s = p.boundingBoxSize;
             float dx = pos.x - Mathf.Clamp(pos.x, b.x, b.x + s.x);
@@ -177,28 +197,71 @@ namespace HitchcocksBirds
             var max = min + spec.size;
             bool inside = pos.x >= min.x && pos.x < max.x && pos.z >= min.z &&
                 pos.z < max.z && pos.y + .8f >= min.y && pos.y + .8f < max.y;
-            // Fixed vertical probe over the volume centre. Only the first collider is sampled.
-            Vector3 point;
-            if (!Surfaces.TryGetValue(x, out point))
+            Surface sample;
+            if (!Surfaces.TryGetValue(x, out sample)) Surfaces[x] = sample = new Surface();
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (now < sample.Next) return;
+            if (now - sample.Next > 1) sample.Collider = null;
+            sample.Next = now + .25;
+            var top = new Vector3((min.x + max.x) * .5f, b.y + s.y + 2, (min.z + max.z) * .5f);
+            string quality = Probe(sample, top, s.y + 2);
+            string ray = "unknown";
+            if (sample.Stable)
             {
-                var top = new Vector3((min.x + max.x) * .5f, b.y + s.y + 2, (min.z + max.z) * .5f);
-                RaycastHit hit;
-                if (Physics.Raycast(top - Origin.position, Vector3.down, out hit, s.y + 2,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                {
-                    point = hit.point + Origin.position + Vector3.up * .25f;
-                    Surfaces[x] = point;
-                }
+                var head = player.getHeadPosition();
+                bool ready = true;
+                int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(head, sample.Point) / 8));
+                for (int j = 0; j <= steps; j++)
+                    if (!world.IsChunkAreaCollidersLoaded(Vector3.Lerp(head, sample.Point, (float)j / steps)))
+                    { ready = false; break; }
+                if (ready)
+                    ray = Physics.Linecast(head - Origin.position, sample.Point - Origin.position,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? "blocked" : "open";
             }
-            string ray = !Surfaces.ContainsKey(x) ? "unknown" :
-                Physics.Linecast(player.getHeadPosition() - Origin.position, point - Origin.position,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? "blocked" : "open";
-            string state = Mathf.CeilToInt(distance / 5) + ":" + inside + ":" + ray;
+            string state = Mathf.CeilToInt(distance / 5) + ":" + inside + ":" + ray + ":" + quality + ":" + sample.Serial;
             string old;
             if (Views.TryGetValue(x, out old) && old == state) return;
             Views[x] = state;
             Emit("client", Label(p, i) + " event=view dXZ=" + distance.ToString("F2", CultureInfo.InvariantCulture)
-                + " inside=" + inside + " ray=" + ray + " point=" + XYZ(point) + " pos=" + XYZ(pos));
+                + " inside=" + inside + " ray=" + ray + " surface=" + quality +
+                " probe=" + sample.Serial + " point=" + (sample.Stable ? XYZ(sample.Point) : "unknown") + " pos=" + XYZ(pos));
+        }
+
+        // A moving or unsupported first hit invalidates this sample, never see through it.
+        static string Probe(Surface sample, Vector3 top, float depth)
+        {
+            sample.Stable = false;
+            RaycastHit hit;
+            if (world.IsChunkAreaCollidersLoaded(top) &&
+                Physics.Raycast(top - Origin.position, Vector3.down, out hit, depth,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                hit.normal.y >= .7f && hit.collider != null && hit.collider.enabled &&
+                hit.rigidbody == null && hit.collider.GetComponentInParent<Entity>() == null)
+            {
+                var contact = hit.point + Origin.position;
+                var cell = contact - Vector3.up * .05f;
+                var block = world.GetBlock(Mathf.FloorToInt(cell.x), Mathf.FloorToInt(cell.y), Mathf.FloorToInt(cell.z));
+                var point = contact + Vector3.up * .25f;
+                if (!block.isair && !Physics.CheckSphere(point - Origin.position, .1f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    if (sample.Collider == hit.collider && sample.Block == block.rawData &&
+                        (sample.Point - point).sqrMagnitude <= .0004f)
+                    {
+                        sample.Stable = true;
+                        return "stable";
+                    }
+                    bool changed = sample.Serial != 0;
+                    sample.Serial = ++serial;
+                    sample.Point = point;
+                    sample.Collider = hit.collider;
+                    sample.Block = block.rawData;
+                    return changed ? "changed" : "candidate";
+                }
+            }
+            sample.Collider = null;
+            sample.Serial = 0;
+            return "unknown";
         }
 
         static void Touched(SleeperVolume __instance, EntityPlayer __1, bool __2)
@@ -253,6 +316,32 @@ namespace HitchcocksBirds
             public SleeperVolume Owner;
             public string Label;
             public string Last;
+            public bool Adding;
+        }
+
+        static string Identity(SleeperVolume v, EntityAlive e, int index, string label)
+        {
+            int id = e.entityId;
+            bool found = v.respawnMap.ContainsKey(id);
+            int mapped = found ? v.respawnMap[id].spawnPointIndex : -1;
+            return label + " index=" + index + " id=" + id +
+                " class=" + EntityClass.list[e.entityClass].entityClassName +
+                " mapIndex=" + (found ? mapped.ToString() : "unknown") +
+                " map=" + (!found ? "missing" : mapped == index ? "match" : "mismatch");
+        }
+
+        static void Adding(SleeperVolume __instance, EntityAlive __1, int __2)
+        {
+            try
+            {
+                var label = Match(__instance);
+                if (label == null || __1 == null || __1.isEntityRemote) return;
+                var item = new Bird { Owner = __instance, Adding = true,
+                    Label = Identity(__instance, __1, __2, label) };
+                Tracked[__1] = item;
+                Observe(__1, item, "initial earlier=unknown");
+            }
+            catch (Exception ex) { Skip("adding", ex); }
         }
 
         static void Added(SleeperVolume __instance, EntityAlive __1, int __2)
@@ -261,11 +350,12 @@ namespace HitchcocksBirds
             {
                 var label = Match(__instance);
                 if (label == null || __1 == null || __1.isEntityRemote) return;
-                var e = __1;
-                var item = new Bird { Owner = __instance, Label = label + " index=" + __2 +
-                    " id=" + e.entityId + " class=" + EntityClass.list[e.entityClass].entityClassName };
-                Tracked[e] = item;
-                Observe(e, item);
+                Bird item;
+                if (!Tracked.TryGetValue(__1, out item) || !ReferenceEquals(item.Owner, __instance))
+                    Tracked[__1] = item = new Bird { Owner = __instance, Adding = true };
+                item.Label = Identity(__instance, __1, __2, label);
+                Observe(__1, item, item.Last == null ? "added earlier=unknown" : "added");
+                item.Adding = false;
             }
             catch (Exception ex) { Skip("add", ex); }
         }
@@ -280,7 +370,7 @@ namespace HitchcocksBirds
             catch (Exception ex) { Skip("state", ex); }
         }
 
-        static void Observe(EntityAlive e, Bird item)
+        static void Observe(EntityAlive e, Bird item, string milestone = null)
         {
             if (e == null) return;
             var vulture = e as EntityVulture;
@@ -289,8 +379,10 @@ namespace HitchcocksBirds
             string state = " sleeper=" + e.IsSleeper + " passive=" + e.IsSleeperPassive +
                 " sleeping=" + e.IsSleeping + " target=" + (target == null ? -1 : target.entityId) +
                 " flightTarget=" + (flight == null ? -1 : flight.entityId);
-            if (item.Last == state) return;
-            Emit("server", item.Label + " event=" + (item.Last == null ? "added" : "state") +
+            if (milestone == null && item.Last == state) return;
+            string change = item.Last == null ? "unknown" : item.Last == state ? "no" : "yes";
+            Emit("server", item.Label + " event=" + (milestone ?? "state") +
+                " phase=" + (item.Adding ? "add" : "live") + " changed=" + change +
                 state + " pos=" + XYZ(e.position));
             item.Last = state;
         }
