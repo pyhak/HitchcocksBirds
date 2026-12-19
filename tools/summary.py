@@ -18,7 +18,7 @@ for key in "inside sleeper passive sleeping accepted mapped".split():
     VALUES[key] = {"True", "False"}
 
 
-def summary(log):
+def summary(log, mode=None):
     paths = re.findall(r"Overriding default user data path to (.*)", log)
     mods = re.findall(r"Loaded Mod: (\S+)", log)
     order = ["Version: V 3.5.0 (b16)", "Overriding default user data path to ",
@@ -36,6 +36,11 @@ def summary(log):
             or re.search(r"\bstarted with EAC", log.replace("Not started with EAC", ""), re.I)):
         return ["STARTUP FAILED"]
     result = ["STARTUP OK | b16 | data OK | EAC off | TFP_Harmony + HitchcocksBirdsDiagnostics | 12/12"]
+    if mode is not None:
+        modes = re.findall(r"\[HB.E1b\] (vanilla|prototype|disabled)\s*$", log[:offset], re.M)
+        if modes != [mode] or mode not in ("vanilla", "prototype"):
+            return ["STARTUP FAILED"]
+        result[0] += " | " + mode
     first = set()
     seen = {}
     count = 0
@@ -58,6 +63,11 @@ def summary(log):
         for k in "dXZ gs probe classId index id mapIndex target flightTarget".split():
             if re.fullmatch(r"-?\d+(?:\.\d+)?", d.get(k, "")):
                 fields.append(k + "=" + d[k])
+        if d.get("class") == "animalZombieVulture":
+            fields.append("class=animalZombieVulture")
+        for field in ("pos", "requested"):
+            if re.fullmatch(r"-?\d+\.\d{2}(?:,-?\d+\.\d{2}){2}", d.get(field, "")):
+                fields.append(field + "=" + d[field])
         if re.fullmatch(r"(?:\d+,)+", d.get("pending", "")):
             fields.append("pending=" + d["pending"])
         if event == "view" and d.get("surface") != "stable":
@@ -84,10 +94,10 @@ def summary(log):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("Usage: python3 tools/summary.py LOG")
+    if len(sys.argv) not in (2, 3):
+        sys.exit("Usage: python3 tools/summary.py LOG [vanilla|prototype]")
     try:
-        lines = summary(Path(sys.argv[1]).read_text(errors="replace"))
+        lines = summary(Path(sys.argv[1]).read_text(errors="replace"), *sys.argv[2:])
     except OSError:
         sys.exit("Log unavailable")
     print(*lines, sep="\n")

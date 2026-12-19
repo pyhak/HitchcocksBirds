@@ -20,6 +20,22 @@ class SummaryTest(unittest.TestCase):
                     START + "Loaded Mod: Extra", START + "[HB.E1a] skip=touch"):
             self.assertEqual(summary(bad), ["STARTUP FAILED"])
 
+    def test_mode(self):
+        for mode in ("vanilla", "prototype"):
+            log = START.replace("[MODS]", "[HB.E1b] " + mode + "\n[MODS]")
+            self.assertIn(mode, summary(log, mode)[0])
+            self.assertEqual(summary(START, mode), ["STARTUP FAILED"])
+            wrong = "prototype" if mode == "vanilla" else "vanilla"
+            self.assertEqual(summary(log, wrong), ["STARTUP FAILED"])
+            self.assertEqual(summary(log + "Loaded Mod: Extra", mode), ["STARTUP FAILED"])
+
+    def test_bird(self):
+        line = ROW + "side=server event=added class=animalZombieVulture pos=1.00,2.50,-3.15 requested=SECRET"
+        result = summary(START + line)[1]
+        self.assertIn("class=animalZombieVulture", result)
+        self.assertIn("pos=1.00,2.50,-3.15", result)
+        self.assertNotIn("SECRET", result)
+
     def test_missing(self):
         lines = summary(START + ROW + "side=server event=initial map=mismatch")
         self.assertIn("map=mismatch", lines[1])

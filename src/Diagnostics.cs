@@ -47,6 +47,7 @@ namespace HitchcocksBirds
             Hook(Alive, "SetAttackTarget", "State", Alive, Int);
             Hook(Alive, "OnUpdateLive", "State");
             Log.Out(Prefix + "ready hooks=" + hooks + "/12");
+            if (hooks == 12) SingleBird.Install();
         }
 
         static void Hook(Type owner, string name, string observer, params Type[] args)
@@ -85,13 +86,13 @@ namespace HitchcocksBirds
             return string.Format(CultureInfo.InvariantCulture, "{0:F2},{1:F2},{2:F2}", v.x, v.y, v.z);
         }
 
-        // Pregen04k4. Other copies of the same prefab are deliberately excluded.
-        static int Area(PrefabInstance p)
+        // Pregen06k01. Other copies of the same prefab are deliberately excluded.
+        internal static int Area(PrefabInstance p)
         {
-            if (p == null || p.prefab == null) return -1;
+            if (p == null || p.prefab == null || GamePrefs.GetString(EnumGamePrefs.GameWorld) != "Pregen06k01") return -1;
             var b = p.boundingBoxPosition;
-            if (b.x == 1402 && b.z == 1182 && p.rotation == 0 && p.prefab.PrefabName == "house_burnt_01") return 2;
-            if (b.x == -1443 && b.z == 1188 && p.rotation == 1 && p.prefab.PrefabName == "skyscraper_04") return 19;
+            if (b.x == 228 && b.z == -892 && p.rotation == 0 && p.prefab.PrefabName == "house_burnt_01") return 2;
+            if (b.x == -2317 && b.z == 2264 && p.rotation == 1 && p.prefab.PrefabName == "skyscraper_04") return 19;
             return -1;
         }
 
@@ -155,8 +156,8 @@ namespace HitchcocksBirds
                 Bind(player.world);
                 if (Time.frameCount < nextFrame) return;
                 nextFrame = Time.frameCount + 4;
-                Sample(player, 1402, 1182, 42);
-                Sample(player, -1443, 1188, 60);
+                Sample(player, 228, -892, 42);
+                Sample(player, -2317, 2264, 60);
                 Removed.Clear();
                 foreach (var pair in Tracked)
                 {
@@ -330,21 +331,21 @@ namespace HitchcocksBirds
                 " map=" + (!found ? "missing" : mapped == index ? "match" : "mismatch");
         }
 
-        static void Adding(SleeperVolume __instance, EntityAlive __1, int __2)
+        static void Adding(SleeperVolume __instance, EntityAlive __1, int __2, Vector3 __3)
         {
             try
             {
                 var label = Match(__instance);
                 if (label == null || __1 == null || __1.isEntityRemote) return;
                 var item = new Bird { Owner = __instance, Adding = true,
-                    Label = Identity(__instance, __1, __2, label) };
+                    Label = Identity(__instance, __1, __2, label) + " requested=" + XYZ(__3) };
                 Tracked[__1] = item;
                 Observe(__1, item, "initial earlier=unknown");
             }
             catch (Exception ex) { Skip("adding", ex); }
         }
 
-        static void Added(SleeperVolume __instance, EntityAlive __1, int __2)
+        static void Added(SleeperVolume __instance, EntityAlive __1, int __2, Vector3 __3)
         {
             try
             {
@@ -353,7 +354,7 @@ namespace HitchcocksBirds
                 Bird item;
                 if (!Tracked.TryGetValue(__1, out item) || !ReferenceEquals(item.Owner, __instance))
                     Tracked[__1] = item = new Bird { Owner = __instance, Adding = true };
-                item.Label = Identity(__instance, __1, __2, label);
+                item.Label = Identity(__instance, __1, __2, label) + " requested=" + XYZ(__3);
                 Observe(__1, item, item.Last == null ? "added earlier=unknown" : "added");
                 item.Adding = false;
             }

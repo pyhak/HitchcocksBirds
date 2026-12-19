@@ -3,6 +3,12 @@
 set -euo pipefail
 umask 077
 cd -P "$(dirname "$0")/.."
+case ${1:-vanilla} in
+    vanilla) enabled=0; if (( $# )); then shift; fi ;;
+    prototype) enabled=1; shift ;;
+    */*|hb-e1a.????????) enabled=0 ;;
+    *) echo "Use vanilla or prototype" >&2; exit 2 ;;
+esac
 if (( $# == 0 )); then
     common="$HOME/.local/share/Steam/steamapps/common"
     export GAME_DIR=${GAME_DIR:-"$common/7 Days To Die"}
@@ -57,10 +63,11 @@ case ${3:-graphic} in
         display_id=${DISPLAY#:}
         [[ -S /tmp/.X11-unix/X${display_id%%.*} ]]
         launch=()
-        flags=()
+        flags=(-screen-fullscreen 0 -screen-width 1280 -screen-height 720)
         extra=(--perms 0700 --dir /run/session --setenv XDG_RUNTIME_DIR /run/session
             --dev-bind /dev /dev --ro-bind /sys /sys --ro-bind /tmp/.X11-unix /tmp/.X11-unix
             --ro-bind "$auth" /run/auth --setenv XAUTHORITY /run/auth --setenv DISPLAY "$DISPLAY"
+            --ro-bind "$steam/sdk64/steamclient.so" /trial/home/.steam/sdk64/steamclient.so
             --ro-bind "$steam/steam.pid" /trial/home/.steam/steam.pid
             --ro-bind "$steam/steam.pipe" /trial/home/.steam/steam.pipe)
         ;;
@@ -71,11 +78,30 @@ mkdir "$run"/{home,user}
 [[ -z $(find "$run/home" "$run/user" -mindepth 1 -print -quit) ]]
 echo "LOG=$run/client.log"
 ulimit -c 0
-exec "${launch[@]}" bwrap --die-with-parent --new-session --clearenv \
+resolver=()
+if [[ $(readlink /etc/resolv.conf || :) == ../run/systemd/resolve/stub-resolv.conf ]]; then
+    resolver=(--ro-bind /etc/resolv.conf /run/systemd/resolve/stub-resolv.conf)
+fi
+"${launch[@]}" bwrap --die-with-parent --new-session --clearenv \
     --ro-bind /usr /usr --symlink usr/lib64 /lib64 --symlink usr/lib /lib --symlink usr/bin /bin \
     --ro-bind /etc /etc --proc /proc --tmpfs /tmp --tmpfs /run \
     --bind "$run" /trial --ro-bind "$game" /game --ro-bind "$pkg" "/game/Mods/$mod" \
     --chdir /game --setenv PATH /usr/bin --setenv HOME /trial/home --setenv LANG C.UTF-8 \
     --setenv XDG_CONFIG_HOME /trial/home/.config --setenv XDG_DATA_HOME /trial/home/.local/share \
-    --setenv HB_E1A 1 --setenv LD_LIBRARY_PATH /game "${extra[@]}" \
-    ./7DaysToDie.x86_64 "${flags[@]}" -UserDataFolder=/trial/user -logfile /trial/client.log
+    "${resolver[@]}" --setenv HB_E1B "$enabled" --setenv HB_E1A 1 --setenv LD_LIBRARY_PATH /game "${extra[@]}" \
+    ./7DaysToDie.x86_64 "${flags[@]}" -UserDataFolder=/trial/user -logfile /trial/client.log &
+child=$!
+trap 'kill "$child" 2>/dev/null || true' EXIT
+for ((i=0; i<120; i++)); do
+    if grep -Fq '[MODS] Loading done' "$run/client.log" 2>/dev/null; then
+        modes=(vanilla prototype)
+        python3 tools/summary.py "$run/client.log" "${modes[enabled]}"
+        trap - EXIT
+        wait "$child"
+        exit 0
+    fi
+    kill -0 "$child" || break
+    sleep 1
+done
+echo 'Startup unverified, stopping test' >&2
+exit 1
