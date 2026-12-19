@@ -47,8 +47,12 @@ namespace HitchcocksBirds
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 return "clear/" + Vector3.Distance(eye, target).ToString("0.0");
             var owner = hit.collider == null ? null : hit.collider.GetComponentInParent<Entity>();
-            if (ReferenceEquals(owner, bird)) return "clear/" + Vector3.Distance(eye, target).ToString("0.0");
-            return "blocked@" + (hit.point + Origin.position).ToString("0.0").Replace(" ", "") +
+            var point = hit.point + Origin.position;
+            // E1c.4: vulture hitboxes sit outside the Entity hierarchy; a hit within 0.8 of the chest
+            // is the bird's own body (all street samples stopped 0.2 in front of it).
+            if (ReferenceEquals(owner, bird) || Vector3.Distance(point, target) < .8f)
+                return "clear/" + Vector3.Distance(eye, target).ToString("0.0");
+            return "blocked@" + point.ToString("0.0").Replace(" ", "") +
                 (owner == null ? "" : "/entity");
         }
 
