@@ -360,6 +360,7 @@ namespace HitchcocksBirds
         {
             try
             {
+                Flock.Added(__instance, __1, __2);
                 var label = Match(__instance);
                 if (label == null || __1 == null || __1.isEntityRemote) return;
                 Bird item;

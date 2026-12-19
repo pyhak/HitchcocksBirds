@@ -28,6 +28,7 @@ namespace HitchcocksBirds
                 prefix: new HarmonyMethod(typeof(EarlyBird), nameof(AllowSpawn)));
             harmony.Patch(AccessTools.Method(typeof(SleeperVolume), "Tick", new[] { typeof(World) }),
                 postfix: new HarmonyMethod(typeof(EarlyBird), nameof(Tick)));
+            if (Flock.Enabled) Arrival.Install(harmony);
             Log.Out(Tag + "ready");
         }
 
@@ -267,6 +268,21 @@ namespace HitchcocksBirds
             kept = null;
             keptWorld = null;
             keptId = -1;
+        }
+
+        // E1d.4: positive proof of sight. Loaded colliders and a clear line to the perch (a hit
+        // within 1 block of the perch counts as clear: roof edge under the bird).
+        internal static bool Visible(World w, Vector3 head, Vector3 point)
+        {
+            int steps = Mathf.CeilToInt(Vector3.Distance(head, point) / 8);
+            for (int i = 0; i <= steps; i++)
+                if (!w.IsChunkAreaCollidersLoaded(Vector3.Lerp(head, point, (float)i / Mathf.Max(1, steps))))
+                    return false;
+            var end = point + Vector3.up * .5f;
+            RaycastHit hit;
+            if (!Physics.Linecast(head - Origin.position, end - Origin.position, out hit,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return true;
+            return Vector3.Distance(hit.point + Origin.position, end) < 1f;
         }
 
         internal static bool Hidden(World w, Vector3 head, Vector3 point)

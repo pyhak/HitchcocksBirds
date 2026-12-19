@@ -24,6 +24,12 @@ namespace HitchcocksBirds
         static readonly Dictionary<long, Perch> assigned = new Dictionary<long, Perch>();
 
         static readonly HashSet<SleeperVolume> early = new HashSet<SleeperVolume>();
+        // E1d.4: street eye level in front of the house; targets must be visible from here.
+        static readonly Vector3 StreetEye = new Vector3(247.5f, 40.6f, -901f);
+        const int MaxArrivals = 2;
+        static readonly Dictionary<long, Vector3> pending = new Dictionary<long, Vector3>();
+        static readonly Dictionary<long, Vector3> targets = new Dictionary<long, Vector3>();
+        static int arrivals;
 
         internal static void BeginEarly(SleeperVolume v) { early.Add(v); }
         internal static void EndEarly(SleeperVolume v) { early.Remove(v); }
@@ -37,6 +43,9 @@ namespace HitchcocksBirds
             complete = false;
             assigned.Clear();
             early.Clear();
+            pending.Clear();
+            targets.Clear();
+            arrivals = 0;
         }
 
         static bool complete;
@@ -76,7 +85,52 @@ namespace HitchcocksBirds
         {
             if (Flat(point - Reserved) < 2f) return true;
             foreach (var a in assigned.Values) if (Flat(point - a.point) < 2f) return true;
+            foreach (var t in targets.Values) if (Flat(point - t) < 2f) return true;
             return false;
+        }
+
+        // E1d.4: a free main-roof perch that the street can see, farthest from all others.
+        static bool StreetTarget(World w, out Vector3 target)
+        {
+            target = default(Vector3);
+            float best = -1;
+            foreach (var c in pool)
+            {
+                if (c.layer != 1 || Taken(c.point) || !EarlyBird.Visible(w, StreetEye, c.point)) continue;
+                float near = Flat(c.point - Reserved);
+                foreach (var a in assigned.Values) near = Mathf.Min(near, Flat(c.point - a.point));
+                foreach (var t in targets.Values) near = Mathf.Min(near, Flat(c.point - t));
+                if (near <= best) continue;
+                best = near;
+                target = c.point;
+            }
+            return best > 0;
+        }
+
+        internal static void Added(SleeperVolume v, EntityAlive entity, int index)
+        {
+            Vector3 target;
+            var p = v.prefabInstance;
+            if (!Enabled || p == null || p.id != prefabId || entity == null) return;
+            long key = ((long)p.sleeperVolumes.IndexOf(v) << 16) | (uint)index;
+            if (!pending.TryGetValue(key, out target)) return;
+            pending.Remove(key);
+            Perch from;
+            var bird = entity as EntityVulture;
+            if (bird == null || !assigned.TryGetValue(key, out from)) { targets.Remove(key); return; }
+            Arrival.Plan(entity.world, bird, from.point, target, key);
+        }
+
+        internal static bool Occupied(Vector3 target, int self)
+        {
+            foreach (var a in assigned.Values) if (Flat(target - a.point) < 1.5f) return true;
+            return false;
+        }
+
+        internal static void Landed(long slot, Vector3 at)
+        {
+            targets.Remove(slot);
+            assigned[slot] = new Perch { point = at, layer = 1 };
         }
 
         internal static int Choose(int original, SleeperVolume v, World world, int index, int birdClass,
@@ -110,6 +164,15 @@ namespace HitchcocksBirds
                     how = "early-visible";
                 }
                 assigned[key] = perch;
+                Vector3 target;
+                if (ok != null && how == "early" && arrivals < MaxArrivals && perch.layer == 1 &&
+                    !EarlyBird.Visible(world, StreetEye, perch.point) && StreetTarget(world, out target))
+                {
+                    arrivals++;
+                    pending[key] = target;
+                    targets[key] = target;
+                    how = "early-arrival";
+                }
             }
             position = perch.point;
             Log.Out(Tag + "replace volume=" + volume + " index=" + index + " original=" + selected.entityClassName +
