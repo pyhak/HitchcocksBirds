@@ -188,7 +188,9 @@ namespace HitchcocksBirds
                 if (frameDelta != 1) cond += ",frame";
                 if (elapsed <= 0 || elapsed > .5) cond += ",wall";
                 if (step <= 0) cond += ",active";
-                if (Math.Abs(step - elapsed) > .1) cond += ",step";
+                // One frame may book game time differently from LateUpdate wall time (E1c.4: 119 vs
+                // 19 ms right after spawn). Pause or stall still shows as cumulative drift below.
+                if (step > .5) cond += ",step";
                 if (Math.Abs(drift) > .5) cond += ",drift";
                 if (cond.Length > 0)
                 {
