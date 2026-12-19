@@ -5,9 +5,6 @@ using UnityEngine;
 
 namespace HitchcocksBirds.General
 {
-    // Per-slot state of the general (non-fixture) path; fields arrive with the allocator (E2.4).
-    internal sealed class SlotState { }
-
     // E2.2: game adapter for POI identity. Opt-in (HB_GENERAL=1) until runtime gate A.
     internal static class Poi
     {
