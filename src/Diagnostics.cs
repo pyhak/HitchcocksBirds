@@ -159,6 +159,7 @@ namespace HitchcocksBirds
                 var player = __instance;
                 HoldTest.Frame(player);
                 PerchSurvey.Frame(player);
+                Flock.Watch();
                 if (player.world == null || GameManager.Instance == null ||
                     !ReferenceEquals(player.world, GameManager.Instance.World)) return;
                 Bind(player.world);

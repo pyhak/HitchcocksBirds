@@ -43,6 +43,7 @@ namespace HitchcocksBirds
             complete = false;
             assigned.Clear();
             early.Clear();
+            watched.Clear();
             pending.Clear();
             targets.Clear();
             arrivals = 0;
@@ -109,12 +110,59 @@ namespace HitchcocksBirds
             return best > 0;
         }
 
+        // E1d.6: read-only state log of every flock bird (sleep, wake, death, position).
+        class Watched { public EntityAlive e; public long key; public string state; }
+        static readonly Dictionary<int, Watched> watched = new Dictionary<int, Watched>();
+        static double nextWatch;
+
+        internal static void Watch()
+        {
+            if (!Enabled || watched.Count == 0) return;
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (now < nextWatch) return;
+            nextWatch = now + .5;
+            var gone = new List<int>();
+            foreach (var pair in watched)
+            {
+                var item = pair.Value;
+                var e = item.e;
+                bool present = e != null && ReferenceEquals(e.world, current) && ReferenceEquals(current.GetEntity(e.entityId), e);
+                string state = e == null ? "null" : e.IsDead() ? "dead" : !present ? "missing" :
+                    e.IsSleeping ? "sleeping" : "awake";
+                int target = e == null || e.GetAttackTarget() == null ? -1 : e.GetAttackTarget().entityId;
+                int health = e == null ? 0 : e.Health;
+                string sig = state + "/" + target + "/" + health;
+                if (sig == item.state) continue;
+                item.state = sig;
+                Log.Out("[HB.E1d.6] id=" + pair.Key + " volume=" + (item.key >> 16) + " index=" + (item.key & 0xffff) +
+                    " state=" + state + " target=" + target + " health=" + health +
+                    (e == null ? "" : " at=" + e.position.ToString("0.0").Replace(" ", "")));
+                if (state == "dead" || state == "missing") gone.Add(pair.Key);
+            }
+            foreach (int id in gone) watched.Remove(id);
+            if (now < nextAim) return;
+            nextAim = now + 1;
+            var player = current == null ? null : current.GetPrimaryPlayer();
+            if (player == null) return;
+            var line = new System.Text.StringBuilder("[HB.E1d.6] aim eye=");
+            line.Append(V(player.getHeadPosition())).Append(" yaw=").Append(player.rotation.y.ToString("0.0"))
+                .Append(" pitch=").Append(player.rotation.x.ToString("0.0")).Append(" birds=");
+            foreach (var pair in watched)
+                if (pair.Value.e != null && !pair.Value.e.IsDead())
+                    line.Append(pair.Key).Append('@').Append(V(pair.Value.e.getChestPosition())).Append(';');
+            Log.Out(line.ToString());
+        }
+
+        static double nextAim;
+        static string V(Vector3 v) { return v.ToString("0.0").Replace(" ", ""); }
+
         internal static void Added(SleeperVolume v, EntityAlive entity, int index)
         {
             Vector3 target;
             var p = v.prefabInstance;
             if (!Enabled || p == null || p.id != prefabId || entity == null) return;
             long key = ((long)p.sleeperVolumes.IndexOf(v) << 16) | (uint)index;
+            watched[entity.entityId] = new Watched { e = entity, key = key };
             if (!pending.TryGetValue(key, out target)) return;
             pending.Remove(key);
             Perch from;

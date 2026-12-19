@@ -25,7 +25,7 @@ while (( $# )); do
     esac
 done
 if (( early && (!enabled || quest) )); then echo "Use prototype --early without --quest" >&2; exit 2; fi
-if (( flock && (!enabled || quest || hold) )); then echo "Use prototype --flock without --quest or --hold-test" >&2; exit 2; fi
+if (( flock && (!enabled || hold) )); then echo "Use prototype --flock without --hold-test" >&2; exit 2; fi
 if (( hold )) && { (( !enabled || !early || quest )) || [[ -n $resume || ${3:-graphic} != graphic ]]; }; then
     echo "Use prototype --early --hold-test with a fresh graphical profile" >&2
     exit 2

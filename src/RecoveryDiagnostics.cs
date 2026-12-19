@@ -132,6 +132,9 @@ namespace HitchcocksBirds
                 foreach (var v in prefab.sleeperVolumes)
                     if (!v.isQuestExclude && !v.wasCleared) remaining++;
                 state += " remainingVolumes=" + remaining;
+                Vector3 rally;
+                if (quest.GetPositionData(out rally, Quest.PositionDataTypes.Activate))
+                    state += " rally=" + rally.ToString("0.0").Replace(" ", "");
                 if (lastQuest == state) continue;
                 lastQuest = state;
                 Log.Out(Tag + "ms=" + (long)(now * 1000) + " event=quest " + state);
