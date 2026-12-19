@@ -14,6 +14,7 @@ quest=0
 early=0
 hold=0
 flock=0
+general=0
 while (( $# )); do
     case $1 in
         --resume) resume=${2:?Pass existing run path}; shift 2 ;;
@@ -21,6 +22,7 @@ while (( $# )); do
         --early) early=1; shift ;;
         --hold-test) hold=1; shift ;;
         --flock) flock=1; shift ;;
+        --general) general=1; shift ;;
         *) break ;;
     esac
 done
@@ -131,7 +133,7 @@ fi
     --bind "$run" /trial --ro-bind "$game" /game --ro-bind "$pkg" "/game/Mods/$mod" \
     --chdir /game --setenv PATH /usr/bin --setenv HOME /trial/home --setenv LANG C.UTF-8 \
     --setenv XDG_CONFIG_HOME /trial/home/.config --setenv XDG_DATA_HOME /trial/home/.local/share \
-    "${resolver[@]}" --setenv HB_HOLD_TEST "$hold" --setenv HB_E1D "$flock" --setenv HB_E1C "$early" --setenv HB_E1B_QUEST "$quest" --setenv HB_E1B "$enabled" --setenv HB_E1A 1 --setenv LD_LIBRARY_PATH /game "${extra[@]}" \
+    "${resolver[@]}" --setenv HB_HOLD_TEST "$hold" --setenv HB_E1D "$flock" --setenv HB_GENERAL "$general" --setenv HB_E1C "$early" --setenv HB_E1B_QUEST "$quest" --setenv HB_E1B "$enabled" --setenv HB_E1A 1 --setenv LD_LIBRARY_PATH /game "${extra[@]}" \
     ./7DaysToDie.x86_64 "${flags[@]}" -UserDataFolder=/trial/user -logfile /trial/client.log &
 child=$!
 trap 'kill "$child" 2>/dev/null || true; if (( hold )); then echo "HOLD INCONCLUSIVE | startup-interrupted"; fi' EXIT

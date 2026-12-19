@@ -28,6 +28,7 @@ namespace HitchcocksBirds
 
         public void InitMod(Mod mod)
         {
+            General.Poi.Install(new Harmony("pyhak.hitchcocksbirds.general"));
             if (Environment.GetEnvironmentVariable("HB_E1A") != "1")
             {
                 Log.Out(Prefix + "disabled");

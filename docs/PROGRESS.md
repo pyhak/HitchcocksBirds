@@ -10,17 +10,19 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 - Build: `bash tools/build.sh` (Wine-Mono `mcs.exe` run in the game's Mono via `tools/mono.py`; defaults in `tools/env.sh`, override `GAME_DIR`/`MCS_EXE`). Output: temporary `build/package.*` with `ModInfo.xml` + `HitchcocksBirds.Diagnostics.dll`.
 - Offline gate: `bash tools/check.sh` = shell syntax, Python log tests, mod build, C# unit tests (`tests/*.cs` + `src/Core/**`, runner `tests/T.cs`; filter: `bash tools/check.sh --fast Name`). Pure logic goes to `src/Core` (no UnityEngine/game types) so it is testable offline.
 - Runtime: `bash tools/trial.sh prototype [--early|--quest] [--flock] [--resume RUN]` in the isolated stage (`docs/E1a.md`). GUI automation and runbook: `tools/gui/README.md`. Stop only the client you started: `pkill -f '^\./7DaysToDie.x86_64'` and your own `ydotoold` PID.
+- General path: opt-in `HB_GENERAL=1` (`trial.sh prototype --general`), code in `src/General`, pure logic in `src/Core`.
 - E1 fixture (house_burnt_01, flags `--early/--quest/--flock`) is preserved unchanged as regression path.
 
 ## Ledger
 
 | ID | Status | Evidence | Commit |
 |---|---|---|---|
-| E2.1 | PASS | check.sh: syntax OK, Python 22/22, build OK, C# 2/2 | (this commit) |
+| E2.1 | PASS | check.sh: syntax OK, Python 22/22, build OK, C# 2/2 | 15e1966 |
+| E2.2 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.2.md); C# 11/11 | (this commit) |
 
 ## Next
 
-E2.2 – POI context and identity.
+E2.3 – Geometry service.
 
 ## Blockers
 
