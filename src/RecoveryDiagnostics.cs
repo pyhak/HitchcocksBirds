@@ -33,6 +33,7 @@ namespace HitchcocksBirds
 
         static void Ticked(SleeperVolume __instance, World __0)
         {
+            HoldTest.Ticked(__instance, __0);
             if (ReferenceEquals(__0, current) && ReferenceEquals(__instance, lastVolume)) ticks++;
         }
 

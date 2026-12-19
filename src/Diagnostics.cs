@@ -52,6 +52,7 @@ namespace HitchcocksBirds
                 SingleBird.Install();
                 RecoveryDiagnostics.Install();
                 QuestTrial.Install();
+                HoldTest.Install();
             }
         }
 
@@ -156,6 +157,7 @@ namespace HitchcocksBirds
             try
             {
                 var player = __instance;
+                HoldTest.Frame(player);
                 if (player.world == null || GameManager.Instance == null ||
                     !ReferenceEquals(player.world, GameManager.Instance.World)) return;
                 Bind(player.world);
@@ -276,6 +278,7 @@ namespace HitchcocksBirds
             try
             {
                 var v = __instance;
+                HoldTest.Touch(v);
                 if (Area(v.prefabInstance) < 0) return;
                 string state = __2 ? "activate" : "update";
                 string last;
@@ -308,6 +311,7 @@ namespace HitchcocksBirds
                 var v = __instance;
                 var label = Match(v);
                 if (label == null) return;
+                HoldTest.Selected(v, __2, __result, TouchState.ContainsKey(v));
                 string ids = "";
                 foreach (var id in v.pendingSpawnMap)
                     if (v.respawnMap.ContainsKey(id) && v.respawnMap[id].spawnPointIndex == __2)
@@ -363,6 +367,7 @@ namespace HitchcocksBirds
                 item.Label = Identity(__instance, __1, __2, label) + " requested=" + XYZ(__3);
                 Observe(__1, item, item.Last == null ? "added earlier=unknown" : "added");
                 item.Adding = false;
+                HoldTest.Added(__instance, __1, __2);
             }
             catch (Exception ex) { Skip("add", ex); }
         }
@@ -398,6 +403,7 @@ namespace HitchcocksBirds
         {
             try
             {
+                HoldTest.Death(__instance, __0);
                 Bird item;
                 if (Tracked.TryGetValue(__0, out item) && ReferenceEquals(item.Owner, __instance))
                 {
@@ -424,6 +430,7 @@ namespace HitchcocksBirds
         {
             try
             {
+                HoldTest.Reset(__instance);
                 var label = Match(__instance);
                 if (label == null) return;
                 TouchState.Remove(__instance);
