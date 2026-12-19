@@ -66,7 +66,7 @@ namespace HitchcocksBirds
                 { Interrupt("selection"); return; }
                 id = entry.Key;
             }
-            Log.Out(Tag + "event=selected " + Identity());
+            Log.Out(Tag + "event=selected" + Identity());
         }
 
         internal static void Added(SleeperVolume v, EntityAlive entity, int spawnIndex)
@@ -178,11 +178,25 @@ namespace HitchcocksBirds
             }
             else
             {
+                // A SleeperVolume.Tick pause alone is not a game pause: frame, game and wall time
+                // continuity plus the world, player, identity and proximity checks above still apply.
+                // Tick age stays a logged diagnostic (E1c.3: ~0.5 s tick stall right after spawn).
                 double elapsed = now - lastWall, step = active - lastActive;
-                if (Time.frameCount != frame + 1 || elapsed <= 0 || elapsed > .5 ||
-                    step <= 0 || Math.Abs(step - elapsed) > .1 || now - lastTick > .5 ||
-                    Math.Abs((active - started) - (now - wallStart)) > .5)
-                { Interrupt("clock-gap"); return; }
+                double drift = (active - started) - (now - wallStart);
+                int frameDelta = Time.frameCount - frame;
+                string cond = "";
+                if (frameDelta != 1) cond += ",frame";
+                if (elapsed <= 0 || elapsed > .5) cond += ",wall";
+                if (step <= 0) cond += ",active";
+                if (Math.Abs(step - elapsed) > .1) cond += ",step";
+                if (Math.Abs(drift) > .5) cond += ",drift";
+                if (cond.Length > 0)
+                {
+                    Interrupt("clock-gap", " cond=" + cond.Substring(1) + " frameDelta=" + frameDelta +
+                        " wallMs=" + Ms(elapsed) + " activeMs=" + Ms(step) + " tickAgeMs=" + Ms(now - lastTick) +
+                        " driftMs=" + Ms(drift) + " measuredMs=" + Ms(lastActive - started));
+                    return;
+                }
                 double duration = active - started;
                 bool present = found != null;
                 if (!present || duration >= 60 || duration >= nextSample)
@@ -210,11 +224,16 @@ namespace HitchcocksBirds
                 " timer=" + volume.ticksUntilDespawn + " pending=" + volume.pendingSpawnMap.Count);
         }
 
-        static void Interrupt(string reason)
+        static long Ms(double seconds)
+        {
+            return (long)Math.Round(seconds * 1000);
+        }
+
+        static void Interrupt(string reason, string detail = "")
         {
             if (done) return;
             done = true;
-            Log.Out(Tag + "event=interrupt" + Identity() + " reason=" + reason);
+            Log.Out(Tag + "event=interrupt" + Identity() + " reason=" + reason + detail);
         }
     }
 }

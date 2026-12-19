@@ -10,7 +10,13 @@ from summary import startup
 TAG = "[HB.E1c.3] "
 READY = TAG + "ready durationMs=60000 distance=80"
 IDENTITY = r"instance=(\d{1,12}) area=2 reset=(\d{1,12}) id=(\d{1,12}) index=(\d{1,12})"
-SELECTED = re.compile(r"event=selected " + IDENTITY)
+# E1c.3 builds logged two spaces before instance=; accept both forms.
+SELECTED = re.compile(r"event=selected {1,2}" + IDENTITY)
+INTERRUPT = re.compile(r"event=interrupt " + IDENTITY + r" reason=([a-z-]{1,40})(?: (.*))?")
+CONDITION = r"(?:frame|wall|active|step|drift)"
+CLOCK_GAP = re.compile(r"cond=(" + CONDITION + r"(?:," + CONDITION + r"){0,4}) frameDelta=(-?\d{1,12})"
+                       r" wallMs=(-?\d{1,12}) activeMs=(-?\d{1,12}) tickAgeMs=(-?\d{1,12})"
+                       r" driftMs=(-?\d{1,12}) measuredMs=(-?\d{1,12})")
 SAMPLE = re.compile(r"event=(begin|sample) " + IDENTITY +
                     r" activeMs=(\d{1,12}) wallMs=(\d{1,12}) frame=(\d{1,12})"
                     r" ticks=(\d{1,12}) present=([01]) timer=(-?\d{1,12}) pending=(\d{1,12})")
@@ -24,6 +30,19 @@ def inconclusive(reason):
     return "HOLD INCONCLUSIVE | " + reason
 
 
+def interrupted(record):
+    """Echo only known reasons and the validated clock-gap fields."""
+    match = INTERRUPT.fullmatch(record)
+    reason = match.group(5) if match else record.rsplit(" reason=", 1)[-1]
+    if reason not in REASONS:
+        return inconclusive("interrupted")
+    detail = match and match.group(6)
+    if reason == "clock-gap" and detail:
+        gap = CLOCK_GAP.fullmatch(detail)
+        return inconclusive("clock-gap " + gap.group(0) if gap else "clock-gap")
+    return inconclusive(reason)
+
+
 def events(log):
     return [line.split(TAG, 1)[1] for line in log.splitlines() if TAG in line and "event=" in line]
 
@@ -35,8 +54,7 @@ def evaluate(records):
     first_timer = None
     for record in records:
         if record.startswith("event=interrupt "):
-            reason = record.rsplit(" reason=", 1)[-1]
-            return inconclusive(reason if reason in REASONS else "interrupted")
+            return interrupted(record)
         selected = SELECTED.fullmatch(record)
         if selected:
             if identity is not None:
@@ -59,8 +77,7 @@ def evaluate(records):
             old_active, old_wall, old_frame, old_ticks = previous
             if (kind != "sample" or not 0 < active - old_active <= 1500
                     or not 0 < wall - old_wall <= 1500 or frame <= old_frame
-                    or ticks < old_ticks or abs(active - wall) > 500
-                    or (active - old_active >= 500 and ticks == old_ticks)):
+                    or ticks < old_ticks or abs(active - wall) > 500):
                 return inconclusive("clock-gap")
         previous = active, wall, frame, ticks
         if not present or active >= 60000:

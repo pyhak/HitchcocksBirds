@@ -21,6 +21,15 @@ def sample(ms, present=1, key=KEY, wall=None, ticks=None, frame=None):
             f"ticks={ticks} present={present} timer={900-ticks} pending=1\n")
 
 
+# Verbatim E1c.3 user-run lines (ID 176): two spaces after event=selected.
+REAL = ("2026-12-19T18:36:13 247.942 INF [HB.E1c.3] event=selected  instance=3138 area=2 reset=0 id=176 index=0\n"
+        "2026-12-19T18:36:14 248.188 INF [HB.E1c.3] event=begin instance=3138 area=2 reset=0 id=176 index=0 "
+        "activeMs=0 wallMs=0 frame=14891 ticks=0 present=1 timer=896 pending=1\n")
+REAL_KEY = "instance=3138 area=2 reset=0 id=176 index=0"
+GAP = (" reason=clock-gap cond=wall,drift frameDelta=1 wallMs=612 activeMs=333 tickAgeMs=40"
+       " driftMs=-279 measuredMs=12000")
+
+
 def track(seconds):
     return START + SELECTED + "".join(sample(i * 1000) for i in range(seconds + 1))
 
@@ -46,9 +55,29 @@ class HoldSummaryTest(unittest.TestCase):
 
     def test_gap_and_clock(self):
         for bad in (sample(32000), sample(31000, wall=32000), sample(31000, frame=100),
-                    sample(31000, ticks=600), sample(31000, present=0, wall=33000)):
+                    sample(31000, ticks=599), sample(31000, present=0, wall=33000)):
             self.assertIn("HOLD INCONCLUSIVE", decide(track(30) + bad))
         self.assertIn("HOLD INCONCLUSIVE", decide(track(1) + sample(60000)))
+
+    def test_real_selected_format(self):
+        tail = "".join(sample(i * 1000, key=REAL_KEY, frame=14891 + i * 60) for i in range(1, 61))
+        self.assertIn("HOLD PASS", decide(START + REAL + tail))
+        self.assertIn("id=176", decide(START + REAL + tail))
+        self.assertIn("HOLD PASS", decide(track(60)))
+        old = REAL + TAG + "event=interrupt " + REAL_KEY + " reason=clock-gap\n"
+        self.assertEqual(decide(START + old), "HOLD INCONCLUSIVE | clock-gap")
+
+    def test_clock_gap_detail(self):
+        result = decide(track(12) + TAG + "event=interrupt " + KEY + GAP + "\n")
+        self.assertEqual(result, "HOLD INCONCLUSIVE | clock-gap" + GAP.split(" reason=clock-gap")[1])
+        for bad in (GAP.replace("cond=wall,drift", "cond=SECRET"), GAP + " extra=1"):
+            self.assertEqual(decide(track(1) + TAG + "event=interrupt " + KEY + bad + "\n"),
+                             "HOLD INCONCLUSIVE | clock-gap")
+
+    def test_tick_stall_alone_is_not_gap(self):
+        log = START + SELECTED + sample(0) + sample(1000, ticks=0)
+        log += "".join(sample(i * 1000) for i in range(2, 61))
+        self.assertIn("HOLD PASS", decide(log))
 
     def test_identity_change(self):
         for key in (KEY.replace("id=180", "id=188"), KEY.replace("reset=0", "reset=1"),
