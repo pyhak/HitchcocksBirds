@@ -127,18 +127,35 @@ namespace HitchcocksBirds
 
         // A saved perch is reused when the pool still has a standable cell there and no other slot
         // took it. While the pool is still partial, an unloaded column cannot be checked: trust it.
+        static bool Held(Vector3 point)
+        {
+            foreach (var a in assigned.Values) if (Flat(a.point - point) < 2f) return true;
+            return false;
+        }
+
         static bool Restore(long key, out Perch perch, out string how)
         {
             how = null;
-            if (!saved.TryGetValue(key, out perch)) return false;
+            if (!saved.TryGetValue(key, out perch))
+            {
+                // A quest reset may pick other spawn indices of the same volume: reuse a saved perch
+                // of that volume that no current slot holds.
+                bool found = false;
+                foreach (var pair in saved)
+                    if (pair.Key >> 16 == key >> 16 && !assigned.ContainsKey(pair.Key) && !Held(pair.Value.point))
+                    { perch = pair.Value; found = true; break; }
+                if (!found) return false;
+                how = "saved-volume";
+            }
             foreach (var pair in assigned)
                 if (pair.Key != key && Flat(pair.Value.point - perch.point) < 2f) { how = "saved-taken"; return false; }
+            string ok = how ?? "saved";
             foreach (var c in pool)
-                if ((c.point - perch.point).sqrMagnitude < .01f) { how = "saved"; return true; }
+                if ((c.point - perch.point).sqrMagnitude < .01f) { how = ok; return true; }
             if (perch.eave)
                 foreach (var c in pool)
                     if (Flat(c.point - perch.point) < .1f && Mathf.Abs(c.point.y - perch.point.y) < .6f)
-                    { perch.point = c.point; how = "saved"; return true; }
+                    { perch.point = c.point; how = ok; return true; }
             if (!complete) { how = "saved-unverified"; return true; }
             how = "saved-gone";
             return false;

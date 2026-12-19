@@ -111,7 +111,13 @@ namespace HitchcocksBirds
             ticks = 0;
             foreach (var quest in player.QuestJournal.quests)
             {
-                if (quest.ID != "tier1_clear" || Diagnostics.Area(quest.QuestPrefab) != 2) continue;
+                if (quest.ID != "tier1_clear") continue;
+                // After a load QuestPrefab can stay unset; the POI position is still known.
+                var questPrefab = quest.QuestPrefab;
+                Vector3 poi;
+                if (questPrefab == null && quest.GetPositionData(out poi, Quest.PositionDataTypes.POIPosition))
+                    questPrefab = GameManager.Instance.GetDynamicPrefabDecorator().GetPrefabFromWorldPos((int)poi.x, (int)poi.z);
+                if (Diagnostics.Area(questPrefab) != 2) continue;
                 string state = "quest=" + quest.CurrentState;
                 foreach (var objective in quest.Objectives)
                 {
