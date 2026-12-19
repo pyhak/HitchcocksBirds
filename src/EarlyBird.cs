@@ -1,0 +1,143 @@
+using System;
+using HarmonyLib;
+using UnityEngine;
+
+namespace HitchcocksBirds
+{
+    internal static class EarlyBird
+    {
+        const string Tag = "[HB.E1c.1] ";
+        static double next;
+        static World current;
+        static SleeperVolume choosing;
+        static Vector3 perch;
+        static int birdClass;
+
+        internal static void Install()
+        {
+            if (Environment.GetEnvironmentVariable("HB_E1C") != "1" ||
+                Environment.GetEnvironmentVariable("HB_E1B") != "1") return;
+            var harmony = new Harmony("pyhak.hitchcocksbirds.early");
+            harmony.Patch(AccessTools.Method(typeof(SleeperVolume), "Spawn", new[] {
+                typeof(World), typeof(int), typeof(int), typeof(BlockSleeper) }),
+                prefix: new HarmonyMethod(typeof(EarlyBird), nameof(AllowSpawn)));
+            harmony.Patch(AccessTools.Method(typeof(SleeperVolume), "Tick", new[] { typeof(World) }),
+                postfix: new HarmonyMethod(typeof(EarlyBird), nameof(Tick)));
+            Log.Out(Tag + "ready");
+        }
+
+        // Only the synchronous, explicitly requested selection may use this point.
+        internal static bool TryChoice(SleeperVolume volume, out Vector3 point, out int id)
+        {
+            point = perch;
+            id = birdClass;
+            return ReferenceEquals(choosing, volume);
+        }
+
+        static bool AllowSpawn(SleeperVolume __instance, int __1, int __2, ref bool __result)
+        {
+            if (!ReferenceEquals(choosing, __instance)) return true;
+            EntityClass selected;
+            if (EntityClass.list.TryGetValue(__1, out selected) && selected.bIsEnemyEntity &&
+                __2 >= 0 && __2 < __instance.spawnPointList.Count &&
+                SingleSlot.Accept(__instance.numSpawned, __instance.respawnMap.Count,
+                    __instance.pendingSpawnMap.Count, -1)) return true;
+            __result = false;
+            return false;
+        }
+
+        static void Tick(SleeperVolume __instance, World __0)
+        {
+            var v = __instance;
+            var w = __0;
+            if (w.IsRemote() || !ReferenceEquals(w, GameManager.Instance.World) ||
+                v.isSpawned || v.isSpawning || v.wasCleared || v.numSpawned != 0 ||
+                v.respawnMap.Count != 0 || v.pendingSpawnMap.Count != 0 || v.pendingSpawnOps.Count != 0 ||
+                v.flags != 0 || v.minScript != null || v.TriggeredByIndices.Count != 0 ||
+                v.playerTouchedToUpdate != null || v.playerTouchedTrigger != null) return;
+            var p = v.prefabInstance;
+            if (Diagnostics.Area(p) != 2 || p.LastQuestClass != null) return;
+            var spec = p.prefab.SleeperVolumeList[2];
+            var min = p.boundingBoxPosition + spec.startPos;
+            if (!v.BoxMin.Equals(min) || !v.BoxMax.Equals(min + spec.size) ||
+                v.groupId != 2 || v.groupName != "GroupGenericZombie" ||
+                v.spawnCountMin != 1 || v.spawnCountMax != 1) return;
+            if (!ReferenceEquals(current, w)) { current = w; next = 0; }
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (now < next) return;
+            next = now + .5;
+            var player = w.GetPrimaryPlayer();
+            if (player == null || player.IsDead() || player.IsSpectator || w.Players.Count != 1 ||
+                !GameStats.GetBool(EnumGameStats.EnemySpawnMode)) return;
+            var pos = player.position;
+            var b = p.boundingBoxPosition;
+            var s = p.boundingBoxSize;
+            float dx = pos.x - Mathf.Clamp(pos.x, b.x, b.x + s.x);
+            float dz = pos.z - Mathf.Clamp(pos.z, b.z, b.z + s.z);
+            float distance = Mathf.Sqrt(dx * dx + dz * dz);
+            if (distance < 12 || distance > 80) return;
+            if (SleeperVolume.TickSpawnCount >= SleeperVolume.cSpawnPerTickMax ||
+                !AIDirector.CanSpawn(2.1f)) return;
+            int id = EntityClass.FromString("animalZombieVulture");
+            EntityClass bird;
+            if (!EntityClass.list.TryGetValue(id, out bird) || bird.entityClassName != "animalZombieVulture" ||
+                bird.classname != typeof(EntityVulture)) return;
+            Vector3 point;
+            if (!SingleBird.Perch(w, p, min.y, out point) || !Hidden(w, player.getHeadPosition(), point))
+                return;
+            // Do not advance vanilla RNG merely to check a candidate spawn index.
+            bool available = false;
+            foreach (var spawn in v.spawnPointList)
+                if (v.CheckSpawnPos(w, spawn.pos) && w.CanSleeperSpawnAtPos(spawn.pos.ToVector3(), true))
+                { available = true; break; }
+            if (!available) return;
+
+            choosing = v;
+            perch = point;
+            birdClass = id;
+            try
+            {
+                Log.Out(Tag + "request area=2 distance=" + distance + " pos=" + pos + " point=" + point);
+                v.UpdatePlayerTouched(w, player);
+                if (v.isSpawning && v.groupCountList != null && v.groupCountList.Count == 1 &&
+                    v.groupCountList[0].count == 1)
+                    v.UpdateSpawn(w);
+                if (v.numSpawned == 1 && v.respawnMap.Count == 1)
+                {
+                    v.ticksUntilDespawn = SleeperVolume.cDespawnDelay;
+                    Log.Out(Tag + "accepted area=2 gs=" + v.gameStage + " count=" + v.numSpawned +
+                        " pending=" + v.pendingSpawnMap.Count);
+                }
+                else if (v.respawnMap.Count == 0 && v.pendingSpawnMap.Count == 0 && v.pendingSpawnOps.Count == 0)
+                {
+                    // Vanilla can finish an unsuccessful empty selection. Restore only a pristine,
+                    // unpopulated volume. No live or pending entity can be cancelled by this path.
+                    v.Reset();
+                    Log.Out(Tag + "empty selection area=2");
+                    next = now + 5;
+                }
+            }
+            finally { choosing = null; }
+        }
+
+        static bool Hidden(World w, Vector3 head, Vector3 point)
+        {
+            int steps = Mathf.CeilToInt(Vector3.Distance(head, point) / 8);
+            for (int i = 0; i <= steps; i++)
+                if (!w.IsChunkAreaCollidersLoaded(Vector3.Lerp(head, point, (float)i / Mathf.Max(1, steps))))
+                    return false;
+            // Require stationary world geometry to occlude the centre and the sides of the bird.
+            var side = Vector3.Cross(Vector3.up, (point - head).normalized) * .6f;
+            for (int i = -1; i <= 1; i++)
+            {
+                var end = point + Vector3.up * .8f + side * i;
+                RaycastHit hit;
+                if (!Physics.Linecast(head - Origin.position, end - Origin.position, out hit,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+                    hit.collider == null || hit.rigidbody != null ||
+                    hit.collider.GetComponentInParent<Entity>() != null) return false;
+            }
+            return true;
+        }
+    }
+}

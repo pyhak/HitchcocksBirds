@@ -29,6 +29,7 @@ namespace HitchcocksBirds
                 new Harmony("pyhak.hitchcocksbirds.e1b").Patch(spawn,
                     transpiler: new HarmonyMethod(typeof(SingleBird), nameof(Rewrite)));
                 Log.Out(Tag + "prototype");
+                EarlyBird.Install();
             }
             catch (Exception ex) { Log.Out(Tag + "disabled reason=" + ex.GetType().Name); }
         }
@@ -98,6 +99,14 @@ namespace HitchcocksBirds
                     bird.classname != typeof(EntityVulture))
                     return Keep(original, "class");
                 Vector3 point;
+                int earlyId;
+                if (EarlyBird.TryChoice(v, out point, out earlyId))
+                {
+                    position = point;
+                    Log.Out(Tag + "early replace index=" + index + " original=" + original +
+                        " classId=" + earlyId + " point=" + point);
+                    return earlyId;
+                }
                 if (!Perch(world, p, min.y, out point)) return Keep(original, "surface");
                 Log.Out(Tag + "replace index=" + index + " old=" + old +
                     " original=" + original + " classId=" + id + " point=" + point);
@@ -110,7 +119,7 @@ namespace HitchcocksBirds
         // Hand-picked columns in this one prefab. No scans or persistent world state.
         static readonly int[,] Columns = { { 11, 14 }, { 11, 15 }, { 12, 14 }, { 21, 8 } };
 
-        static bool Perch(World w, PrefabInstance p, int floor, out Vector3 point)
+        internal static bool Perch(World w, PrefabInstance p, int floor, out Vector3 point)
         {
             point = default(Vector3);
             var b = p.boundingBoxPosition;

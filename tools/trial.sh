@@ -11,13 +11,16 @@ case ${1:-vanilla} in
 esac
 resume=
 quest=0
+early=0
 while (( $# )); do
     case $1 in
         --resume) resume=${2:?Pass existing run path}; shift 2 ;;
         --quest) quest=1; shift ;;
+        --early) early=1; shift ;;
         *) break ;;
     esac
 done
+if (( early && (!enabled || quest) )); then echo "Use prototype --early without --quest" >&2; exit 2; fi
 if (( $# == 0 )); then
     common="$HOME/.local/share/Steam/steamapps/common"
     export GAME_DIR=${GAME_DIR:-"$common/7 Days To Die"}
@@ -119,7 +122,7 @@ fi
     --bind "$run" /trial --ro-bind "$game" /game --ro-bind "$pkg" "/game/Mods/$mod" \
     --chdir /game --setenv PATH /usr/bin --setenv HOME /trial/home --setenv LANG C.UTF-8 \
     --setenv XDG_CONFIG_HOME /trial/home/.config --setenv XDG_DATA_HOME /trial/home/.local/share \
-    "${resolver[@]}" --setenv HB_E1B_QUEST "$quest" --setenv HB_E1B "$enabled" --setenv HB_E1A 1 --setenv LD_LIBRARY_PATH /game "${extra[@]}" \
+    "${resolver[@]}" --setenv HB_E1C "$early" --setenv HB_E1B_QUEST "$quest" --setenv HB_E1B "$enabled" --setenv HB_E1A 1 --setenv LD_LIBRARY_PATH /game "${extra[@]}" \
     ./7DaysToDie.x86_64 "${flags[@]}" -UserDataFolder=/trial/user -logfile /trial/client.log &
 child=$!
 trap 'kill "$child" 2>/dev/null || true' EXIT
@@ -129,6 +132,7 @@ for ((i=0; i<120; i++)); do
         python3 tools/summary.py "$run/client.log" "${modes[enabled]}"
         grep -Fq '[HB.E1b.1] recovery ready' "$run/client.log"
         if (( quest )); then grep -Fq '[HB.E1b.1] quest selection ready' "$run/client.log"; fi
+        if (( early )); then grep -Fq '[HB.E1c.1] ready' "$run/client.log"; fi
         trap - EXIT
         wait "$child"
         exit 0
