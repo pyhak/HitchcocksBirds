@@ -47,7 +47,12 @@ namespace HitchcocksBirds
             Hook(Alive, "SetAttackTarget", "State", Alive, Int);
             Hook(Alive, "OnUpdateLive", "State");
             Log.Out(Prefix + "ready hooks=" + hooks + "/12");
-            if (hooks == 12) SingleBird.Install();
+            if (hooks == 12)
+            {
+                SingleBird.Install();
+                RecoveryDiagnostics.Install();
+                QuestTrial.Install();
+            }
         }
 
         static void Hook(Type owner, string name, string observer, params Type[] args)
@@ -157,6 +162,7 @@ namespace HitchcocksBirds
                 if (Time.frameCount < nextFrame) return;
                 nextFrame = Time.frameCount + 4;
                 Sample(player, 228, -892, 42);
+                RecoveryDiagnostics.Sample(player);
                 Sample(player, -2317, 2264, 60);
                 Removed.Clear();
                 foreach (var pair in Tracked)

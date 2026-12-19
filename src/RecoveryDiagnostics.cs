@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using HarmonyLib;
+using UnityEngine;
+
+namespace HitchcocksBirds
+{
+    internal static class RecoveryDiagnostics
+    {
+        const string Tag = "[HB.E1b.1] ";
+        static World current;
+        static double next;
+        static SleeperVolume lastVolume;
+        static int ticks;
+        static string lastQuest;
+
+        internal static void Install()
+        {
+            var harmony = new Harmony("pyhak.hitchcocksbirds.recovery");
+            harmony.Patch(AccessTools.Method(typeof(SleeperVolume), "Tick", new[] { typeof(World) }),
+                postfix: new HarmonyMethod(typeof(RecoveryDiagnostics), nameof(Ticked)));
+            Log.Out(Tag + "recovery ready");
+        }
+
+        static bool Match(SleeperVolume v)
+        {
+            var p = v.prefabInstance;
+            if (Diagnostics.Area(p) != 2) return false;
+            var spec = p.prefab.SleeperVolumeList[2];
+            var min = p.boundingBoxPosition + spec.startPos;
+            return v.BoxMin.Equals(min) && v.BoxMax.Equals(min + spec.size) && v.groupId == 2;
+        }
+
+        static void Ticked(SleeperVolume __instance, World __0)
+        {
+            if (ReferenceEquals(__0, current) && ReferenceEquals(__instance, lastVolume)) ticks++;
+        }
+
+        internal static void Sample(EntityPlayerLocal player)
+        {
+            if (player.world.IsRemote()) return;
+            if (!ReferenceEquals(current, player.world))
+            {
+                current = player.world;
+                next = 0;
+                lastVolume = null;
+                lastQuest = null;
+                ticks = 0;
+            }
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (now < next) return;
+            next = now + 1;
+            var prefab = GameManager.Instance.GetDynamicPrefabDecorator().GetPrefabFromWorldPos(228, -892);
+            if (Diagnostics.Area(prefab) != 2) return;
+            SleeperVolume volume = null;
+            foreach (var v in prefab.sleeperVolumes)
+                if (Match(v)) { volume = v; break; }
+            var pos = player.position;
+            if (volume != null)
+            {
+                string map = "";
+                foreach (var entry in volume.respawnMap)
+                {
+                    var alive = current.GetEntity(entry.Key) as EntityAlive;
+                    map += entry.Key + "/" + entry.Value.spawnPointIndex + "/" + entry.Value.className + "/" +
+                        (alive == null ? "missing" : EntityClass.GetEntityClassName(alive.entityClass) +
+                         ":" + alive.IsSleeping + ":" + alive.IsSleeperPassive + ":" + alive.IsSleeper) + ",";
+                }
+                Log.Out(Tag + "ms=" + (long)(now * 1000) + " event=sample pos=" + pos +
+                    " same=" + ReferenceEquals(lastVolume, volume) + " ticks=" + ticks +
+                    " spawning=" + volume.isSpawning + " spawned=" + volume.isSpawned +
+                    " num=" + volume.numSpawned + " trigger=" + volume.triggerState +
+                    " despawn=" + volume.ticksUntilDespawn + " delay=" + volume.spawnDelay +
+                    " respawnTime=" + volume.respawnTime + " worldTime=" + current.worldTime +
+                    " touch=" + volume.GetPlayerTouchedToUpdateId() + " touchedTrigger=" + volume.GetPlayerTouchedTriggerId() +
+                    " passives=" + volume.hasPassives + " cleared=" + volume.wasCleared +
+                    " pending=" + volume.pendingSpawnMap.Count + " ops=" + volume.pendingSpawnOps.Count +
+                    " respawn=" + (volume.respawnList == null ? -1 : volume.respawnList.Count) +
+                    " map=" + map);
+            }
+            else if (lastVolume != null)
+                Log.Out(Tag + "ms=" + (long)(now * 1000) + " event=volume-missing pos=" + pos);
+            lastVolume = volume;
+            ticks = 0;
+            foreach (var quest in player.QuestJournal.quests)
+            {
+                if (quest.ID != "tier1_clear" || Diagnostics.Area(quest.QuestPrefab) != 2) continue;
+                string state = "quest=" + quest.CurrentState;
+                foreach (var objective in quest.Objectives)
+                {
+                    state += " " + objective.GetType().Name + "=" + objective.Complete + "/" + objective.CurrentValue;
+                    var clear = objective as ObjectiveClearSleepers;
+                    if (clear == null) continue;
+                    foreach (var marker in clear.SleeperNavObjectList)
+                        state += " yellow=" + marker.Key + "/" + marker.Value.IsActive;
+                }
+                if (volume != null && NavObjectManager.HasInstance)
+                    foreach (var entry in volume.respawnMap)
+                    {
+                        var nav = NavObjectManager.Instance.GetNavObjectByEntityID(entry.Key);
+                        if (nav != null)
+                            state += " entityNav=" + entry.Key + "/" + nav.IsActive + "/" + nav.hiddenOnCompass + "/" + nav.GetPosition();
+                    }
+                int remaining = 0;
+                foreach (var v in prefab.sleeperVolumes)
+                    if (!v.isQuestExclude && !v.wasCleared) remaining++;
+                state += " remainingVolumes=" + remaining;
+                if (lastQuest == state) continue;
+                lastQuest = state;
+                Log.Out(Tag + "ms=" + (long)(now * 1000) + " event=quest " + state);
+            }
+        }
+    }
+}

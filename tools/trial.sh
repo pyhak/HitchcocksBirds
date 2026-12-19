@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reuse the read-only staged game. Each run gets a private, empty profile.
+# Reuse the read-only staged game. Create a fresh profile unless --resume is explicit.
 set -euo pipefail
 umask 077
 cd -P "$(dirname "$0")/.."
@@ -9,6 +9,15 @@ case ${1:-vanilla} in
     */*|hb-e1a.????????) enabled=0 ;;
     *) echo "Use vanilla or prototype" >&2; exit 2 ;;
 esac
+resume=
+quest=0
+while (( $# )); do
+    case $1 in
+        --resume) resume=${2:?Pass existing run path}; shift 2 ;;
+        --quest) quest=1; shift ;;
+        *) break ;;
+    esac
+done
 if (( $# == 0 )); then
     common="$HOME/.local/share/Steam/steamapps/common"
     export GAME_DIR=${GAME_DIR:-"$common/7 Days To Die"}
@@ -73,9 +82,31 @@ case ${3:-graphic} in
         ;;
     *) exit 2 ;;
 esac
-run=$(mktemp -d "$root/run.XXXXXXXX")
-mkdir "$run"/{home,user}
-[[ -z $(find "$run/home" "$run/user" -mindepth 1 -print -quit) ]]
+exec 9>"$root/trial.lock"
+flock -n 9 || { echo 'A trial is already running' >&2; exit 1; }
+modes=(vanilla prototype)
+mode=${modes[enabled]}
+if [[ -n $resume ]]; then
+    run=$(realpath -e -- "$resume")
+    [[ $run == "$root"/run.???????? && -O $run && $(stat -c %a "$run") == 700 ]]
+    [[ -d $run/home && -d $run/user/Saves/Pregen06k01 && -f $run/client.log ]]
+    [[ -z $(find "$run" \( -type l -o -type f -links +1 \) -print -quit) ]]
+    if [[ -f $run/mode ]]; then
+        [[ $(cat "$run/mode") == "$mode" ]]
+    else
+        # Import an E1a/E1b test run only if the previous startup log proves its mode.
+        if [[ $mode == vanilla ]] && ! grep -Fq '[HB.E1b]' "$run/client.log"; then
+            python3 tools/summary.py "$run/client.log" >/dev/null
+        else
+            python3 tools/summary.py "$run/client.log" "$mode" >/dev/null
+        fi
+    fi
+    mv -- "$run/client.log" "$(mktemp "$run/previous.XXXXXXXX.log")"
+else
+    run=$(mktemp -d "$root/run.XXXXXXXX")
+    mkdir "$run"/{home,user}
+fi
+printf '%s\n' "$mode" >"$run/mode"
 echo "LOG=$run/client.log"
 ulimit -c 0
 resolver=()
@@ -88,7 +119,7 @@ fi
     --bind "$run" /trial --ro-bind "$game" /game --ro-bind "$pkg" "/game/Mods/$mod" \
     --chdir /game --setenv PATH /usr/bin --setenv HOME /trial/home --setenv LANG C.UTF-8 \
     --setenv XDG_CONFIG_HOME /trial/home/.config --setenv XDG_DATA_HOME /trial/home/.local/share \
-    "${resolver[@]}" --setenv HB_E1B "$enabled" --setenv HB_E1A 1 --setenv LD_LIBRARY_PATH /game "${extra[@]}" \
+    "${resolver[@]}" --setenv HB_E1B_QUEST "$quest" --setenv HB_E1B "$enabled" --setenv HB_E1A 1 --setenv LD_LIBRARY_PATH /game "${extra[@]}" \
     ./7DaysToDie.x86_64 "${flags[@]}" -UserDataFolder=/trial/user -logfile /trial/client.log &
 child=$!
 trap 'kill "$child" 2>/dev/null || true' EXIT
@@ -96,6 +127,8 @@ for ((i=0; i<120; i++)); do
     if grep -Fq '[MODS] Loading done' "$run/client.log" 2>/dev/null; then
         modes=(vanilla prototype)
         python3 tools/summary.py "$run/client.log" "${modes[enabled]}"
+        grep -Fq '[HB.E1b.1] recovery ready' "$run/client.log"
+        if (( quest )); then grep -Fq '[HB.E1b.1] quest selection ready' "$run/client.log"; fi
         trap - EXIT
         wait "$child"
         exit 0

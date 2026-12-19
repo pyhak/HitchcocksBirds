@@ -65,3 +65,17 @@ testdir=$(mktemp -d)
 python3 tools/mono.py "$MCS_EXE" -noconfig -nostdlib -r:"$MONO_PATH/mscorlib.dll" -out:"$testdir/TestSlot.exe" tools/TestSlot.cs src/SingleSlot.cs
 python3 tools/mono.py "$testdir/TestSlot.exe"
 ```
+
+## E1b.1 taastamine ja Clear-ülesanne
+
+Värske profiil on endiselt vaikimisi. Sama E1 testisalvestuse jätkamiseks anna selge režiim ja olemasoleva run-kataloogi tee, näiteks
+
+```bash
+bash tools/trial.sh prototype --resume "$run"
+```
+
+Asenda `$run` eelmise jooksu `LOG` tee kataloogiga. Skript kontrollib testijuurt, profiili õigusi, linke, režiimi ja Pregen06k01 salvestust. Eelmise logi säilitab eraldi failina. Käivitusloogika kontrollib uuesti pakendit, andmeteed, EAC-d ja modide nimekirja. Vali Continue Game. Testid tee ükshaaval.
+
+Taastamise korduseks kasuta pärast vana testimaailma sleeper'i lähtestust tänaval `tp 247 42 -900` ja `tp 247 49 -874`. Oota lisamissündmust. Eemalolekuks `tp 400 42 -1100`, oota 8 s, pöördu tagasi tänavale, oota 8 s, sisene samasse alasse. Korda 62 s eemalolekuga. Kohalikus logis `[HB.E1b.1]` sisaldab sekundiliste vahedega mõõtmisi. Jäta maailm pausita, et taimerid töötaksid.
+
+Kindla Clear-katse käivitamiseks lisa `--quest` (ka `--resume` korral võimalik). See lubab ainult testmaja valimise konsoolist antud `givequest tier1_clear` ülesandele. Aktiveeri rallipunkt mängus. Ülesande sihtkoha valik ei muuda ClearSleepers loogikat. Logi `event=quest` sisaldab eesmärkide olekuid ja olemasolevaid markereid.
