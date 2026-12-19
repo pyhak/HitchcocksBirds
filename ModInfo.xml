@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+  <Name value="HitchcocksBirdsDiagnostics"/>
+  <DisplayName value="Hitchcock's Birds – E1a"/>
+  <Description value="Opt-in vanilla sleeper observations"/>
+  <Author value="HitchcocksBirds"/>
+  <Version value="0.1.0"/>
+  <SkipWithAntiCheat value="true"/>
+</xml>
