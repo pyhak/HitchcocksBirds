@@ -23,38 +23,93 @@ namespace HitchcocksBirds
         static List<Perch> pool;
         static readonly Dictionary<long, Perch> assigned = new Dictionary<long, Perch>();
 
+        static readonly HashSet<SleeperVolume> early = new HashSet<SleeperVolume>();
+
+        internal static void BeginEarly(SleeperVolume v) { early.Add(v); }
+        internal static void EndEarly(SleeperVolume v) { early.Remove(v); }
+
+        static void Bind(World world, PrefabInstance p)
+        {
+            if (ReferenceEquals(world, current) && p.id == prefabId) return;
+            current = world;
+            prefabId = p.id;
+            pool = null;
+            complete = false;
+            assigned.Clear();
+            early.Clear();
+        }
+
+        static bool complete;
+        static double rebuild;
+
+        // Build from the columns whose colliders are loaded; refresh every 5 s until all are.
+        static bool EnsurePool(World world, PrefabInstance p)
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (pool != null && (complete || now < rebuild)) return pool.Count > 0;
+            rebuild = now + 5;
+            int unloaded;
+            pool = Build(world, p, out unloaded);
+            complete = unloaded == 0;
+            var counts = new int[Layers.Length];
+            foreach (var c in pool) counts[c.layer]++;
+            Log.Out(Tag + "pool porch=" + counts[0] + " roof=" + counts[1] + " back=" + counts[2] +
+                " unloadedColumns=" + unloaded);
+            return pool.Count > 0;
+        }
+
+        // E1d.3: how many free perches (at most need) the player cannot see from head.
+        internal static int HiddenFree(World world, PrefabInstance p, Vector3 head, int need)
+        {
+            Bind(world, p);
+            if (!EnsurePool(world, p)) return 0;
+            int found = 0;
+            foreach (var c in pool)
+            {
+                if (Taken(c.point) || !EarlyBird.Hidden(world, head, c.point)) continue;
+                if (++found >= need) break;
+            }
+            return found;
+        }
+
+        static bool Taken(Vector3 point)
+        {
+            if (Flat(point - Reserved) < 2f) return true;
+            foreach (var a in assigned.Values) if (Flat(point - a.point) < 2f) return true;
+            return false;
+        }
+
         internal static int Choose(int original, SleeperVolume v, World world, int index, int birdClass,
             ref Vector3 position)
         {
             var p = v.prefabInstance;
-            if (!ReferenceEquals(world, current) || p.id != prefabId)
-            {
-                current = world;
-                prefabId = p.id;
-                pool = null;
-                assigned.Clear();
-            }
+            Bind(world, p);
             int volume = p.sleeperVolumes.IndexOf(v);
             if (volume < 0 || index < 0 || index >= v.spawnPointList.Count) return Keep(original, "scope");
             EntityClass selected;
             if (!EntityClass.list.TryGetValue(original, out selected) || !selected.bIsEnemyEntity)
                 return Keep(original, "original");
-            if (pool == null)
-            {
-                if (!PerchSurvey.Loaded(world, p)) return Keep(original, "colliders");
-                pool = Build(world, p);
-                var counts = new int[Layers.Length];
-                foreach (var c in pool) counts[c.layer]++;
-                Log.Out(Tag + "pool porch=" + counts[0] + " roof=" + counts[1] + " back=" + counts[2]);
-            }
+            if (!EnsurePool(world, p)) return Keep(original, "colliders");
             long key = ((long)volume << 16) | (uint)index;
             Perch perch;
             string how = "same";
             if (!assigned.TryGetValue(key, out perch))
             {
-                if (!Pick(out perch)) return Keep(original, "full");
+                // Early volumes: only perches the player cannot see now; fall back to any free one.
+                Func<Vector3, bool> ok = null;
+                var player = world.GetPrimaryPlayer();
+                if (early.Contains(v) && player != null)
+                {
+                    var head = player.getHeadPosition();
+                    ok = point => EarlyBird.Hidden(world, head, point);
+                }
+                how = ok == null ? "new" : "early";
+                if (!Pick(ok, out perch))
+                {
+                    if (ok == null || !Pick(null, out perch)) return Keep(original, "full");
+                    how = "early-visible";
+                }
                 assigned[key] = perch;
-                how = "new";
             }
             position = perch.point;
             Log.Out(Tag + "replace volume=" + volume + " index=" + index + " original=" + selected.entityClassName +
@@ -76,10 +131,10 @@ namespace HitchcocksBirds
             return -1;
         }
 
-        static List<Perch> Build(World w, PrefabInstance p)
+        static List<Perch> Build(World w, PrefabInstance p, out int unloaded)
         {
             int entity, steep, box;
-            var cells = PerchSurvey.Scan(w, p, out entity, out steep, out box, null);
+            var cells = PerchSurvey.Scan(w, p, out entity, out steep, out box, null, out unloaded);
             var b = p.boundingBoxPosition;
             var list = new List<Perch>();
             foreach (var c in cells.Values)
@@ -106,7 +161,8 @@ namespace HitchcocksBirds
         }
 
         // Least-used layer first (porch, roof, back on ties), then the perch farthest from all others.
-        static bool Pick(out Perch result)
+        // On the main roof the street half (z <= -877) is tried before the back half.
+        static bool Pick(Func<Vector3, bool> ok, out Perch result)
         {
             result = default(Perch);
             var counts = new int[Layers.Length];
@@ -114,19 +170,21 @@ namespace HitchcocksBirds
             var order = new List<int> { 0, 1, 2 };
             order.Sort((x, y) => counts[x] != counts[y] ? counts[x].CompareTo(counts[y]) : x.CompareTo(y));
             foreach (int layer in order)
-            {
-                float best = -1;
-                foreach (var c in pool)
+                for (int pass = layer == 1 ? 0 : 1; pass < 2; pass++)
                 {
-                    if (c.layer != layer) continue;
-                    float near = Flat(c.point - Reserved);
-                    foreach (var a in assigned.Values) near = Mathf.Min(near, Flat(c.point - a.point));
-                    if (near < 2f || near <= best) continue;
-                    best = near;
-                    result = c;
+                    float best = -1;
+                    foreach (var c in pool)
+                    {
+                        if (c.layer != layer || pass == 0 && c.point.z > -877f) continue;
+                        if (ok != null && !ok(c.point)) continue;
+                        float near = Flat(c.point - Reserved);
+                        foreach (var a in assigned.Values) near = Mathf.Min(near, Flat(c.point - a.point));
+                        if (near < 2f || near <= best) continue;
+                        best = near;
+                        result = c;
+                    }
+                    if (best > 0) return true;
                 }
-                if (best > 0) return true;
-            }
             return false;
         }
     }

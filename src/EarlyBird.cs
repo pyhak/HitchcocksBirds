@@ -56,6 +56,7 @@ namespace HitchcocksBirds
             var v = __instance;
             var w = __0;
             if (ReferenceEquals(v, kept)) { Keep(v, w); return; }
+            if (flockKept.ContainsKey(v)) { KeepFlock(v, w); return; }
             if (w.IsRemote() || !ReferenceEquals(w, GameManager.Instance.World) ||
                 v.isSpawned || v.isSpawning || v.wasCleared || v.numSpawned != 0 ||
                 v.respawnMap.Count != 0 || v.pendingSpawnMap.Count != 0 || v.pendingSpawnOps.Count != 0 ||
@@ -65,7 +66,12 @@ namespace HitchcocksBirds
             if (Diagnostics.Area(p) != 2 || p.LastQuestClass != null) return;
             var spec = p.prefab.SleeperVolumeList[2];
             var min = p.boundingBoxPosition + spec.startPos;
-            if (!v.BoxMin.Equals(min) || !v.BoxMax.Equals(min + spec.size) ||
+            if (!v.BoxMin.Equals(min) || !v.BoxMax.Equals(min + spec.size))
+            {
+                if (Flock.Enabled) FlockEarly(v, w, p);
+                return;
+            }
+            if (
                 v.groupId != 2 || v.groupName != "GroupGenericZombie" ||
                 v.spawnCountMin != 1 || v.spawnCountMax != 1) return;
             if (!ReferenceEquals(current, w)) { current = w; next = 0; }
@@ -133,6 +139,94 @@ namespace HitchcocksBirds
             finally { choosing = null; }
         }
 
+        // E1d.3: the other volumes of the house. Same pristine-volume, distance and director checks
+        // as area 2; perches come from Flock and must be hidden from the player when chosen.
+        static readonly System.Collections.Generic.Dictionary<SleeperVolume, double> flockNext =
+            new System.Collections.Generic.Dictionary<SleeperVolume, double>();
+        static readonly System.Collections.Generic.Dictionary<SleeperVolume, World> flockKept =
+            new System.Collections.Generic.Dictionary<SleeperVolume, World>();
+        static World flockWorld;
+
+        static void FlockEarly(SleeperVolume v, World w, PrefabInstance p)
+        {
+            if (!ReferenceEquals(flockWorld, w)) { flockWorld = w; flockNext.Clear(); flockKept.Clear(); }
+            if (v.spawnCountMin < 1 || v.spawnCountMin != v.spawnCountMax || v.spawnPointList.Count == 0) return;
+            double now = Time.realtimeSinceStartupAsDouble, due;
+            if (flockNext.TryGetValue(v, out due) && now < due) return;
+            flockNext[v] = now + .5;
+            var player = w.GetPrimaryPlayer();
+            if (player == null || player.IsDead() || player.IsSpectator || w.Players.Count != 1 ||
+                !GameStats.GetBool(EnumGameStats.EnemySpawnMode)) return;
+            float distance = Distance(p, player.position);
+            if (distance < 12 || distance > 80) return;
+            if (SleeperVolume.TickSpawnCount >= SleeperVolume.cSpawnPerTickMax || !AIDirector.CanSpawn(2.1f)) return;
+            var head = player.getHeadPosition();
+            int hidden = Flock.HiddenFree(w, p, head, v.spawnCountMax);
+            if (hidden < v.spawnCountMax) return;
+            bool available = false;
+            foreach (var spawn in v.spawnPointList)
+                if (v.CheckSpawnPos(w, spawn.pos) && w.CanSleeperSpawnAtPos(spawn.pos.ToVector3(), true))
+                { available = true; break; }
+            if (!available) return;
+            int volume = p.sleeperVolumes.IndexOf(v);
+            Flock.BeginEarly(v);
+            Log.Out("[HB.E1d.3] request volume=" + volume + " count=" + v.spawnCountMax +
+                " distance=" + distance.ToString("0.0") + " hiddenFree=" + hidden);
+            v.UpdatePlayerTouched(w, player);
+            for (int i = 0; i < 4 && v.isSpawning; i++) v.UpdateSpawn(w);
+            if (v.respawnMap.Count > 0)
+            {
+                v.ticksUntilDespawn = SleeperVolume.cDespawnDelay;
+                flockKept[v] = w;
+                Log.Out("[HB.E1d.3] accepted volume=" + volume + " gs=" + v.gameStage + " num=" + v.numSpawned +
+                    " mapped=" + v.respawnMap.Count + " pending=" + v.pendingSpawnMap.Count + " spawning=" + v.isSpawning);
+            }
+            else if (v.pendingSpawnMap.Count == 0 && v.pendingSpawnOps.Count == 0 && !v.isSpawning)
+            {
+                v.Reset();
+                Flock.EndEarly(v);
+                Log.Out("[HB.E1d.3] empty volume=" + volume);
+                flockNext[v] = now + 5;
+            }
+        }
+
+        static void KeepFlock(SleeperVolume v, World w)
+        {
+            string stop = null;
+            var player = w.GetPrimaryPlayer();
+            if (!ReferenceEquals(w, flockKept[v]) || w.IsRemote() || !ReferenceEquals(w, GameManager.Instance.World))
+                stop = "world";
+            else if (v.playerTouchedToUpdate != null || v.playerTouchedTrigger != null)
+                stop = "touch";
+            else if (v.wasCleared || v.respawnMap.Count == 0 || v.prefabInstance == null ||
+                v.prefabInstance.LastQuestClass != null)
+                stop = "map";
+            else if (player == null || player.IsDead() || player.IsSpectator || w.Players.Count != 1)
+                stop = "player";
+            else if (Distance(v.prefabInstance, player.position) > 80)
+                stop = "distance";
+            else
+            {
+                bool alive = false;
+                foreach (var entry in v.respawnMap)
+                {
+                    var e = w.GetEntity(entry.Key);
+                    if (e != null && !e.IsDead()) { alive = true; break; }
+                }
+                // Async creation: entities may still be pending right after acceptance.
+                if (!alive && v.pendingSpawnMap.Count == 0) stop = "bird";
+            }
+            if (stop == null)
+            {
+                v.ticksUntilDespawn = SleeperVolume.cDespawnDelay;
+                return;
+            }
+            Log.Out("[HB.E1d.3] keep end volume=" + v.prefabInstance.sleeperVolumes.IndexOf(v) + " reason=" + stop +
+                " timer=" + v.ticksUntilDespawn);
+            flockKept.Remove(v);
+            Flock.EndEarly(v);
+        }
+
         static float Distance(PrefabInstance p, Vector3 pos)
         {
             var b = p.boundingBoxPosition;
@@ -175,7 +269,7 @@ namespace HitchcocksBirds
             keptId = -1;
         }
 
-        static bool Hidden(World w, Vector3 head, Vector3 point)
+        internal static bool Hidden(World w, Vector3 head, Vector3 point)
         {
             int steps = Mathf.CeilToInt(Vector3.Distance(head, point) / 8);
             for (int i = 0; i <= steps; i++)

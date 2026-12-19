@@ -70,14 +70,24 @@ namespace HitchcocksBirds
         internal static Dictionary<long, Cell> Scan(World w, PrefabInstance p, out int entity, out int steep,
             out int box, SortedDictionary<int, int> boxY)
         {
+            int unloaded;
+            return Scan(w, p, out entity, out steep, out box, boxY, out unloaded);
+        }
+
+        // unloaded counts columns skipped because their colliders are not loaded yet.
+        internal static Dictionary<long, Cell> Scan(World w, PrefabInstance p, out int entity, out int steep,
+            out int box, SortedDictionary<int, int> boxY, out int unloaded)
+        {
             var b = p.boundingBoxPosition;
             var s = p.boundingBoxSize;
             var cells = new Dictionary<long, Cell>();
-            entity = 0; steep = 0; box = 0;
+            entity = 0; steep = 0; box = 0; unloaded = 0;
             for (int x = 0; x < s.x; x++)
                 for (int z = 0; z < s.z; z++)
                 {
                     var top = new Vector3(b.x + x + .5f, b.y + s.y + 2, b.z + z + .5f);
+                    if (!w.IsChunkAreaCollidersLoaded(top) || !w.IsChunkAreaCollidersLoaded(new Vector3(top.x, b.y, top.z)))
+                    { unloaded++; continue; }
                     RaycastHit hit;
                     if (!Physics.Raycast(top - Origin.position, Vector3.down, out hit, s.y + 4,
                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
