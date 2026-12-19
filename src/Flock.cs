@@ -115,6 +115,9 @@ namespace HitchcocksBirds
         static readonly Dictionary<int, Watched> watched = new Dictionary<int, Watched>();
         static double nextWatch;
 
+        internal static bool Owns(PrefabInstance p) { return Enabled && p.id == prefabId && current != null; }
+        internal static bool IsBird(int id) { return watched.ContainsKey(id); }
+
         internal static void Watch()
         {
             if (!Enabled || watched.Count == 0) return;

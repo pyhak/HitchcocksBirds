@@ -53,6 +53,7 @@ namespace HitchcocksBirds
                 RecoveryDiagnostics.Install();
                 QuestTrial.Install();
                 HoldTest.Install();
+                FlockKeep.Install();
             }
         }
 
