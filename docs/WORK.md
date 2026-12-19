@@ -51,17 +51,19 @@ Lahtised: kiire tagasitee järel puuduv lind, tegelik aktiivne Clear-quest ja ra
 
 [Raport 98b25bf](https://github.com/pyhak/HitchcocksBirds/blob/98b25bfd553f871eca6309919881e689c74693c8/docs/reports/E1c.1.md). ID 180 tekkis varjatult 48 ploki kaugusel ja oli enne touch'i tänavalt nähtav. Mängija surma järel puudus lind ~46 s pärast loomist. Taimer on usutav põhjus, aga pidevalt elus lähedal püsiva mängijaga on vaja eraldi kontrolli. ID 188 väljas tapmine tühjendas arvestuse pärast välist update touch'i. Enne igasugust touch'i tapmine, ärkamine ja varajane spawn aktiivse jobiga on testimata. Ülevaataja kontrollis koodi, summary 5/5, bash -n ja kahte keelatud lipukombinatsiooni. Mängutulemused kohaliku raporti põhjal.
 
-## Aktiivne ülesanne E1c.2 – kohalik automaatkontroll ilma mängu käivitamata
+## E1c.2 ülevaatus – PASS logianalüüsile
 
-Haru `feat/e1b-single-bird`, baas `98b25bf`. Ainult logianalüüs ja selle testid. Ära käivita mängu, ava ekraanipilte, tee uut auditit ega muuda C# koodi. Kasuta olemasoleva E1c.1 testi kohalikku logi, kui see on alles.
+[Raport ee4e236](https://github.com/pyhak/HitchcocksBirds/blob/ee4e23665cdbe02d9a46715aa74c20463e9c3ee0/docs/reports/E1c.2.md). Ülevaataja käivitas 11/11 Python-testi ja kontrollis hilinenud surma pärast reset'i. Kuue rea kokkuvõte eristab ID 180 kadumist 46,288 s järel ning ID 188 väljas tapmist. Pidev mängija kohalolek ja kadumise põhjus on tõendamata. Skripti edukas väljumine kinnitab käivituskontrolli, gameplay tulemus tuleb eraldi hinnata.
 
-- Lisa tools/summary.py kõrvale või sinna eraldi lühirežiim. Töötle lokaalselt HB.E1c.1 request/accepted, HB.E1b early replace, HB.E1a sündmused ja HB.E1b.1 taastamisproovid. Säilita olemasolev käivituskontroll ja privaatsus. Näita ainult kuni 8 rida otsustamiseks vajalikku infot. Ära saada toorlogi mudelile.
-- Erista samas instantsis reset'iga eraldatud katseid, ID-d ja indeksit. Raporteeri eraldi varajase loomise järjekord, esimene update/activate touch, passiivsus, missing või surm, mapped=False ja cleared. Ära ühenda ID 180 nähtavust ID 188 surmaga üheks õnnestumiseks. Kui logi ei tõesta nähtavust, elus mängija kohalolekut, kadumise põhjust või questi, märgi teadmata. Kaamera nähtavus jääb inimese kontrollida.
-- Testi sünteetiliselt vähemalt 2 ID-d reset'i ümber, tühi laadimislogi ja puuduv lind. Üks kohalik testikäsk, privaatne logi jääb arvutisse. Lisa kasutuskäsk ja kuni 8-realine tulemus docs/reports/E1c.2.md. Commit ja push samale harule, peatu.
+## Aktiivne ülesanne E1c.3 – üks automaatne püsimiskatse
 
-## Edasine testimine
+Haru `feat/e1b-single-bird`, baas `ee4e236`. Valmista ette üks kohalik test. Ära käivita mängu ega jälgi ekraani. Üks build ja sihitud offline-testid. Ära tee üldist testiraamistikku.
 
-Järgmine mänguloogika katse puudutab linnu püsimist lähedase elus mängija korral. Kasuta lühikest kohalikku kokkuvõtet. Graafiline läbimäng eraldi, vajaduse järgi. Käesolevas ülesandes ei ole seda vaja.
+- Lisa valikuline `--hold-test` olemasolevale `prototype --early` testikäivitusele. Ainult eraldatud üksikmäng ja sama terve testmaja. Kasuta olemasolevat diagnostikat. Ära muuda taimerit, spawni, AI-d ega mängija olekut.
+- Mõõda sama varajase linnu ID, instantsi, ala, indeksi ja reset'i piires 60 s aktiivset mänguaega. Kontrolli elus kohaliku mängija pidevat lähedust (katseparameeter kuni 80 plokki POI XZ-piirist), vanilla touch'i puudumist, linnu olemasolu ja taimerit. Paus, laadimine, proovide lünk, surm, reset, lahkumine, touch või ID vahetus ei tohi anda ekslikku PASS-i ega väidet taimeri põhjuslikkusest.
+- Loo piiratud väljundiga kohalik otsus PASS (püsis), FAIL (kadus kehtiva vaatluse ajal) või INCONCLUSIVE (andmed puuduvad või katse katkes). Kontrolli sünteetiliselt vähemalt püsivat, kaduvat ja katkestatud vaatlust. Vana logi on uue mõõtmise jaoks ebapiisav.
+- Anna üks käivituskäsk ning lühike mängijajuhis koos E1c.1 teadaoleva vaatepunktiga. Tulemus kuva terminalis automaatselt, ilma et kasutaja peaks logi otsima. Mängija saab ise ühe korra katse läbi teha. Varem toiminud režiimid säilivad.
+- Raport `docs/reports/E1c.3.md` kuni 10 rida, commit ja push. Piirdu aktiivse ülesandega, ära loe varasemaid raporteid tervikuna. Kui otsene takistus, dokumenteeri see ja säilita tehtu.
 
 ## Üldine limiidi kokkuhoid
 
