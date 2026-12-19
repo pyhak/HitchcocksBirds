@@ -37,6 +37,21 @@ namespace HitchcocksBirds
             if (ReferenceEquals(__0, current) && ReferenceEquals(__instance, lastVolume)) ticks++;
         }
 
+        // E1c.4: is the bird's body on a clear line from the local player's eyes? Read-only.
+        static string Sight(EntityPlayerLocal player, EntityAlive bird)
+        {
+            var eye = player.getHeadPosition();
+            var target = bird.getChestPosition();
+            RaycastHit hit;
+            if (!Physics.Linecast(eye - Origin.position, target - Origin.position, out hit,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                return "clear/" + Vector3.Distance(eye, target).ToString("0.0");
+            var owner = hit.collider == null ? null : hit.collider.GetComponentInParent<Entity>();
+            if (ReferenceEquals(owner, bird)) return "clear/" + Vector3.Distance(eye, target).ToString("0.0");
+            return "blocked@" + (hit.point + Origin.position).ToString("0.0").Replace(" ", "") +
+                (owner == null ? "" : "/entity");
+        }
+
         internal static void Sample(EntityPlayerLocal player)
         {
             if (player.world.IsRemote()) return;
@@ -78,6 +93,13 @@ namespace HitchcocksBirds
                     " pending=" + volume.pendingSpawnMap.Count + " ops=" + volume.pendingSpawnOps.Count +
                     " respawn=" + (volume.respawnList == null ? -1 : volume.respawnList.Count) +
                     " map=" + map);
+                foreach (var entry in volume.respawnMap)
+                {
+                    var bird = current.GetEntity(entry.Key) as EntityAlive;
+                    if (bird != null)
+                        Log.Out(Tag + "ms=" + (long)(now * 1000) + " event=bird id=" + entry.Key +
+                            " at=" + bird.position.ToString("0.00").Replace(" ", "") + " sight=" + Sight(player, bird));
+                }
             }
             else if (lastVolume != null)
                 Log.Out(Tag + "ms=" + (long)(now * 1000) + " event=volume-missing pos=" + pos);
