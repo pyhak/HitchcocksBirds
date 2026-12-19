@@ -1,0 +1,12 @@
+# E1d.1 – house_burnt_01 sleeper-alade ja istumispindade kaardistus
+- **Autori suund 19.12.2026.** Kui majas on mitu zombit ja need asendatakse lindudega, peavad linnud jagunema eri kõrgustele: osa veranda katusel, osa abihoonete katustel, osa päris katusel. E1d.1 on selle esimene, ainult lugev samm. Haru `feat/e1d-perches`, baas 6e7887c (feat/e1b-single-bird).
+- **Meetod.** `PerchSurvey` (HB_E1C=1) teeb maailma kohta ühe korra, kui kogu maja jalajälje kolliidrid on laaditud, järgmised kaks asja. Esiteks logib kõik `p.sleeperVolumes`. Teiseks laseb iga prefabi lahtri kohalt ülevalt alla kiire, jätab välja maapinna (y < bbox.y+2,5), entity'd ja üle 45° kalded ning kontrollib istuva linnu mahtu (0,6×0,8 kast, kaldpinnal kalde võrra tõstetud). Seejärel liidab naaberlahtrid (Δy ≤ 1,1) pindadeks. Maailma, entity'te ega volume'ite olekut ei muudeta.
+- **VERIFIED mängus (agendi enda katse, värske Offline Pregen06k01).** Prefabi bbox (228,37,−892), suurus 42×22×42. Sleeper-alasid 10, spawnide arv kokku 8: i0 1 (flags=2), i2 1, i4 1, i5 1 (ZomBurnt), i7 1, i8 2, i9 1 (ZomBurnt). i1, i3 ja i6 on count 0.
+- **Pinnad (VERIFIED).** 412 sobivat lahtrit, 11 liiga järsku, 3 kitsast.
+  - Eesmine veranda katus: y 42,3–42,8, 26 kaldlahtrit, x 238–250, z −887…−886, tänava pool.
+  - Põhikatus: y 48,5–55,5, 239 lahtrit (228 kaldu), x 237–251, z −885…−870. Siia kuulub ka E1c.4 nähtav punkt (249.5,50.15,−883.5).
+  - Tagumine abihoone või garaaž: y 42,5–44,2, 89 lahtrit, x 251–259, z −862…−853.
+  - Tagumine veranda: y 43,3–44,5, 48 lahtrit, x 240–251, z −869…−866.
+  - Lisaks üksikud punktid: korsten 58,5, aiaserv 40 ja 42,8.
+- **Vahetulemused.** Esimene versioon (tasapinnad, 0,8×2 kast) leidis kaldkatuste tõttu ainult 47–60 lahtrit. Kaldpinna tõstmine ja linnu suurune kast andsid 412.
+- **Järgmine samm (E1d.2, ettepanek).** Asendada iga vanilla spawn selles majas linnuga. Jagada linnud kihiti: veranda katus, abihoone või tagumine veranda, põhikatus. Kaks lindu ei tohi istuda samas lahtris. Iga lind seotakse oma volume'i ja indeksiga. Varajane spawn ja alleshoidmine laiendatakse kõigile aladele hiljem, eraldi sammuna.

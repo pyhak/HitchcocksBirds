@@ -1,0 +1,7 @@
+/build/
+/bin/
+/obj/
+*.dll
+*.pdb
+*.log
+*.user
