@@ -15,16 +15,18 @@ V3.5.0 (b16), Linux, Mono ja HarmonyX. Kohaliku staatilise auditi järgi on esim
 
 Disaini eesmärk on väljas nähtav ja tänavale reageeriv lind. Sobivad ka rõdud, varikatused, abihooned ja autovrakid. Kõrghoonetes eelista algse korruse lähedust. Pärast avastamist võivad linnud klaasi purustada ja avast sisse lennata. Hiilimine, valgus ja müra mõjutavad avastamist. Klaasilöök võib äratada lähedal olevad linnud. Need on eesmärgid, mitte E0.1 arendustööd.
 
-## Aktiivne ülesanne E0.1 – kas lind saab oodata enne toa aktiveerimist?
+## E0.1 ülevaatus – staatiline audit vastu võetud
 
-Haru `audit/e0-1` · Raport `docs/reports/E0.1.md` · Ainult analüüs
+[Raport d734c84](https://github.com/pyhak/HitchcocksBirds/blob/d734c842694acac9c738274841e7db0de815f456/docs/reports/E0.1.md) põhineb main-i commit'il e7dfad4. Ainuke muudatus on raport. Mängus kontrollimine on veel ees.
 
-Uuri esmalt POI piire maja seinte asemel. Kontrolli PrefabInstance.boundingBoxPosition ja boundingBoxSize koordinaate, pööratud prefabi ning seost tegeliku questialaga. Kas mängija horisontaalne kaugus POI ristkülikust (sees 0) koos välise puhvriga sobib läheneva mängija tuvastamiseks juba tänaval? Erista istumiskohtade ettevalmistus, nähtava passiivse linnu loomine ja kohaliku grupi ärkamine. Kontrolli, milline neist on võimalik enne vanilla spawnivalikut ilma topeltarvestuseta.
+POI XZ-puhver sobib istekohtade eeltööks. See ei taga varajast spawnivalikut ega ärkamist. Täielikult passiivsel linnul võib taju olla välja lülitatud. Clear sõltub algsest alast, kehtivast ID-st ja sleeper-lipust. Taastamisel võib ID vahetuda. Välispinna asukoht tuleb taastada eraldi. Kollane alavihje ja punane vastaseikoon vajavad eraldi kontrolli.
 
-Võrdle tänavalt möödumist, suurt parklat, kõrvutisi POI-sid ja torni ülemist korrust. POI lähedus üksi ei peaks äratama kõiki korruseid. Hoia analüüs sama ajapiiri sees.
+## Järgmine ülesanne E1 – ootab autori kinnitust
 
-1. Kasuta olemasolevat E0 materjali ja kohalikke mängufaile. Ära korda kogu auditit. Uuri house_burnt_01 ühe tavalise volume'i näitel, mis hetkel on vastase arv, klass ja spawn index teada. Võrdle skyscraper_04 olemasoleva animalZombieVulture grupiga. Erista XML-i arv ja tegelik spawn.
-2. Jälgi teed lähenemisest kuni linnu loomiseni. Kontrolli muu hulgas CheckTouching, CheckTrigger, UpdateSpawn, FindSpawnIndex, SpawnPointIsHidden, Spawn ja AddEnemyToWorld. Mis juhtub, kui mängija juba näeb valitud välispinda? Kas linnu loomine on eraldatav toa trigger'ist, lõksudest ja ärkamisest? Ära eelda, et positsiooni muutmine lahendab ajastuse.
-3. Jälgi ühe linnu arvestust väljas tapmisel, elusana chunk'i taaslaadimisel ja pärast quest reset'i. Milline seos säilib, milline luuakse uuesti ja kus võib tekkida duplikaat või siseruumi naasmine? Kontrolli ka viimase vastase markeri asukohta. Erista aktiivset questi ja enne questi tehtud tapmist.
-4. Võrdle tavapärasel aktiveerumisel ümberpaigutust ning varasemat välispinnale loomist. Soovita vähim sekkuv E1 katse, lisa eraldi tänavalt nähtavuse ja Clear-questi vastuvõtukriteeriumid. Kui tõend puudub, nimeta täpselt vajalik järgmine kontroll ja tööriist.
-5. Ära installi tööriistu, käivita mängu, muuda mängufaile ega alusta modi arendust. Kasuta kuni 15 minutit, väldi dubleerivaid kontrolle. Kui olemasolevatest vahenditest ei piisa, esita osaline raport koos blokeerijatega. Push'i ainult raport ja peatu.
+Aktiivset arendusülesannet praegu pole. Ära alusta installi, arendust ega mängu käivitamist enne kinnitust.
+
+1. E1a. Eraldatud vanilla testimaailm ilma Undead Water III laadimiseta. Esmalt ainult diagnostika. Mõõda maja house_burnt_01 ala 2 ja sellega seotud ala 1 ajastust ning skyscraper_04 ala 19 vanilla lindu. Erista esimest vaba vaadet, loomist, passiivsuse lõppu, ärkamist ja sihtimist.
+2. E1b. Üks vanilla valik ja üks kontrollitud välispind. Kontrolli väljaspool algala tapmist, Clear-progressi, elusalt taastamist ja reset'i. Kui tänavalt lindu veel näha pole, registreeri see eraldi. Vajadusel testi arvestust pärast tavapärast aktiveerimist, märgi enne sisenemist tapmine sel juhul testimata.
+3. E1c. Kui ajastus nõuab, katseta sama valiku varasemat käivitamist ilma teise linnu, grupi äratamise või skriptide enneaegse käivitamiseta. Kontrolli ka enne tuppa minekut tapmist ja viimase linnu leitavust.
+
+Enne arendust täpsusta nähtavale pinnale saabumine, viimase vastase vihje ja GameStage'i valiku hetk. E1 tööharu ja käivitusjuhised määratakse pärast kinnitust.
