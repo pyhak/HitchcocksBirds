@@ -1,0 +1,27 @@
+# Progress ledger (ROADMAP E2–E9)
+
+Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADMAP.md](ROADMAP.md). Rules: [WORK.md](WORK.md). E1 summary: [E1-seis.md](E1-seis.md).
+
+**Resume here:** read this file top to bottom, run `git status`, `git log -3`, `bash tools/check.sh`, then take the first task in *Next*.
+
+## Baseline
+
+- Game: 7 Days To Die V3.5.0 (b16), Linux native client, Unity Mono, HarmonyX (`Mods/0_TFP_Harmony`). EAC off in trial profile.
+- Build: `bash tools/build.sh` (Wine-Mono `mcs.exe` run in the game's Mono via `tools/mono.py`; defaults in `tools/env.sh`, override `GAME_DIR`/`MCS_EXE`). Output: temporary `build/package.*` with `ModInfo.xml` + `HitchcocksBirds.Diagnostics.dll`.
+- Offline gate: `bash tools/check.sh` = shell syntax, Python log tests, mod build, C# unit tests (`tests/*.cs` + `src/Core/**`, runner `tests/T.cs`; filter: `bash tools/check.sh --fast Name`). Pure logic goes to `src/Core` (no UnityEngine/game types) so it is testable offline.
+- Runtime: `bash tools/trial.sh prototype [--early|--quest] [--flock] [--resume RUN]` in the isolated stage (`docs/E1a.md`). GUI automation and runbook: `tools/gui/README.md`. Stop only the client you started: `pkill -f '^\./7DaysToDie.x86_64'` and your own `ydotoold` PID.
+- E1 fixture (house_burnt_01, flags `--early/--quest/--flock`) is preserved unchanged as regression path.
+
+## Ledger
+
+| ID | Status | Evidence | Commit |
+|---|---|---|---|
+| E2.1 | PASS | check.sh: syntax OK, Python 22/22, build OK, C# 2/2 | (this commit) |
+
+## Next
+
+E2.2 – POI context and identity.
+
+## Blockers
+
+None.

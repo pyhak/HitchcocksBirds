@@ -58,12 +58,8 @@ Pärast vanilla kliendi sulgemist kasuta `bash tools/trial.sh prototype`. Oota `
 Sünteetilised testid pärast ülal näidatud GAME_DIR ja MCS_EXE seadmist
 
 ```bash
-python3 -B tools/test_summary.py
-export MONO_PATH="$GAME_DIR/7DaysToDie_Data/Managed"
-export LD_LIBRARY_PATH="$GAME_DIR/7DaysToDie_Data/MonoBleedingEdge/x86_64"
-testdir=$(mktemp -d)
-python3 tools/mono.py "$MCS_EXE" -noconfig -nostdlib -r:"$MONO_PATH/mscorlib.dll" -out:"$testdir/TestSlot.exe" tools/TestSlot.cs src/SingleSlot.cs
-python3 tools/mono.py "$testdir/TestSlot.exe"
+bash tools/check.sh          # süntaks, Python, build, C# ühiktestid (tests/)
+bash tools/check.sh --fast   # ilma mod build'ita
 ```
 
 ## E1b.1 taastamine ja Clear-ülesanne

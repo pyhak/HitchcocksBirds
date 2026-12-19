@@ -17,7 +17,7 @@ if [[ -n ${MCS_EXE:-} ]]; then
     done
     MONO_PATH="$m:$h" LD_LIBRARY_PATH="$GAME_DIR/7DaysToDie_Data/MonoBleedingEdge/x86_64" \
       timeout 60 python3 tools/mono.py "$MCS_EXE" -noconfig -nostdlib -target:library -warnaserror \
-      "${refs[@]}" -out:"$out/$dll" src/*.cs >&2
+      "${refs[@]}" -out:"$out/$dll" $(find src -name "*.cs" | LC_ALL=C sort) >&2
 else
     timeout 90 dotnet build HitchcocksBirds.Diagnostics.csproj -c Release -o "$out" >&2
 fi
