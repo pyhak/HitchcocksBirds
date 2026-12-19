@@ -12,6 +12,10 @@ namespace HitchcocksBirds
         static SleeperVolume choosing;
         static Vector3 perch;
         static int birdClass;
+        // E1c.4: the one accepted early bird, kept until vanilla touch, reset or player leaves.
+        static SleeperVolume kept;
+        static World keptWorld;
+        static int keptId = -1;
 
         internal static void Install()
         {
@@ -50,6 +54,7 @@ namespace HitchcocksBirds
         {
             var v = __instance;
             var w = __0;
+            if (ReferenceEquals(v, kept)) { Keep(v, w); return; }
             if (w.IsRemote() || !ReferenceEquals(w, GameManager.Instance.World) ||
                 v.isSpawned || v.isSpawning || v.wasCleared || v.numSpawned != 0 ||
                 v.respawnMap.Count != 0 || v.pendingSpawnMap.Count != 0 || v.pendingSpawnOps.Count != 0 ||
@@ -70,11 +75,7 @@ namespace HitchcocksBirds
             if (player == null || player.IsDead() || player.IsSpectator || w.Players.Count != 1 ||
                 !GameStats.GetBool(EnumGameStats.EnemySpawnMode)) return;
             var pos = player.position;
-            var b = p.boundingBoxPosition;
-            var s = p.boundingBoxSize;
-            float dx = pos.x - Mathf.Clamp(pos.x, b.x, b.x + s.x);
-            float dz = pos.z - Mathf.Clamp(pos.z, b.z, b.z + s.z);
-            float distance = Mathf.Sqrt(dx * dx + dz * dz);
+            float distance = Distance(p, pos);
             if (distance < 12 || distance > 80) return;
             if (SleeperVolume.TickSpawnCount >= SleeperVolume.cSpawnPerTickMax ||
                 !AIDirector.CanSpawn(2.1f)) return;
@@ -105,6 +106,9 @@ namespace HitchcocksBirds
                 if (v.numSpawned == 1 && v.respawnMap.Count == 1)
                 {
                     v.ticksUntilDespawn = SleeperVolume.cDespawnDelay;
+                    foreach (var entry in v.respawnMap) keptId = entry.Key;
+                    kept = v;
+                    keptWorld = w;
                     Log.Out(Tag + "accepted area=2 gs=" + v.gameStage + " count=" + v.numSpawned +
                         " pending=" + v.pendingSpawnMap.Count);
                 }
@@ -118,6 +122,48 @@ namespace HitchcocksBirds
                 }
             }
             finally { choosing = null; }
+        }
+
+        static float Distance(PrefabInstance p, Vector3 pos)
+        {
+            var b = p.boundingBoxPosition;
+            var s = p.boundingBoxSize;
+            float dx = pos.x - Mathf.Clamp(pos.x, b.x, b.x + s.x);
+            float dz = pos.z - Mathf.Clamp(pos.z, b.z, b.z + s.z);
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        // Before any vanilla touch the early volume only has the 900-tick despawn timer, so an
+        // untouched bird vanished ~45 s after spawning (E1c.3: ID 176 and ID 177). While one living
+        // local player stays within 80 blocks, hold the timer at its start value. Any other state
+        // hands the volume back to vanilla for good: the timer then runs out as before.
+        static void Keep(SleeperVolume v, World w)
+        {
+            string stop = null;
+            var player = w.GetPrimaryPlayer();
+            Entity bird = null;
+            if (!ReferenceEquals(w, keptWorld) || w.IsRemote() || !ReferenceEquals(w, GameManager.Instance.World))
+                stop = "world";
+            else if (v.playerTouchedToUpdate != null || v.playerTouchedTrigger != null)
+                stop = "touch";
+            else if (v.wasCleared || v.respawnMap.Count != 1 || !v.respawnMap.ContainsKey(keptId) ||
+                v.prefabInstance == null || v.prefabInstance.LastQuestClass != null)
+                stop = "map";
+            else if ((bird = w.GetEntity(keptId)) == null || !(bird is EntityVulture) || bird.IsDead())
+                stop = "bird";
+            else if (player == null || player.IsDead() || player.IsSpectator || w.Players.Count != 1)
+                stop = "player";
+            else if (Distance(v.prefabInstance, player.position) > 80)
+                stop = "distance";
+            if (stop == null)
+            {
+                v.ticksUntilDespawn = SleeperVolume.cDespawnDelay;
+                return;
+            }
+            Log.Out(Tag + "keep end id=" + keptId + " reason=" + stop + " timer=" + v.ticksUntilDespawn);
+            kept = null;
+            keptWorld = null;
+            keptId = -1;
         }
 
         static bool Hidden(World w, Vector3 head, Vector3 point)
