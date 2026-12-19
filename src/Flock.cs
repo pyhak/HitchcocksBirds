@@ -6,8 +6,8 @@ namespace HitchcocksBirds
 {
     // E1d.2: every vanilla sleeper spawn of the test house (except the E1c area-2 slot) becomes a
     // vulture on a surveyed perch. Birds are spread over three layers: front porch roof, main roof
-    // and the low roofs at the back. A (volume, spawn index) slot keeps its perch while the world
-    // stays loaded, so a vanilla respawn returns the bird to the same place.
+    // and the low roofs at the back. A (volume, spawn index) slot keeps its perch, also across a
+    // save/load (E1d.9 file in the save folder), so a vanilla respawn returns the bird to the same place.
     internal static class Flock
     {
         const string Tag = "[HB.E1d.2] ";
@@ -47,6 +47,101 @@ namespace HitchcocksBirds
             pending.Clear();
             targets.Clear();
             arrivals = 0;
+            bound = p;
+            LoadSaved(p);
+        }
+
+        // E1d.9: perches survive save/load. Vanilla keeps only respawnMap (class + spawn index), so
+        // each (volume, index) -> perch is written to a small text file in the save game folder
+        // whenever it changes, and read back when the world is bound again.
+        const string FileName = "HitchcocksBirds-flock.txt";
+        static readonly Dictionary<long, Perch> saved = new Dictionary<long, Perch>();
+        static string savePath;
+
+        static string SavePath()
+        {
+            try
+            {
+                var dir = GameIO.GetSaveGameDir();
+                return string.IsNullOrEmpty(dir) || !System.IO.Directory.Exists(dir) ? null : System.IO.Path.Combine(dir, FileName);
+            }
+            catch (Exception) { return null; }
+        }
+
+        static void LoadSaved(PrefabInstance p)
+        {
+            saved.Clear();
+            savePath = current != null && !current.IsRemote() ? SavePath() : null;
+            if (savePath == null || !System.IO.File.Exists(savePath)) { Log.Out(Tag + "saved none"); return; }
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            string prefab = p.prefab.PrefabName + "@" + p.boundingBoxPosition;
+            try
+            {
+                var lines = System.IO.File.ReadAllLines(savePath);
+                if (lines.Length == 0 || lines[0] != "prefab " + prefab) { Log.Out(Tag + "saved other"); return; }
+                for (int i = 1; i < lines.Length; i++)
+                {
+                    var f = lines[i].Split(' ');
+                    if (f.Length != 6) continue;
+                    saved[long.Parse(f[0], ci)] = new Perch {
+                        point = new Vector3(float.Parse(f[1], ci), float.Parse(f[2], ci), float.Parse(f[3], ci)),
+                        layer = int.Parse(f[4], ci), eave = f[5] == "1" };
+                }
+            }
+            catch (Exception e) { saved.Clear(); Log.Out(Tag + "saved unreadable " + e.GetType().Name); return; }
+            Log.Out(Tag + "saved loaded=" + saved.Count);
+        }
+
+        static PrefabInstance bound;
+
+        static void Store()
+        {
+            var p = bound;
+            if (savePath == null || p == null) return;
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            var lines = new List<string> { "prefab " + p.prefab.PrefabName + "@" + p.boundingBoxPosition };
+            foreach (var pair in assigned)
+                lines.Add(pair.Key.ToString(ci) + " " + pair.Value.point.x.ToString("R", ci) + " " +
+                    pair.Value.point.y.ToString("R", ci) + " " + pair.Value.point.z.ToString("R", ci) + " " +
+                    pair.Value.layer.ToString(ci) + " " + (pair.Value.eave ? "1" : "0"));
+            try { System.IO.File.WriteAllLines(savePath, lines.ToArray()); }
+            catch (Exception e) { Log.Out(Tag + "store failed " + e.GetType().Name); }
+        }
+
+        // E1d.9: restoring a volume must not run before every perch column is loaded, or Choose
+        // falls back to the original zombie (seen on the first try right after a load).
+        internal static bool Ready(World world, PrefabInstance p)
+        {
+            Bind(world, p);
+            return EnsurePool(world, p) && complete;
+        }
+
+        internal static bool HasSaved(SleeperVolume v)
+        {
+            var p = v.prefabInstance;
+            if (p == null || p.id != prefabId) return false;
+            long volume = p.sleeperVolumes.IndexOf(v);
+            foreach (var key in saved.Keys) if (key >> 16 == volume) return true;
+            return false;
+        }
+
+        // A saved perch is reused when the pool still has a standable cell there and no other slot
+        // took it. While the pool is still partial, an unloaded column cannot be checked: trust it.
+        static bool Restore(long key, out Perch perch, out string how)
+        {
+            how = null;
+            if (!saved.TryGetValue(key, out perch)) return false;
+            foreach (var pair in assigned)
+                if (pair.Key != key && Flat(pair.Value.point - perch.point) < 2f) { how = "saved-taken"; return false; }
+            foreach (var c in pool)
+                if ((c.point - perch.point).sqrMagnitude < .01f) { how = "saved"; return true; }
+            if (perch.eave)
+                foreach (var c in pool)
+                    if (Flat(c.point - perch.point) < .1f && Mathf.Abs(c.point.y - perch.point.y) < .6f)
+                    { perch.point = c.point; how = "saved"; return true; }
+            if (!complete) { how = "saved-unverified"; return true; }
+            how = "saved-gone";
+            return false;
         }
 
         static bool complete;
@@ -184,7 +279,8 @@ namespace HitchcocksBirds
         internal static void Landed(long slot, Vector3 at)
         {
             targets.Remove(slot);
-            assigned[slot] = new Perch { point = at, layer = 1 };
+            assigned[slot] = new Perch { point = at, layer = 1, eave = true };
+            Store();
         }
 
         internal static int Choose(int original, SleeperVolume v, World world, int index, int birdClass,
@@ -201,7 +297,14 @@ namespace HitchcocksBirds
             long key = ((long)volume << 16) | (uint)index;
             Perch perch;
             string how = "same";
-            if (!assigned.TryGetValue(key, out perch))
+            string restored = null;
+            if (!assigned.TryGetValue(key, out perch) && Restore(key, out perch, out restored))
+            {
+                assigned[key] = perch;
+                how = restored;
+                Store();
+            }
+            else if (!assigned.TryGetValue(key, out perch))
             {
                 // Early volumes: only perches the player cannot see now; fall back to any free one.
                 Func<Vector3, bool> ok = null;
@@ -227,6 +330,8 @@ namespace HitchcocksBirds
                     targets[key] = target;
                     how = "early-arrival";
                 }
+                if (restored != null) how += "/" + restored;
+                Store();
             }
             position = perch.point;
             Log.Out(Tag + "replace volume=" + volume + " index=" + index + " original=" + selected.entityClassName +

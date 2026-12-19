@@ -58,6 +58,7 @@ namespace HitchcocksBirds
             var w = __0;
             if (ReferenceEquals(v, kept)) { Keep(v, w); return; }
             if (flockKept.ContainsKey(v)) { KeepFlock(v, w); return; }
+            if (Flock.Enabled && FlockRestore(v, w)) return;
             if (w.IsRemote() || !ReferenceEquals(w, GameManager.Instance.World) ||
                 v.isSpawned || v.isSpawning || v.wasCleared || v.numSpawned != 0 ||
                 v.respawnMap.Count != 0 || v.pendingSpawnMap.Count != 0 || v.pendingSpawnOps.Count != 0 ||
@@ -189,6 +190,45 @@ namespace HitchcocksBirds
                 Log.Out("[HB.E1d.3] empty volume=" + volume);
                 flockNext[v] = now + 5;
             }
+        }
+
+        // E1d.9: after a load (or a vanilla despawn while the player was away) a volume keeps its
+        // respawnMap but no entities. Respawn it through the same request path as FlockEarly when the
+        // player is 12-80 blocks away, so the birds are back on their (saved) perches before the
+        // player reaches the house. Quest volumes and cleared volumes stay vanilla.
+        static bool FlockRestore(SleeperVolume v, World w)
+        {
+            if (w.IsRemote() || !ReferenceEquals(w, GameManager.Instance.World) ||
+                v.isSpawned || v.isSpawning || v.wasCleared || v.respawnMap.Count == 0 ||
+                v.pendingSpawnMap.Count != 0 || v.pendingSpawnOps.Count != 0 ||
+                v.playerTouchedToUpdate != null || v.playerTouchedTrigger != null) return false;
+            var p = v.prefabInstance;
+            if (p == null || p.LastQuestClass != null || Diagnostics.Area(p) != 2) return false;
+            if (!ReferenceEquals(flockWorld, w)) { flockWorld = w; flockNext.Clear(); flockKept.Clear(); }
+            double now = Time.realtimeSinceStartupAsDouble, due;
+            if (flockNext.TryGetValue(v, out due) && now < due) return true;
+            flockNext[v] = now + .5;
+            var player = w.GetPrimaryPlayer();
+            if (player == null || player.IsDead() || player.IsSpectator || w.Players.Count != 1 ||
+                !GameStats.GetBool(EnumGameStats.EnemySpawnMode)) return true;
+            float distance = Distance(p, player.position);
+            if (distance < 12 || distance > 80) return true;
+            if (SleeperVolume.TickSpawnCount >= SleeperVolume.cSpawnPerTickMax || !AIDirector.CanSpawn(2.1f)) return true;
+            if (!Flock.Ready(w, p)) return true;
+            int volume = p.sleeperVolumes.IndexOf(v);
+            Log.Out("[HB.E1d.9] restore volume=" + volume + " mapped=" + v.respawnMap.Count +
+                " saved=" + Flock.HasSaved(v) + " distance=" + distance.ToString("0.0"));
+            v.UpdatePlayerTouched(w, player);
+            for (int i = 0; i < 4 && v.isSpawning; i++) v.UpdateSpawn(w);
+            if (v.isSpawned || v.isSpawning || v.pendingSpawnMap.Count > 0)
+            {
+                v.ticksUntilDespawn = SleeperVolume.cDespawnDelay;
+                flockKept[v] = w;
+            }
+            else flockNext[v] = now + 5;
+            Log.Out("[HB.E1d.9] restored volume=" + volume + " spawned=" + v.isSpawned + " num=" + v.numSpawned +
+                " pending=" + v.pendingSpawnMap.Count);
+            return true;
         }
 
         static void KeepFlock(SleeperVolume v, World w)

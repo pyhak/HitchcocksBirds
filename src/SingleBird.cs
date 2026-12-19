@@ -115,7 +115,10 @@ namespace HitchcocksBirds
                         " classId=" + earlyId + " point=" + point);
                     return earlyId;
                 }
-                if (!Perch(world, p, min.y, out point)) return Keep(original, "surface");
+                // E1d.9: with the flock, the area-2 bird returns to the street column it had as the
+                // early bird (Flock keeps that spot reserved), e.g. after a save is loaded.
+                if (!(Flock.Enabled && Perch(world, p, min.y, out point, true)) && !Perch(world, p, min.y, out point))
+                    return Keep(original, "surface");
                 Log.Out(Tag + "replace index=" + index + " old=" + old +
                     " original=" + original + " classId=" + id + " point=" + point);
                 position = point;
