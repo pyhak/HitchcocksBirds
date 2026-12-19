@@ -18,11 +18,12 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | ID | Status | Evidence | Commit |
 |---|---|---|---|
 | E2.1 | PASS | check.sh: syntax OK, Python 22/22, build OK, C# 2/2 | 15e1966 |
-| E2.2 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.2.md); C# 11/11 | (this commit) |
+| E2.2 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.2.md); C# 11/11 | 8a1c030 |
+| E2.3 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.3.md); C# 25/25 | (this commit) |
 
 ## Next
 
-E2.3 – Geometry service.
+E2.4 – Allocator.
 
 ## Blockers
 

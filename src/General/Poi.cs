@@ -43,6 +43,7 @@ namespace HitchcocksBirds.General
             if (!Enabled) return;
             harmony.Patch(AccessTools.Method(typeof(SleeperVolume), "Reset"),
                 postfix: new HarmonyMethod(typeof(Poi), nameof(Reset)));
+            Perches.Install(harmony);
             harmony.Patch(AccessTools.Method(typeof(World), "UnloadWorld"),
                 prefix: new HarmonyMethod(typeof(Poi), nameof(Unload)));
             Log.Out(Tag + "identity ready");
@@ -65,6 +66,8 @@ namespace HitchcocksBirds.General
         {
             int n = Registry.Count;
             Registry.ClearWorld(WorldScope());
+            var scope = WorldScope();
+            Perches.Forget(k => k.World == scope);
             Log.Out(Tag + "unload contexts=" + n + "->" + Registry.Count);
         }
     }
