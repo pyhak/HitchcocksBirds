@@ -1,6 +1,6 @@
 # E1 – tehtud töö seis ja edasise planeerimise alus
 
-Seis 19.12.2026, haru `feat/e1d-perches` (PR #1, baas `feat/e1b-single-bird`). Mängu build V3.5.0 (b16), Linux, Mono, HarmonyX. Kõik mängukatsed on tehtud Offline Pregen06k01 maailmas testmajas `house_burnt_01` (bbox 228,37,−892, pööre 0).
+Seis 19.12.2026, kõik main-is. Mängu build V3.5.0 (b16), Linux, Mono, HarmonyX. Kõik mängukatsed on tehtud Offline Pregen06k01 maailmas testmajas `house_burnt_01` (bbox 228,37,−892, pööre 0).
 
 Üksikasjad ja tõendid on raportites `docs/reports/E1c.*.md` ja `docs/reports/E1d.*.md`. Selles failis on kokkuvõte. Ülesannete järjekord ja ülevaatuse otsused jäävad faili `docs/WORK.md`.
 
@@ -14,13 +14,7 @@ Kõik see on prototüüp ühe kõvakodeeritud maja jaoks ja töötab ainult tria
 
 ## Harud
 
-| Haru | Sisu | Seis |
-|---|---|---|
-| `feat/e1a-diagnostics` | E1a diagnostikamod ja eraldatud testikeskkond | ühendamata, sisaldub harus `feat/e1b-single-bird` |
-| `feat/e1b-single-bird` | E1b (üks väline lind, Clear), E1c.1–E1c.4 (varajane lind, püsimine) | ühendamata, PR puudub |
-| `feat/e1d-perches` | E1d.1–E1d.10 (parv, saabumine, ärkamine, laadimine) | PR #1, baas `feat/e1b-single-bird` |
-
-Ühendamise järjekord: esmalt `feat/e1b-single-bird` main-i (see toob kaasa ka E1a), seejärel PR #1.
+Kõik senine töö on main-is: E0.1 raport (`audit/e0-1`) ja E1a–E1d (PR #1, merge f9c7f43). Edasi töötatakse ühes voos main-is.
 
 ## Mis töötab (VERIFIED mängus)
 
@@ -95,13 +89,12 @@ Need on mängulisuse valikud, mis tehti töö käigus. Ükski neist ei ole mõõ
 
 Soovitatud järjekorras. Iga punkt on üks väike ülesanne.
 
-1. **Ühendamine.** Vaadata üle ja ühendada `feat/e1b-single-bird` ning seejärel PR #1.
-2. **Vihje linnu juurde.** Kontrollida ja vajadusel parandada, et viimase vastase kollane või punane vihje osutaks linnu tegelikule asukohale (ObjectiveClearSleepers, NavObject).
-3. **Kaupleja ülesanne otsast lõpuni.** Ülesanne kauplejalt, Clear, naasmine, auhind.
-4. **Üldistamine.** Kihtide, tänava vaatepunkti ja reserveeritud punktide tuletamine skaneeringust, et sama loogika töötaks teisel ühepereelamul. Seejärel teise POI katse.
-5. **Mitmikmängu kontroll.** Dedicated server ja üks klient: spawn, alleshoidmine, äratus, Clear.
-6. **Äratusraadiuse ja saabumislennu häälestus** autori tagasiside järgi (punktid 1 ja 4 otsuste loetelus).
-7. **Disainieesmärgid** (klaas, hiilimine/valgus/müra, muud istekohad) eraldi uurimis- ja prototüübisammudena.
+1. **Vihje linnu juurde.** Kontrollida ja vajadusel parandada, et viimase vastase kollane või punane vihje osutaks linnu tegelikule asukohale (ObjectiveClearSleepers, NavObject).
+2. **Kaupleja ülesanne otsast lõpuni.** Ülesanne kauplejalt, Clear, naasmine, auhind.
+3. **Üldistamine.** Kihtide, tänava vaatepunkti ja reserveeritud punktide tuletamine skaneeringust, et sama loogika töötaks teisel ühepereelamul. Seejärel teise POI katse.
+4. **Mitmikmängu kontroll.** Dedicated server ja üks klient: spawn, alleshoidmine, äratus, Clear.
+5. **Äratusraadiuse ja saabumislennu häälestus** autori tagasiside järgi (punktid 1 ja 4 otsuste loetelus).
+6. **Disainieesmärgid** (klaas, hiilimine/valgus/müra, muud istekohad) eraldi uurimis- ja prototüübisammudena.
 
 ## Märkused testimise kohta
 
