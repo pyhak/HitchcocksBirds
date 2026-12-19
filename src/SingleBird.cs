@@ -119,13 +119,18 @@ namespace HitchcocksBirds
         // Hand-picked columns in this one prefab. No scans or persistent world state.
         static readonly int[,] Columns = { { 11, 14 }, { 11, 15 }, { 12, 14 }, { 21, 8 } };
 
-        internal static bool Perch(World w, PrefabInstance p, int floor, out Vector3 point)
+        // E1c.1 saw (21,8) from the street (247,38,-900); (11,14) stayed unseen in E1c.4.
+        const int StreetColumn = 3;
+
+        internal static bool Perch(World w, PrefabInstance p, int floor, out Vector3 point, bool streetFirst = false)
         {
             point = default(Vector3);
             var b = p.boundingBoxPosition;
             var size = p.boundingBoxSize;
-            for (int i = 0; i < Columns.GetLength(0); i++)
+            int count = Columns.GetLength(0);
+            for (int n = 0; n < count; n++)
             {
+                int i = streetFirst ? (StreetColumn + n) % count : n;
                 int x = Columns[i,0], z = Columns[i,1];
                 if (x < 1 || z < 1 || x >= size.x - 1 || z >= size.z - 1) continue;
                 var top = new Vector3(b.x + x + .5f, b.y + size.y + 2, b.z + z + .5f);

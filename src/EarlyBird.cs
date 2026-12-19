@@ -84,7 +84,7 @@ namespace HitchcocksBirds
             if (!EntityClass.list.TryGetValue(id, out bird) || bird.entityClassName != "animalZombieVulture" ||
                 bird.classname != typeof(EntityVulture)) return;
             Vector3 point;
-            if (!SingleBird.Perch(w, p, min.y, out point) || !Hidden(w, player.getHeadPosition(), point))
+            if (!SingleBird.Perch(w, p, min.y, out point, true) || !Hidden(w, player.getHeadPosition(), point))
                 return;
             // Do not advance vanilla RNG merely to check a candidate spawn index.
             bool available = false;
