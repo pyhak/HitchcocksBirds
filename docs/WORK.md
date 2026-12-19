@@ -47,15 +47,21 @@ Lahtised: kiire tagasitee järel puuduv lind, tegelik aktiivne Clear-quest ja ra
 
 [Commit 1b1da4c](https://github.com/pyhak/HitchcocksBirds/commit/1b1da4ceb278a5f5760ab7c800b9758f64741972), [raport](https://github.com/pyhak/HitchcocksBirds/blob/1b1da4ceb278a5f5760ab7c800b9758f64741972/docs/reports/E1b.1.md). Mängus mõõdetud: kiire naasmise järel puuduv vastane ka vanillas; pärast taimeri lõppu taastusid mõlemad. Aktiivne Clear jõudis 10 → 0 ja Talk to Trader faasi; rally reset toimis; linnu tapmine väljas arvestati. Kaupleja auhind ja terminal state kontrollimata. Kollane marker jääb algalasse, punane ärganud linnu asukohta. Purustatud toe puhul valiti madalam pind, võimaliku siseruumi ja humanoid-fallbacki risk jääb. SIGSEGV põhjus teadmata. Need ei takista järgmise piiratud tervel pinnal katse ettevalmistamist.
 
-## Aktiivne ülesanne E1c.1 – üks lind nähtav enne ruumi sisenemist
+## E1c.1 ülevaatus – varajane nähtavus ühes majas PASS
 
-Jätka `feat/e1b-single-bird` harul commit'ist `1b1da4c`. Raport `docs/reports/E1c.1.md`. Üksainus house_burnt_01 ala 2, terve pind, kohalik Pregen06k01. Säilita olemasolev isoleeritud testikeskkond.
+[Raport 98b25bf](https://github.com/pyhak/HitchcocksBirds/blob/98b25bfd553f871eca6309919881e689c74693c8/docs/reports/E1c.1.md). ID 180 tekkis varjatult 48 ploki kaugusel ja oli enne touch'i tänavalt nähtav. Mängija surma järel puudus lind ~46 s pärast loomist. Taimer on usutav põhjus, aga pidevalt elus lähedal püsiva mängijaga on vaja eraldi kontrolli. ID 188 väljas tapmine tühjendas arvestuse pärast välist update touch'i. Enne igasugust touch'i tapmine, ärkamine ja varajane spawn aktiivse jobiga on testimata. Ülevaataja kontrollis koodi, summary 5/5, bash -n ja kahte keelatud lipukombinatsiooni. Mängutulemused kohaliku raporti põhjal.
 
-- Loe ainult selle ülesande jaoks vajalik SingleBird, SingleSlot ja E0.1 raporti asjakohane osa. Ära korda auditeid ega juba läbitud teste.
-- Lisa opt-in varajane valik POI XZ-puhvri järgi. Kasuta sama vanilla arvestust, GameStage'i ja spawn-teed, kui see on võimalik ilma teiste alade, skriptide või ärkamise enneaegse käivitamiseta. Kui sobivat sekkumiskohta ei leia, dokumenteeri üks konkreetne takistus ja peatu. Ära loo eraldi lindu.
-- Eesmärk: olemasolev üks välislind on tänavalt nähtav enne algala puudutamist. Hoia taju ja varajane loomine eraldi. Kui võimalik, testi ühe tavapärase tänavalt lähenemise ja ühe väljas tapmisega. Logi sama area/index/ID ja map eemaldamine. Väldi nähtavale pinnale järsku ilmumist; saabumislend, markerid ja rohkem AI-d jäävad järgmisse väikesesse ülesandesse.
-- Üks build, üks kuni 10 min sihitud mängukatse, kui võimalik. Ära korda kogu Cleari, taastamist ega torni katset. Kui runtime blokeeritud või tekib uus keeruline viga, ära kuluta limiiti ringiratast, salvesta tehtu ja raporteeri.
-- Raport max 25 sisulist rida: muudatus, kontroll, viited, lahtine probleem, järgmine samm. Commit ja push kohe, kui build või sihitud kontroll annab kasutatava tulemuse. Kui limiit hakkab täituma, commiti ohutu pooleliolev töö (märgi WIP) ja lühike jätkamisjuhis enne järgmist katset.
+## Aktiivne ülesanne E1c.2 – kohalik automaatkontroll ilma mängu käivitamata
+
+Haru `feat/e1b-single-bird`, baas `98b25bf`. Ainult logianalüüs ja selle testid. Ära käivita mängu, ava ekraanipilte, tee uut auditit ega muuda C# koodi. Kasuta olemasoleva E1c.1 testi kohalikku logi, kui see on alles.
+
+- Lisa tools/summary.py kõrvale või sinna eraldi lühirežiim. Töötle lokaalselt HB.E1c.1 request/accepted, HB.E1b early replace, HB.E1a sündmused ja HB.E1b.1 taastamisproovid. Säilita olemasolev käivituskontroll ja privaatsus. Näita ainult kuni 8 rida otsustamiseks vajalikku infot. Ära saada toorlogi mudelile.
+- Erista samas instantsis reset'iga eraldatud katseid, ID-d ja indeksit. Raporteeri eraldi varajase loomise järjekord, esimene update/activate touch, passiivsus, missing või surm, mapped=False ja cleared. Ära ühenda ID 180 nähtavust ID 188 surmaga üheks õnnestumiseks. Kui logi ei tõesta nähtavust, elus mängija kohalolekut, kadumise põhjust või questi, märgi teadmata. Kaamera nähtavus jääb inimese kontrollida.
+- Testi sünteetiliselt vähemalt 2 ID-d reset'i ümber, tühi laadimislogi ja puuduv lind. Üks kohalik testikäsk, privaatne logi jääb arvutisse. Lisa kasutuskäsk ja kuni 8-realine tulemus docs/reports/E1c.2.md. Commit ja push samale harule, peatu.
+
+## Edasine testimine
+
+Järgmine mänguloogika katse puudutab linnu püsimist lähedase elus mängija korral. Kasuta lühikest kohalikku kokkuvõtet. Graafiline läbimäng eraldi, vajaduse järgi. Käesolevas ülesandes ei ole seda vaja.
 
 ## Üldine limiidi kokkuhoid
 
