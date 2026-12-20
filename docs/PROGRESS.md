@@ -62,6 +62,8 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | R2 | PASS (offline) | [report](reports/R1-R2.md); matrix 256 combos | 4bc9863 |
 | R3 | PASS: root cause level≤1; vanilla GS2/31/74/501 vs bird GS2/35/247; real block HP; wave-end cleanup | [runtime](reports/R3-R4-runtime.md) | (this commit) |
 | R4 | PASS except native wandering (BLOCKED: spawnwandering no horde ×2) | [runtime](reports/R3-R4-runtime.md) | b79d74c+ |
+| R5 | PARTIAL: quest flow + real block HP PASS; E3.3 marker BLOCKED (2 attempts, test teleport broke stay-within); trader reward NOT TESTED; peaceful glass PENDING | [runtime](reports/R5-R6-runtime.md) | (this commit) |
+| R6 | PASS: p95 perf (load note), enabled=off, uninstall, kill before flush, corrupted file | [runtime](reports/R5-R6-runtime.md) | (this commit) |
 
 ## Next
 

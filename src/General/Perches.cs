@@ -43,6 +43,7 @@ namespace HitchcocksBirds.General
 
         static readonly Dictionary<PoiKey, Entry> cache = new Dictionary<PoiKey, Entry>();
         static readonly Queue<PoiKey> work = new Queue<PoiKey>();
+        static readonly Dictionary<PoiKey, double> incompleteLogged = new Dictionary<PoiKey, double>();
 
         internal static void Install(Harmony harmony)
         {
@@ -78,6 +79,12 @@ namespace HitchcocksBirds.General
             if (!cache.TryGetValue(key, out e)) { work.Dequeue(); return; }
             if (!e.Scan.Step()) return;
             work.Dequeue();
+            if (e.Scan.Phase == PerchScan.State.Incomplete)
+            {
+                double now = Time.realtimeSinceStartupAsDouble, said;
+                if (incompleteLogged.TryGetValue(key, out said) && now - said < 60) return;
+                incompleteLogged[key] = now;
+            }
             Log.Out(Tag + "scan poi=" + key + " " + e.Scan.Summary());
         }
 

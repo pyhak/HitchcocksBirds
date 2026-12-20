@@ -50,6 +50,8 @@ namespace HitchcocksBirds.General
         }
 
         // An in-progress quest of any player targets this POI and its rally objective is not complete.
+        static readonly Dictionary<SleeperVolume, EarlyDecision> lastDecision = new Dictionary<SleeperVolume, EarlyDecision>();
+
         static bool QuestBeforeRally(World w, PrefabInstance p, double now)
         {
             KeyValuePair<double, bool> cached;
@@ -120,6 +122,14 @@ namespace HitchcocksBirds.General
                     Mapped = v.respawnMap.Count, SpawnMax = v.spawnCountMax,
                 };
                 var decision = EarlyPolicy.Decide(distance, radius, QuestBeforeRally(w, p, now), view);
+                EarlyDecision was;
+                if (!lastDecision.TryGetValue(v, out was) || was != decision)
+                {
+                    lastDecision[v] = decision;
+                    Log.Out(Tag + "decision poi=" + Poi.Key(p) + " volume=" + p.sleeperVolumes.IndexOf(v) + " " + decision +
+                            " distance=" + distance.ToString("0") + " spawned=" + view.Spawned + " cleared=" + view.Cleared +
+                            " touched=" + view.Touched + " mapped=" + view.Mapped + "/" + view.SpawnMax);
+                }
                 if (decision != EarlyDecision.Allow) return;
                 // Never trigger a volume before its perch scan is ready: the spawner would defer and,
                 // for very large prefabs (RWG town tiles), hit its limit and place birds at original points.

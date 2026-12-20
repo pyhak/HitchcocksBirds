@@ -23,6 +23,8 @@ scouts=0
 bloodmoon=0
 production=0
 hbconfig=
+perf=0
+uninstalled=0
 while (( $# )); do
     case $1 in
         --resume) resume=${2:?Pass existing run path}; shift 2 ;;
@@ -38,6 +40,8 @@ while (( $# )); do
         --scouts) scouts=1; shift ;;
         --bloodmoon) bloodmoon=1; shift ;;
         --production) production=1; shift ;;
+        --perf) perf=1; shift ;;
+        --uninstalled) uninstalled=1; shift ;;
         --config) hbconfig=${2:?Pass key=value;...}; shift 2 ;;
         *) break ;;
     esac
@@ -123,7 +127,9 @@ if [[ -n $resume ]]; then
     [[ $run == "$root"/run.???????? && -O $run && $(stat -c %a "$run") == 700 ]]
     [[ -d $run/home && -d $run/user/Saves/Pregen06k01 && -f $run/client.log ]]
     [[ -z $(find "$run" \( -type l -o -type f -links +1 \) -print -quit) ]]
-    if [[ -f $run/mode ]]; then
+    if (( uninstalled )); then
+        :   # R6: a save of any mode continues without the mod (clean-removal test)
+    elif [[ -f $run/mode ]]; then
         [[ $(cat "$run/mode") == "$mode" ]]
     else
         # Import an E1a/E1b test run only if the previous startup log proves its mode.
@@ -138,7 +144,14 @@ else
     run=$(mktemp -d "$root/run.XXXXXXXX")
     mkdir "$run"/{home,user}
 fi
-printf '%s\n' "$mode" >"$run/mode"
+if (( uninstalled )); then
+    [[ -n $resume ]] || { echo "--uninstalled needs --resume RUN" >&2; exit 2; }
+else
+    printf '%s\n' "$mode" >"$run/mode"
+fi
+modmount=(--ro-bind "$pkg" "/game/Mods/$mod")
+# R6 removal: Mods holds only 0_TFP_Harmony, as after deleting the mod folder.
+if (( uninstalled )); then modmount=(--tmpfs /game/Mods --ro-bind "$game/Mods/0_TFP_Harmony" /game/Mods/0_TFP_Harmony); fi
 echo "LOG=$run/client.log"
 ulimit -c 0
 # E5.4 --production: no module variables, the shipped HitchcocksBirds.cfg decides (normal start).
@@ -146,6 +159,7 @@ modules=(--setenv HB_GENERAL "$general" --setenv HB_ARRIVAL "$arrival" --setenv 
     --setenv HB_FLOCKS "$flocks" --setenv HB_SCOUTS "$scouts" --setenv HB_BLOODMOON "$bloodmoon")
 if (( production )); then modules=(); fi
 if [[ -n $hbconfig ]]; then modules+=(--setenv HB_CONFIG "$hbconfig"); fi
+if (( perf )); then modules+=(--setenv HB_PERF 1); fi
 resolver=()
 if [[ $(readlink /etc/resolv.conf || :) == ../run/systemd/resolve/stub-resolv.conf ]]; then
     resolver=(--ro-bind /etc/resolv.conf /run/systemd/resolve/stub-resolv.conf)
@@ -153,7 +167,7 @@ fi
 "${launch[@]}" bwrap --die-with-parent --new-session --clearenv \
     --ro-bind /usr /usr --symlink usr/lib64 /lib64 --symlink usr/lib /lib --symlink usr/bin /bin \
     --ro-bind /etc /etc --proc /proc --tmpfs /tmp --tmpfs /run \
-    --bind "$run" /trial --ro-bind "$game" /game --ro-bind "$pkg" "/game/Mods/$mod" \
+    --bind "$run" /trial --ro-bind "$game" /game "${modmount[@]}" \
     --chdir /game --setenv PATH /usr/bin --setenv HOME /trial/home --setenv LANG C.UTF-8 \
     --setenv XDG_CONFIG_HOME /trial/home/.config --setenv XDG_DATA_HOME /trial/home/.local/share \
     "${resolver[@]}" --setenv HB_HOLD_TEST "$hold" --setenv HB_E1D "$flock" "${modules[@]}" --setenv HB_E1C "$early" --setenv HB_E1B_QUEST "$quest" --setenv HB_E1B "$(( enabled && !general && !production ))" --setenv HB_E1A 1 --setenv LD_LIBRARY_PATH /game "${extra[@]}" \
@@ -161,6 +175,11 @@ fi
 child=$!
 trap 'kill "$child" 2>/dev/null || true; if (( hold )); then echo "HOLD INCONCLUSIVE | startup-interrupted"; fi' EXIT
 for ((i=0; i<120; i++)); do
+    if (( uninstalled )) && grep -Fq '[MODS] Loading done' "$run/client.log" 2>/dev/null; then
+        if grep -Fq '[HB' "$run/client.log"; then echo "UNINSTALLED FAIL | mod still loaded" >&2; exit 1; fi
+        echo "STARTUP OK | uninstalled"
+        wait "$child" || true; trap - EXIT; exit 0
+    fi
     if grep -Fq '[MODS] Loading done' "$run/client.log" 2>/dev/null; then
         modes=(vanilla prototype)
         python3 tools/summary.py "$run/client.log" "${modes[enabled && !general && !production]}"

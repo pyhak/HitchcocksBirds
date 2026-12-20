@@ -29,6 +29,7 @@ namespace HitchcocksBirds
         public void InitMod(Mod mod)
         {
             General.Config.Load(mod != null ? mod.Path : null);
+            General.Perf.Start(Environment.GetEnvironmentVariable("HB_PERF") == "1");
             if (General.Config.Current.Enabled) General.Poi.Install(new Harmony("pyhak.hitchcocksbirds.general"));
             if (Environment.GetEnvironmentVariable("HB_E1A") != "1")
             {
