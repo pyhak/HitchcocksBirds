@@ -20,12 +20,20 @@ namespace HitchcocksBirds.Core
         // spawned now would vanish in front of the player and be replaced (double population).
         internal static EarlyDecision Decide(float distance, float holdRadius, bool questBeforeRally, VolumeView v)
         {
+            return Decide(distance, distance, holdRadius, questBeforeRally, v);
+        }
+
+        // Alpha perf: the early radius is measured to the volume itself (volumeDistance >= distance), so a
+        // large tile populates its near volumes first instead of all at once (a player inside a big tile is at
+        // POI distance 0 from every volume). TooClose is per volume too; distance is kept for callers/logs.
+        internal static EarlyDecision Decide(float distance, float volumeDistance, float earlyRadius, bool questBeforeRally, VolumeView v)
+        {
             if (questBeforeRally) return EarlyDecision.QuestBeforeRally;
             if (v.Cleared) return EarlyDecision.Cleared;
             if (v.Spawned || v.Spawning || v.Pending || v.Touched) return EarlyDecision.Busy;
             if (v.SpawnMax < 1 && v.Mapped == 0) return EarlyDecision.Empty;
-            if (distance < MinDistance) return EarlyDecision.TooClose;
-            if (distance > holdRadius) return EarlyDecision.TooFar;
+            if (volumeDistance < MinDistance) return EarlyDecision.TooClose;
+            if (volumeDistance > earlyRadius) return EarlyDecision.TooFar;
             return EarlyDecision.Allow;
         }
 

@@ -71,6 +71,7 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 |---|---|---|---|
 | 1 Name + package | PASS: `Hitchcock's Birds`, ID `HitchcocksBirds` 0.1.0, `build/HitchcocksBirds-0.1.0-alpha.1.zip` reproducible (SHA-256 identical over 2 builds), trial `--zip` loaded exactly it (`Loaded Mod: HitchcocksBirds (0.1.0)`), old-ID guard | README | cf822b5 |
 | 2 R1 last resort | PASS: checked column top → outside cell → vanilla-false defer; runtime Air 9, defer 0 created, resume 6 New | [report](reports/A2-R1-last-resort.md) | (this commit) |
+| 3 Performance | PASS: per-volume EarlyRadius (default 80); p95 80→19 ms, 50→16–17 ms, vanilla 14 ms, vanilla+85 awake zombies 37–41 ms; 50 not default until a visual check | [report](reports/A3-perf.md) | (this commit) |
 
 ## Next
 

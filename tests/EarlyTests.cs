@@ -52,4 +52,14 @@ static class EarlyTests
         T.False(EarlyPolicy.Hold(true, 81, Hold), "player left");
         T.False(EarlyPolicy.Hold(false, 10, Hold), "no live bird");
     }
+
+    static void EarlyRadiusPerVolume()
+    {
+        var v = new VolumeView { SpawnMax = 2 };
+        T.Eq(EarlyDecision.Allow, EarlyPolicy.Decide(0f, 40f, 50f, false, v), "near volume on a big tile");
+        T.Eq(EarlyDecision.TooFar, EarlyPolicy.Decide(0f, 60f, 50f, false, v), "far volume of the same tile waits");
+        T.Eq(EarlyDecision.TooClose, EarlyPolicy.Decide(0f, 5f, 80f, false, v), "TooClose per volume");
+        var t = new Tuning { EarlyRadius = 10f };
+        T.True(t.Validate() != null, "EarlyRadius below 12 rejected");
+    }
 }

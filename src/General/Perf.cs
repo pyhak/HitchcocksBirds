@@ -21,14 +21,41 @@ namespace HitchcocksBirds.General
             Log.Out("[HB.PERF] sampling frame time, window=" + Window + "s");
         }
 
+        bool indexed;
+
+        // The `se` console command takes an index over EntityClass.list with userSpawnType (vanilla order),
+        // not a name: log it for the equal-load baseline (`se 0 <index> <count>`).
+        void Index()
+        {
+            if (indexed || EntityClass.list == null || EntityClass.list.Count == 0) return;
+            indexed = true;
+            int i = 0;
+            var sb = new System.Text.StringBuilder("[HB.PERF] se index");
+            foreach (var pair in EntityClass.list.Dict)
+            {
+                if ((int)pair.Value.userSpawnType == 0) continue;
+                var n = pair.Value.entityClassName;
+                if (n == "animalZombieVulture" || n == "zombieJoe" || n == "zombieArlene") sb.Append(' ').Append(n).Append('=').Append(i);
+                i++;
+            }
+            Log.Out(sb.ToString());
+        }
+
         void Update()
         {
+            Index();
             stats.Add(Time.unscaledDeltaTime * 1000f);
             if (Time.unscaledTime < next) return;
             next = Time.unscaledTime + Window;
             var w = GameManager.Instance != null ? GameManager.Instance.World : null;
-            int ents = w != null ? w.Entities.list.Count : 0;
-            Log.Out("[HB.PERF] " + stats.Report() + " entities=" + ents);
+            int ents = 0, birds = 0;
+            if (w != null)
+            {
+                ents = w.Entities.list.Count;
+                foreach (var e in w.Entities.list) if (e is EntityVulture && !((EntityAlive)e).IsDead()) birds++;
+            }
+            Log.Out("[HB.PERF] " + stats.Report() + " entities=" + ents + " birds=" + birds +
+                    " enemies=" + GameStats.GetInt(EnumGameStats.EnemyCount) + " refused=" + Early.Refused);
         }
     }
 }

@@ -36,6 +36,20 @@ namespace HitchcocksBirds.General
             return Mathf.Sqrt(dx * dx + dz * dz);
         }
 
+        static float VolumeDistance(World w, SleeperVolume v)
+        {
+            float best = float.MaxValue;
+            foreach (var player in w.Players.list)
+            {
+                if (player == null || player.IsDead() || player.IsSpectator) continue;
+                var pos = player.position;
+                float dx = pos.x - Mathf.Clamp(pos.x, v.BoxMin.x, v.BoxMax.x);
+                float dz = pos.z - Mathf.Clamp(pos.z, v.BoxMin.z, v.BoxMax.z);
+                best = Mathf.Min(best, Mathf.Sqrt(dx * dx + dz * dz));
+            }
+            return best;
+        }
+
         static EntityPlayer Nearest(World w, PrefabInstance p, out float distance)
         {
             distance = float.MaxValue;
@@ -50,6 +64,7 @@ namespace HitchcocksBirds.General
         }
 
         // An in-progress quest of any player targets this POI and its rally objective is not complete.
+        internal static int Refused;   // early requests the director refused (CanSpawn), for [HB.PERF]
         static readonly Dictionary<SleeperVolume, EarlyDecision> lastDecision = new Dictionary<SleeperVolume, EarlyDecision>();
 
         // World unload: per-volume state must not keep old SleeperVolume objects alive.
@@ -124,7 +139,8 @@ namespace HitchcocksBirds.General
                     Touched = v.playerTouchedToUpdate != null || v.playerTouchedTrigger != null,
                     Mapped = v.respawnMap.Count, SpawnMax = v.spawnCountMax,
                 };
-                var decision = EarlyPolicy.Decide(distance, radius, QuestBeforeRally(w, p, now), view);
+                float volumeDistance = VolumeDistance(w, v);
+                var decision = EarlyPolicy.Decide(distance, volumeDistance, Mathf.Min(Tuning.Default.EarlyRadius, radius), QuestBeforeRally(w, p, now), view);
                 EarlyDecision was;
                 if (!lastDecision.TryGetValue(v, out was) || was != decision)
                 {
@@ -138,7 +154,8 @@ namespace HitchcocksBirds.General
                 // for very large prefabs (RWG town tiles), hit its limit and place birds at original points.
                 if (Perches.Get(w, p, now) == null) return;
                 if (!GameStats.GetBool(EnumGameStats.EnemySpawnMode) ||
-                    SleeperVolume.TickSpawnCount >= SleeperVolume.cSpawnPerTickMax || !AIDirector.CanSpawn(2.1f)) return;
+                    SleeperVolume.TickSpawnCount >= SleeperVolume.cSpawnPerTickMax) return;
+                if (!AIDirector.CanSpawn(2.1f)) { Refused++; return; }
                 PoiKey key;
                 int volume;
                 if (!Poi.Volume(v, out key, out volume)) return;

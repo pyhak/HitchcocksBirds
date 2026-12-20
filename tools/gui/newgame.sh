@@ -5,6 +5,7 @@
 set -euo pipefail
 cd -P "$(dirname "$0")/../.."
 . tools/gui/lib.sh
+set +e   # GUI clicks are best effort (a locked in-game cursor makes move fail); callers check the log
 bash tools/trial.sh prototype "$@" > "$HB_OUT/trial.out" 2>&1 &
 for i in $(seq 40); do grep -q STARTUP "$HB_OUT/trial.out" && break; sleep 3; done
 sleep 15; hb_window

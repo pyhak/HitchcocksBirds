@@ -70,6 +70,7 @@ namespace HitchcocksBirds.General
             Arrive.Installed = Optional("flight", Config.Current.NeedFlight, Arrive.Install);
             Optional("routes", Config.Current.NeedRoutes, Sources.Install);
             Optional("waves", Config.Current.NeedWaves, Flocks.Install);
+            Optional("attacklog", Config.Current.UseBloodMoon, AttackLog.Install);
         }
 
         internal const string OptionalPrefix = "pyhak.hitchcocksbirds.general.";

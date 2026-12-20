@@ -6,6 +6,7 @@ namespace HitchcocksBirds.Core
     {
         // E1 baseline
         internal float HoldRadius = 80f;        // keep birds while a player is within this XZ distance of the POI
+        internal float EarlyRadius = 80f;       // populate a volume early when a player is within this XZ distance of it (capped at HoldRadius)
         internal float TouchWakeGuard = 10f;    // group Touch wakes a bird only if a player is this close
         internal int MaxArrivals = 2;           // birds per POI that arrive by flight
         internal float ArrivalSpeed = 7f;       // m/s
@@ -39,6 +40,7 @@ namespace HitchcocksBirds.Core
         internal string Validate()
         {
             if (HoldRadius < 0 || TouchWakeGuard < 0) return "radius < 0";
+            if (EarlyRadius < 12) return "EarlyRadius < 12";
             if (MaxArrivals < 0) return "MaxArrivals < 0";
             if (ArrivalSpeed <= 0) return "ArrivalSpeed <= 0";
             if (Margin < 0 || Margin > 16) return "Margin outside 0..16";
