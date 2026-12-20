@@ -149,7 +149,7 @@ namespace HitchcocksBirds.General
 
         // E5.2: same bird after reload (E2.6); otherwise the original's tier (Core.Tiers). Only existing
         // EntityVulture classes qualify, so a missing mod XML degrades to vanilla birds.
-        static bool IsBird(string name)
+        internal static bool IsBird(string name)
         {
             if (string.IsNullOrEmpty(name)) return false;
             EntityClass c;
