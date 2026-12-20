@@ -12,6 +12,7 @@ namespace HitchcocksBirds.Core
         internal Cell Outside, Inside;
         internal List<Cell> Glass;
         internal List<Cell> Approach;   // bird -> Outside
+        internal bool Structural;       // E7.3 Blood Moon: any placed block, not only glass
     }
 
     internal static class GlassEntry
@@ -81,7 +82,69 @@ namespace HitchcocksBirds.Core
 
         internal static bool GlassLeft(IVoxels w, EntryPlan plan)
         {
-            foreach (var g in plan.Glass) if (w.Get(g.X, g.Y, g.Z) == Vox.Glass) return true;
+            foreach (var g in plan.Glass)
+            {
+                var v = w.Get(g.X, g.Y, g.Z);
+                if (v == Vox.Glass || (plan.Structural && v == Vox.Solid)) return true;
+            }
+            return false;
+        }
+
+        // E7.3 Blood Moon: the weakest placed shell block (Solid or Glass, never Terrain/Vehicle) within
+        // SearchRadius of the player that separates reachable outside air from air leading to the player.
+        // Horizontal and vertical sides (walls, roofs, hatches). Score = block hp + 4 * distance to player.
+        // Bounded: one scan per request, MaxPathTries route checks. No route -> false (birds keep circling;
+        // rock is never dug through).
+        static readonly int[,] Sides = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 0, 1, 0 }, { 0, -1, 0 } };
+
+        internal static bool Structure(IVoxels w, Func<Cell, int> hp, Cell bird, Cell player, out EntryPlan plan)
+        {
+            plan = default(EntryPlan);
+            var options = new List<KeyValuePair<float, EntryPlan>>();
+            int r = SearchRadius;
+            for (int x = player.X - r; x <= player.X + r; x++)
+                for (int z = player.Z - r; z <= player.Z + r; z++)
+                {
+                    if (!w.Loaded(x, z)) continue;
+                    for (int y = Math.Max(1, player.Y - 3); y <= player.Y + 6; y++)
+                    {
+                        var v = w.Get(x, y, z);
+                        if (v != Vox.Solid && v != Vox.Glass) continue;
+                        var b = new Cell(x, y, z);
+                        // A wall opening must be 2 high for the bird: include the placed block above.
+                        var up = new Cell(x, y + 1, z);
+                        var upKind = w.Get(up.X, up.Y, up.Z);
+                        var wall = new List<Cell> { b };
+                        if (upKind == Vox.Solid || upKind == Vox.Glass) wall.Add(up);
+                        for (int a = 0; a < 6; a++)
+                        {
+                            bool vertical = Sides[a, 1] != 0;
+                            var blocks = vertical ? new List<Cell> { b } : wall;
+                            var open = new Overlay(w, blocks);
+                            var o = new Cell(x + Sides[a, 0], y + Sides[a, 1], z + Sides[a, 2]);
+                            var i = new Cell(x - Sides[a, 0], y - Sides[a, 1], z - Sides[a, 2]);
+                            if (!FlightPath.Flyable(open, o) || !FlightPath.Flyable(open, i) || !FlightPath.Flyable(open, b)) continue;
+                            if (Dist(i, player) >= Dist(o, player)) continue;
+                            float cost = 4 * Dist(b, player);
+                            foreach (var c in blocks) cost += hp(c);
+                            options.Add(new KeyValuePair<float, EntryPlan>(cost,
+                                new EntryPlan { Outside = o, Inside = i, Glass = blocks, Structural = true }));
+                        }
+                    }
+                }
+            options.Sort((p, q) => p.Key != q.Key ? p.Key.CompareTo(q.Key) : Order(p.Value.Glass[0], q.Value.Glass[0]));
+            int tries = 0;
+            foreach (var option in options)
+            {
+                if (++tries > MaxPathTries) break;
+                var approach = FlightPath.Find(w, bird, option.Value.Outside, FlightPath.MaxNodes / 3);
+                if (approach == null) continue;
+                var open = new Overlay(w, option.Value.Glass);
+                if (FlightPath.Find(open, option.Value.Inside, Near(open, player), 4000) == null) continue;
+                plan = option.Value;
+                plan.Approach = approach;
+                return true;
+            }
             return false;
         }
 

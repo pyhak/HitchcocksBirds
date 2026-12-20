@@ -13,7 +13,14 @@ namespace HitchcocksBirds.General
     internal static class Entry
     {
         const string Tag = "[HB.E4.4] ";
-        internal static bool Enabled { get { return Config.Current.Entry; } }
+        internal static bool Enabled { get { return Config.Current.Entry || Config.Current.BloodMoon || Config.Current.Sources; } }
+        const float VanillaVultureHealth = 30f;   // animalZombieVulture HealthMax (b16 entityclasses.xml)
+
+        static bool BloodMoon(World w)
+        {
+            var d = w.aiDirector;
+            return d != null && d.BloodMoonComponent != null && d.BloodMoonComponent.BloodMoonActive;
+        }
         enum Phase { Watch, Approach, Break }
 
         sealed class State
@@ -50,7 +57,10 @@ namespace HitchcocksBirds.General
         {
             if (!Enabled) return true;
             SlotKey slot;
-            if (b.IsDead() || b.IsSleeping || !Poi.Registry.SlotOf(b.entityId, out slot)) { states.Remove(b.entityId); return true; }
+            bool slotted = Poi.Registry.SlotOf(b.entityId, out slot);
+            bool raider = !slotted && Sources.BloodMoonBirds.Contains(b.entityId);
+            if (b.IsDead() || b.IsSleeping || (!slotted && !raider)) { states.Remove(b.entityId); Sources.BloodMoonBirds.Remove(b.entityId); return true; }
+            SlotKey? owner = slotted ? slot : (SlotKey?)null;
             double now = Time.timeAsDouble;
             State s;
             if (!states.TryGetValue(b.entityId, out s)) states[b.entityId] = s = new State();
@@ -75,7 +85,7 @@ namespace HitchcocksBirds.General
                         if (!GlassEntry.Open(voxels, s.Plan)) { Abort(b, s, "opening-blocked", now); return true; }
                         Log.Out(Tag + "through id=" + b.entityId + " glass=" + s.Plan.Glass[0]);
                         states.Remove(b.entityId);
-                        Arrive.Begin(b, slot, new List<Cell> { s.Plan.Outside, s.Plan.Glass[0], s.Plan.Inside }, "entry-through",
+                        Arrive.Begin(b, owner, new List<Cell> { s.Plan.Outside, s.Plan.Glass[0], s.Plan.Inside }, "entry-through",
                             bird => Log.Out(Tag + "inside id=" + bird.entityId));
                         return false;
                     }
@@ -84,10 +94,15 @@ namespace HitchcocksBirds.General
                         s.NextHit = now + 1;
                         foreach (var g in s.Plan.Glass)
                         {
-                            if (voxels.Get(g.X, g.Y, g.Z) != Vox.Glass) continue;
+                            var kind = voxels.Get(g.X, g.Y, g.Z);
+                            if (kind != Vox.Glass && !(s.Plan.Structural && kind == Vox.Solid)) continue;
                             var pos = new Vector3i(g.X, g.Y, g.Z);
                             var bv = b.world.GetBlock(pos);
-                            bv.Block.DamageBlock(b.world, pos, bv, Tuning.Default.GlassDamage, b.entityId, new ItemActionAttack.AttackHitInfo(), false, false);
+                            // Stage scaling for structures: vanilla-derived tier health ratio of the bird.
+                            int damage = s.Plan.Structural
+                                ? Mathf.RoundToInt(Tuning.Default.GlassDamage * Mathf.Max(1f, b.GetMaxHealth() / VanillaVultureHealth))
+                                : Tuning.Default.GlassDamage;
+                            bv.Block.DamageBlock(b.world, pos, bv, damage, b.entityId, new ItemActionAttack.AttackHitInfo(), false, false);
                             break;
                         }
                     }
@@ -97,8 +112,16 @@ namespace HitchcocksBirds.General
             if (Sees(b, target)) { s.HiddenSince = -1; return true; }
             if (s.HiddenSince < 0) { s.HiddenSince = now; return true; }
             if (now - s.HiddenSince < Tuning.Default.EntryDelay) return true;
-            EntryPlan plan;
-            if (!GlassEntry.Plan(voxels, CellOf(b.position + Vector3.up * .2f), CellOf(target.position), out plan))
+            EntryPlan plan = default(EntryPlan);
+            var from = CellOf(b.position + Vector3.up * .2f);
+            bool found = Config.Current.Entry && GlassEntry.Plan(voxels, from, CellOf(target.position), out plan);
+            if (!found && BloodMoon(b.world) && (raider || Config.Current.BloodMoon))
+                found = GlassEntry.Structure(voxels, c =>
+                {
+                    var bv = b.world.GetBlock(new Vector3i(c.X, c.Y, c.Z));
+                    return bv.Block == null ? 0 : bv.Block.MaxDamage - bv.damage;
+                }, from, CellOf(target.position), out plan);
+            if (!found)
             {
                 s.RetryAt = now + 10;
                 Log.Out(Tag + "none id=" + b.entityId + " target=" + target.entityId);
@@ -106,8 +129,8 @@ namespace HitchcocksBirds.General
             }
             s.Plan = plan;
             s.Phase = Phase.Approach;
-            Log.Out(Tag + "plan id=" + b.entityId + " glass=" + plan.Glass[0] + " panes=" + plan.Glass.Count + " outside=" + plan.Outside);
-            Arrive.Begin(b, slot, plan.Approach, "entry", bird =>
+            Log.Out(Tag + "plan id=" + b.entityId + (plan.Structural ? " structure=" : " glass=") + plan.Glass[0] + " blocks=" + plan.Glass.Count + " outside=" + plan.Outside);
+            Arrive.Begin(b, owner, plan.Approach, "entry", bird =>
             {
                 s.Phase = Phase.Break;
                 s.Started = Time.timeAsDouble;

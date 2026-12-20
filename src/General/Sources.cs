@@ -55,6 +55,12 @@ namespace HitchcocksBirds.General
                 creators++;
             }
             if (creators == 0) throw new MissingMethodException("EntityFactory.CreateEntity(int _et, ...)");
+            foreach (var m in typeof(EntityFactory).GetMethods(BindingFlags.Static | BindingFlags.Public))
+            {
+                var p = m.GetParameters();
+                if (m.Name == "CreateEntity" && p.Length > 0 && p[0].ParameterType == typeof(int) && p[0].Name == "_et")
+                    harmony.Patch(m, postfix: new HarmonyMethod(typeof(Sources), nameof(Created)));
+            }
             harmony.Patch(AccessTools.Method(typeof(EntityGroups), "GetRandomFromGroup"),
                 postfix: new HarmonyMethod(typeof(Sources), nameof(Picked)));
             Log.Out(Tag + "ready routes=" + Routes.Length + " creators=" + creators);
@@ -123,10 +129,23 @@ namespace HitchcocksBirds.General
                 var name = Tiers.Choose(null, ec.entityClassName, Spawner.IsBird);
                 if (name == null) { Log.Warning(Tag + "no bird class for " + ec.entityClassName); return; }
                 _et = EntityClass.FromString(name);
+                converted = true;
                 Count(route, action, ec.entityClassName, name);
                 if (route == SpawnRoute.BloodMoon) Count(route, action, ec.entityClassName, name, true);
             }
             catch (Exception e) { Log.Warning(Tag + "convert failed " + e); }
+        }
+
+        // E7.3: remember converted Blood Moon birds (base attack AI applies to them).
+        internal static readonly HashSet<int> BloodMoonBirds = new HashSet<int>();
+        [ThreadStatic] static bool converted;
+
+        static void Created(Entity __result)
+        {
+            SpawnRoute route;
+            if (!converted || __result == null || !Current(out route)) return;
+            converted = false;
+            if (route == SpawnRoute.BloodMoon) BloodMoonBirds.Add(__result.entityId);
         }
 
         static void Picked(ref int __result)

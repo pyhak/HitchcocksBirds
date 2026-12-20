@@ -33,6 +33,7 @@ namespace HitchcocksBirds.General
             internal bool Replanned;
             internal string Kind;
             internal Action<EntityAlive> Done;   // null: land and sleep on the perch
+            internal bool Free;                  // E7.3: no POI slot (Blood Moon bird)
         }
 
         static readonly Dictionary<SlotKey, List<Cell>> pending = new Dictionary<SlotKey, List<Cell>>();
@@ -98,13 +99,13 @@ namespace HitchcocksBirds.General
 
         internal static bool Flying(int id) { return flights.ContainsKey(id); }
 
-        internal static void Begin(EntityAlive b, SlotKey slot, List<Cell> cells, string kind, Action<EntityAlive> done = null)
+        internal static void Begin(EntityAlive b, SlotKey? slot, List<Cell> cells, string kind, Action<EntityAlive> done = null)
         {
             var path = new List<Vector3>();
             for (int i = 1; i < cells.Count; i++) path.Add(Mid(cells[i]));
             flights[b.entityId] = new Flight
             {
-                Bird = b, Slot = slot, Path = path, Goal = cells[cells.Count - 1], Health = b.Health,
+                Bird = b, Slot = slot ?? default(SlotKey), Free = !slot.HasValue, Path = path, Goal = cells[cells.Count - 1], Health = b.Health,
                 Last = Time.timeAsDouble, Kind = kind, Done = done,
             };
             b.IsSleeperPassive = false;
@@ -145,7 +146,7 @@ namespace HitchcocksBirds.General
         {
             var b = f.Bird;
             SlotKey slot;
-            if (b.IsDead() || !Poi.Registry.SlotOf(b.entityId, out slot) || !slot.Equals(f.Slot)) { End(f, "gone-or-reset"); return true; }
+            if (b.IsDead() || (!f.Free && (!Poi.Registry.SlotOf(b.entityId, out slot) || !slot.Equals(f.Slot)))) { End(f, "gone-or-reset"); return true; }
             if (b.Health < f.Health || (f.Done == null && (b.GetRevengeTarget() != null || b.GetAttackTarget() != null))) { End(f, "attacked"); return true; }
             var voxels = new WorldVoxels(b.world);
             var pos = b.position;

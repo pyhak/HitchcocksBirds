@@ -69,3 +69,64 @@ static class GlassTests
         T.False(GlassEntry.Open(w, plan), "blocked");
     }
 }
+
+static class BaseAttackTests
+{
+    sealed class W : IVoxels
+    {
+        internal readonly Dictionary<Cell, Vox> Map = new Dictionary<Cell, Vox>();
+        public bool Loaded(int x, int z) { return true; }
+        public Vox Get(int x, int y, int z)
+        {
+            if (y <= 0) return Vox.Terrain;
+            Vox v;
+            return Map.TryGetValue(new Cell(x, y, z), out v) ? v : Vox.Air;
+        }
+    }
+
+    // Closed hut x0..6 z0..6, walls y1..3, roof y4; player inside at (3,1,3).
+    static W Hut()
+    {
+        var w = new W();
+        for (int x = 0; x <= 6; x++) for (int z = 0; z <= 6; z++)
+        {
+            w.Map[new Cell(x, 4, z)] = Vox.Solid;
+            if (x == 0 || x == 6 || z == 0 || z == 6) for (int y = 1; y <= 3; y++) w.Map[new Cell(x, y, z)] = Vox.Solid;
+        }
+        return w;
+    }
+
+    static void WeakestReachableShellBlock()
+    {
+        var w = Hut();
+        var weak = new Cell(6, 2, 3);
+        EntryPlan plan;
+        var above = new Cell(6, 3, 3);
+        T.True(GlassEntry.Structure(w, c => c.Equals(weak) || c.Equals(above) ? 10 : 500, new Cell(20, 8, 3), new Cell(3, 1, 3), out plan), "plan");
+        T.True(plan.Glass[0].Equals(weak) && plan.Glass.Count == 2, "weakest 2-high wall opening");
+        T.True(plan.Structural && GlassEntry.GlassLeft(w, plan), "still standing");
+        w.Map.Remove(weak);
+        T.True(GlassEntry.GlassLeft(w, plan), "upper block left");
+        w.Map.Remove(above);
+        T.False(GlassEntry.GlassLeft(w, plan), "broken");
+    }
+
+    static void RoofIsACandidate()
+    {
+        var w = Hut();
+        var roof = new Cell(3, 4, 3);
+        EntryPlan plan;
+        T.True(GlassEntry.Structure(w, c => c.Equals(roof) ? 1 : 500, new Cell(3, 12, 3), new Cell(3, 1, 3), out plan), "plan");
+        T.True(plan.Glass[0].Equals(roof) && plan.Outside.Y == 5, "attack from above");
+    }
+
+    static void NeverDigsRock()
+    {
+        var w = new W();
+        // Player in a cave: all surroundings terrain.
+        for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) for (int y = 1; y <= 10; y++)
+            if (!(x == 0 && z == 0 && y <= 2)) w.Map[new Cell(x, y, z)] = Vox.Terrain;
+        EntryPlan plan;
+        T.False(GlassEntry.Structure(w, c => 1, new Cell(0, 20, 0), new Cell(0, 1, 0), out plan), "rock is never a target");
+    }
+}
