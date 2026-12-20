@@ -177,7 +177,7 @@ namespace HitchcocksBirds.General
             return nw.Birds.Count > 0;
         }
 
-        static bool Visible(World w, Vector3 p)
+        internal static bool Visible(World w, Vector3 p)
         {
             foreach (var pl in w.Players.list)
             {

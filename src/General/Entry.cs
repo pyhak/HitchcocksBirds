@@ -28,6 +28,7 @@ namespace HitchcocksBirds.General
             internal Phase Phase;
             internal double HiddenSince = -1, Started, NextHit, RetryAt;
             internal EntryPlan Plan;
+            internal int Hits;
         }
 
         static readonly Dictionary<int, State> states = new Dictionary<int, State>();
@@ -52,6 +53,25 @@ namespace HitchcocksBirds.General
             Log.Out(Tag + "abort id=" + b.entityId + " reason=" + reason);
         }
 
+        const float LeaveRange = 40f;
+        static double afterCheck;
+
+        // R3 wave end: a Blood Moon bird keeps vanilla behaviour (it may still fight) but is despawned once no
+        // player sees it and the nearest living player is LeaveRange away. Checked at most once a second per world.
+        static bool AfterWave(EntityAlive b, double now)
+        {
+            states.Remove(b.entityId);
+            if (now < afterCheck) return true;
+            afterCheck = now + 0.05;
+            float nearest = float.MaxValue;
+            foreach (var pl in b.world.Players.list) if (pl != null && !pl.IsDead()) nearest = Mathf.Min(nearest, Vector3.Distance(pl.position, b.position));
+            if (nearest < LeaveRange || Flocks.Visible(b.world, b.position)) return true;
+            Sources.BloodMoonBirds.Remove(b.entityId);
+            b.world.RemoveEntity(b.entityId, EnumRemoveEntityReason.Despawned);
+            Log.Out(Tag + "wave over, despawned id=" + b.entityId + " nearest=" + nearest.ToString("0") + " left=" + Sources.BloodMoonBirds.Count);
+            return false;
+        }
+
         // false: this tick is ours (skip vanilla updateTasks).
         internal static bool Tick(EntityAlive b)
         {
@@ -62,6 +82,7 @@ namespace HitchcocksBirds.General
             if (b.IsDead() || b.IsSleeping || (!slotted && !raider)) { states.Remove(b.entityId); Sources.BloodMoonBirds.Remove(b.entityId); return true; }
             SlotKey? owner = slotted ? slot : (SlotKey?)null;
             double now = Time.timeAsDouble;
+            if (raider && !BloodMoon(b.world)) return AfterWave(b, now);
             State s;
             if (!states.TryGetValue(b.entityId, out s)) states[b.entityId] = s = new State();
             var target = b.GetAttackTarget() as EntityPlayer;
@@ -83,7 +104,11 @@ namespace HitchcocksBirds.General
                     if (!GlassEntry.GlassLeft(voxels, s.Plan))
                     {
                         if (!GlassEntry.Open(voxels, s.Plan)) { Abort(b, s, "opening-blocked", now); return true; }
-                        Log.Out(Tag + "through id=" + b.entityId + " glass=" + s.Plan.Glass[0]);
+                        // R5: what is in the opening now (air or a broken/opened block), never a whole wall.
+                        var gap = s.Plan.Glass[0];
+                        var now0 = b.world.GetBlock(new Vector3i(gap.X, gap.Y, gap.Z));
+                        Log.Out(Tag + "through id=" + b.entityId + " glass=" + gap + " now=" + now0.Block.GetBlockName() +
+                                " hits=" + s.Hits);
                         states.Remove(b.entityId);
                         Arrive.Begin(b, owner, new List<Cell> { s.Plan.Outside, s.Plan.Glass[0], s.Plan.Inside }, "entry-through",
                             bird => Log.Out(Tag + "inside id=" + bird.entityId));
@@ -102,7 +127,13 @@ namespace HitchcocksBirds.General
                             int damage = s.Plan.Structural
                                 ? Mathf.RoundToInt(Tuning.Default.GlassDamage * Mathf.Max(1f, b.GetMaxHealth() / VanillaVultureHealth))
                                 : Tuning.Default.GlassDamage;
+                            int before = bv.Block.MaxDamage - bv.damage;
                             bv.Block.DamageBlock(b.world, pos, bv, damage, b.entityId, new ItemActionAttack.AttackHitInfo(), false, false);
+                            var after = b.world.GetBlock(pos);
+                            s.Hits++;
+                            Log.Out(Tag + "hit id=" + b.entityId + " at=" + g + " block=" + bv.Block.GetBlockName() + " hp=" + before + "->" +
+                                    (after.type == bv.type ? (after.Block.MaxDamage - after.damage).ToString() : after.Block.GetBlockName()) +
+                                    " dmg=" + damage);
                             break;
                         }
                     }

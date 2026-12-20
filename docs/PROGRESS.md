@@ -58,8 +58,10 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 
 | R | Status | Evidence | Commit |
 |---|---|---|---|
-| R1 | code + offline PASS, runtime PENDING (town tile + tower) | [report](reports/R1-R2.md) | (this commit) |
-| R2 | PASS (offline) | [report](reports/R1-R2.md); matrix 256 combos, C# 113/113 | (this commit) |
+| R1 | runtime PASS: town tile + tower 102 New/0 fallback, kill -9 → 45 Kept | [runtime](reports/R3-R4-runtime.md) | 4bc9863+ |
+| R2 | PASS (offline) | [report](reports/R1-R2.md); matrix 256 combos | 4bc9863 |
+| R3 | PASS: root cause level≤1; vanilla GS2/31/74/501 vs bird GS2/35/247; real block HP; wave-end cleanup | [runtime](reports/R3-R4-runtime.md) | (this commit) |
+| R4 | PASS except native wandering (BLOCKED: spawnwandering no horde ×2) | [runtime](reports/R3-R4-runtime.md) | b79d74c+ |
 
 ## Next
 
