@@ -97,6 +97,7 @@ namespace HitchcocksBirds.General
                 if (v == null || v.prefabInstance == null || w == null || w.IsRemote() ||
                     !ReferenceEquals(w, GameManager.Instance.World) || !Spawner.Active) return;
                 if (!ReferenceEquals(bound, w)) { bound = w; next.Clear(); questPending.Clear(); }
+                Guidance.Update(Time.realtimeSinceStartupAsDouble);
                 var p = v.prefabInstance;
                 float distance;
                 var player = Nearest(w, p, out distance);
