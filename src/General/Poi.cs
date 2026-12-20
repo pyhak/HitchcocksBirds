@@ -43,12 +43,23 @@ namespace HitchcocksBirds.General
                 Log.Warning(Tag + "general path off: E1 fixture (HB_E1B) is active");
                 return;
             }
-            if (!Spawner.Install(harmony)) return;
-            harmony.Patch(AccessTools.Method(typeof(SleeperVolume), "Reset"),
-                postfix: new HarmonyMethod(typeof(Poi), nameof(Reset)));
-            Perches.Install(harmony);
-            harmony.Patch(AccessTools.Method(typeof(World), "UnloadWorld"),
-                prefix: new HarmonyMethod(typeof(Poi), nameof(Unload)));
+            if (!Spawner.Install()) return;
+            try
+            {
+                harmony.Patch(AccessTools.Method(typeof(SleeperVolume), "Reset"),
+                    postfix: new HarmonyMethod(typeof(Poi), nameof(Reset)));
+                Perches.Install(harmony);
+                harmony.Patch(AccessTools.Method(typeof(World), "UnloadWorld"),
+                    prefix: new HarmonyMethod(typeof(Poi), nameof(Unload)));
+            }
+            catch (Exception e)
+            {
+                // All or nothing: without reset/unload tracking the spawn patches must not stay active.
+                try { harmony.UnpatchSelf(); new Harmony(Spawner.HarmonyId).UnpatchSelf(); }
+                catch (Exception u) { Log.Error(Tag + "unpatch failed " + u); }
+                Log.Error(Tag + "general path disabled, patches removed: " + e);
+                return;
+            }
             Log.Out(Tag + "identity ready");
         }
 
@@ -64,7 +75,7 @@ namespace HitchcocksBirds.General
                 Persist.MarkDirty();
                 Log.Out(Tag + "reset poi=" + key + " volume=" + volume + " generation=" + g);
             }
-            catch (Exception e) { Log.Warning(Tag + "reset failed " + e.GetType().Name); }
+            catch (Exception e) { Log.Warning(Tag + "reset failed " + e); }
         }
 
         static void Unload()

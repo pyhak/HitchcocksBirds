@@ -22,12 +22,16 @@ namespace HitchcocksBirds.General
         internal const double SpawnDeferLimit = 30.0;
         const float ViewRange = 150f;
 
-        static int birdClass = -1;
+        static readonly ClassRef bird = new ClassRef(BirdName);
         static readonly Dictionary<SleeperVolume, double> deferredSince = new Dictionary<SleeperVolume, double>();
         static int tickFrame = -1;
 
-        internal static bool Install(Harmony harmony)
+        internal const string HarmonyId = "pyhak.hitchcocksbirds.general.spawn";
+
+        // All or nothing: on any failure every patch of this Harmony id is removed again.
+        internal static bool Install()
         {
+            var harmony = new Harmony(HarmonyId);
             try
             {
                 var update = AccessTools.Method(typeof(SleeperVolume), "UpdateSpawn", new[] { typeof(World) });
@@ -43,7 +47,8 @@ namespace HitchcocksBirds.General
             }
             catch (Exception e)
             {
-                Log.Error(Tag + "unsupported build, general spawn disabled: " + e.GetType().Name + " " + e.Message);
+                try { harmony.UnpatchSelf(); } catch (Exception u) { Log.Error(Tag + "unpatch failed " + u); }
+                Log.Error(Tag + "unsupported build, general spawn disabled, patches removed: " + e);
                 return false;
             }
         }
@@ -51,18 +56,13 @@ namespace HitchcocksBirds.General
         // Entity classes load after InitMod: resolve and validate on first use. Missing class = feature off.
         static bool Bird()
         {
-            if (birdClass >= 0) return true;
-            if (birdClass == -2 || EntityClass.list == null || EntityClass.list.Count == 0) return false;
-            int id = EntityClass.FromString(BirdName);
-            EntityClass bird;
-            if (!EntityClass.list.TryGetValue(id, out bird) || bird.classname != typeof(EntityVulture))
-            {
-                birdClass = -2;
-                Log.Error(Tag + "bird class " + BirdName + " missing, general spawn off");
-                return false;
-            }
-            birdClass = id;
-            return true;
+            if (bird.Status == ClassRef.State.Valid) return true;
+            if (bird.Status == ClassRef.State.Missing) return false;
+            bool ok = bird.Resolve(() => EntityClass.list != null && EntityClass.list.Count > 0,
+                EntityClass.FromString, id => { EntityClass c; return EntityClass.list.TryGetValue(id, out c) && c.classname == typeof(EntityVulture); });
+            if (bird.Status == ClassRef.State.Missing) Log.Error(Tag + "bird class " + BirdName + " missing, general spawn off");
+            else if (ok) Log.Out(Tag + "bird class " + BirdName + " id=" + bird.Id);
+            return ok;
         }
 
         static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions)
@@ -100,7 +100,7 @@ namespace HitchcocksBirds.General
             }
             catch (Exception e)
             {
-                Log.Warning(Tag + "defer failed " + e.GetType().Name);
+                Log.Warning(Tag + "defer failed " + e);
                 return true;
             }
         }
@@ -127,17 +127,18 @@ namespace HitchcocksBirds.General
                 if (result == Allocation.NoSpace)
                     return Fallback(original, v, candidates == null ? "scan" : "nospace");
                 var state = poi.Slots[slot];
-                int bird = Restored(state.Bird);
-                state.BirdClass = bird;
+                int chosen = Restored(state.Bird);
+                state.BirdClass = chosen;
                 if (result != Allocation.Kept || state.Bird == null) Persist.MarkDirty();
-                state.Bird = EntityClass.list[bird].entityClassName;
+                state.Bird = EntityClass.list[chosen].entityClassName;
                 position = Surface(cell);
                 Log.Out(Tag + "replace slot=" + slot + " original=" + selected.entityClassName + " alloc=" + result +
                         " perch=" + cell + " bird=" + state.Bird);
-                return bird;
+                return chosen;
             }
             catch (Exception e)
             {
+                Log.Warning(Tag + "choose failed " + e);
                 return Fallback(original, v, e.GetType().Name);
             }
         }
@@ -145,17 +146,23 @@ namespace HitchcocksBirds.General
         // Same bird class after reload (E2.6); a missing or non-vulture class falls back to the default.
         static int Restored(string name)
         {
-            if (string.IsNullOrEmpty(name)) return birdClass;
+            if (string.IsNullOrEmpty(name)) return bird.Id;
             int id = EntityClass.FromString(name);
             EntityClass c;
-            return EntityClass.list.TryGetValue(id, out c) && c.classname == typeof(EntityVulture) ? id : birdClass;
+            return EntityClass.list.TryGetValue(id, out c) && c.classname == typeof(EntityVulture) ? id : bird.Id;
         }
 
         // Last resort: still a bird (never the original humanoid), at the vanilla spawn point.
         static int Fallback(int original, SleeperVolume v, string reason)
         {
+            if (!Bird())
+            {
+                // Unreachable via Choose (Applies needs a valid bird); never silent.
+                Log.Error(Tag + "fallback without bird class reason=" + reason + " original=" + original + " – vanilla class kept");
+                return original;
+            }
             Log.Warning(Tag + "fallback reason=" + reason + " original=" + original + " at=original-point");
-            return birdClass >= 0 ? birdClass : original;
+            return bird.Id;
         }
 
         // Bird stands on the collider top inside the support cell (slabs, roof shapes).
@@ -187,18 +194,37 @@ namespace HitchcocksBirds.General
         {
             try
             {
-                if (__1 == null || __1.entityClass != birdClass) return;
+                if (__1 == null) { Log.Warning(Tag + "added skip reason=no-entity"); return; }
+                if (bird.Status != ClassRef.State.Valid) return; // general spawn not active yet
                 PoiKey key;
                 int volume;
-                if (!Poi.Volume(__instance, out key, out volume)) return;
+                if (!Poi.Volume(__instance, out key, out volume)) { Log.Warning(Tag + "added skip reason=no-volume id=" + __1.entityId); return; }
+                EntityClass ec;
+                if (!EntityClass.list.TryGetValue(__1.entityClass, out ec)) { Log.Warning(Tag + "added skip reason=unknown-class id=" + __1.entityId); return; }
+                if (ec.classname != typeof(EntityVulture))
+                {
+                    if (ec.bIsEnemyEntity)
+                        Log.Warning(Tag + "violation humanoid id=" + __1.entityId + " class=" + ec.entityClassName + " poi=" + key);
+                    return; // friendly/non-enemy: not ours
+                }
                 var poi = Poi.Registry.Find(key);
-                if (poi == null) return;
-                var slot = poi.Slot(volume, __2);
-                if (!poi.Slots.ContainsKey(slot)) return;
+                var slot = poi != null ? poi.Slot(volume, __2) : default(SlotKey);
+                if (poi == null || !poi.Slots.ContainsKey(slot))
+                {
+                    Log.Warning(Tag + "added skip reason=no-allocation id=" + __1.entityId + " poi=" + key + " volume=" + volume + " index=" + __2);
+                    return;
+                }
+                int old;
+                if (Poi.Registry.EntityOf(slot, out old) && old != __1.entityId)
+                {
+                    var prev = GameManager.Instance.World.GetEntity(old) as EntityAlive;
+                    if (prev != null && !prev.IsDead())
+                        Log.Warning(Tag + "violation duplicate slot=" + slot + " live=" + old + " new=" + __1.entityId);
+                }
                 Poi.Registry.Associate(__1.entityId, slot);
                 Log.Out(Tag + "added id=" + __1.entityId + " slot=" + slot);
             }
-            catch (Exception e) { Log.Warning(Tag + "added failed " + e.GetType().Name); }
+            catch (Exception e) { Log.Warning(Tag + "added failed " + e); }
         }
 
         static void Died(EntityAlive __0)

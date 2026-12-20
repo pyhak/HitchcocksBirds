@@ -41,7 +41,7 @@ namespace HitchcocksBirds.General
                 PerchStore.Load(path, Poi.Registry, scope, now, out slots, out source);
                 Log.Out(Tag + "load source=" + source + " slots=" + slots + " contexts=" + Poi.Registry.Count);
             }
-            catch (Exception e) { Log.Warning(Tag + "load failed " + e.GetType().Name + " – starting without records"); }
+            catch (Exception e) { Log.Warning(Tag + "load failed " + e + " – starting without records"); }
         }
 
         internal static void MarkDirty() { dirty = true; }
@@ -64,7 +64,7 @@ namespace HitchcocksBirds.General
                 dirty = false;
                 lastWrite = now;
             }
-            catch (Exception e) { Log.Warning(Tag + "write failed " + e.GetType().Name); lastWrite = now; }
+            catch (Exception e) { Log.Warning(Tag + "write failed " + e); lastWrite = now; }
         }
 
         internal static void Unload(double now)
