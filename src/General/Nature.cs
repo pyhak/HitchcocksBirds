@@ -60,7 +60,8 @@ namespace HitchcocksBirds.General
             var parts = new List<string>();
             foreach (var p in counts) parts.Add(p.Key + "=" + p.Value);
             parts.Sort(StringComparer.Ordinal);
-            Log.Out(Tag + "summary " + string.Join(" ", parts.ToArray()) + " live=" + birds.Count);
+            Log.Out(Tag + "summary " + string.Join(" ", parts.ToArray()) + " live=" + birds.Count +
+                    " rejects unloaded/bare/other/low/blocked/visible=" + string.Join("/", Array.ConvertAll(Rejects, r => r.ToString())));
         }
 
         static void Added(Entity _entity)
@@ -129,8 +130,11 @@ namespace HitchcocksBirds.General
             return p;
         }
 
-        // A support column near `centre`: the object standing on the terrain (tree trunk multi-block, pole, fence,
-        // rock, wreck) whose top has two cells of air above it, out of view of every player.
+        // A support column near `centre`: World.GetHeight is the top non-air cell of the column (tree crown cells,
+        // pole tops, wreck roofs included). Classify that top cell, walk down to the terrain for the height above
+        // ground, and stand on it if two cells of air are above and no player can see it.
+        internal static readonly int[] Rejects = new int[6];   // unloaded, bare, other, low, blocked, visible
+
         static bool FindPerch(World w, WorldVoxels voxels, Vector3 centre, Support want, Cell? not, out Cell stand)
         {
             stand = default(Cell);
@@ -138,19 +142,20 @@ namespace HitchcocksBirds.General
             {
                 double a = rng.NextDouble() * Math.PI * 2, d = SearchMin + rng.NextDouble() * (SearchMax - SearchMin);
                 int x = Mathf.FloorToInt(centre.x + (float)(Math.Sin(a) * d)), z = Mathf.FloorToInt(centre.z + (float)(Math.Cos(a) * d));
-                if (!voxels.Loaded(x, z)) continue;
-                int h = w.GetHeight(x, z);
-                if (h <= 0 || h >= 230) continue;
-                var baseBlock = w.GetBlock(x, h + 1, z);
-                if (baseBlock.isair || baseBlock.Block == null) continue;
-                var s = NaturePolicy.Classify(baseBlock.Block.GetBlockName());
-                if (s != want) continue;
-                int top = h + 1;
-                while (top + 1 <= h + ScanUp && !w.GetBlock(x, top + 1, z).isair) top++;
-                if (!NaturePolicy.TallEnough(s, top - h)) continue;
+                if (!voxels.Loaded(x, z)) { Rejects[0]++; continue; }
+                int top = w.GetHeight(x, z);
+                if (top <= 0 || top >= 250) { Rejects[0]++; continue; }
+                var tb = w.GetBlock(x, top, z);
+                if (tb.isair || tb.Block == null || voxels.Get(x, top, z) == Vox.Terrain) { Rejects[1]++; continue; }
+                var s = NaturePolicy.Classify(tb.Block.GetBlockName());
+                if (s != want) { Rejects[2]++; continue; }
+                int g = top - 1;
+                while (g > top - ScanUp && g > 0 && voxels.Get(x, g, z) != Vox.Terrain) g--;
+                if (!NaturePolicy.TallEnough(s, top - g)) { Rejects[3]++; continue; }
                 var c = new Cell(x, top + 1, z);
                 if (not.HasValue && c.Equals(not.Value)) continue;
-                if (!FlightPath.Flyable(voxels, c) || Spawner.Visible(w, c)) continue;
+                if (!FlightPath.Flyable(voxels, c)) { Rejects[4]++; continue; }
+                if (Spawner.Visible(w, c)) { Rejects[5]++; continue; }
                 stand = c;
                 return true;
             }

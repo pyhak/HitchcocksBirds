@@ -25,7 +25,7 @@ Status: **local single-player alpha `0.1.0-alpha.1`**, not published. Mod ID `Hi
 | `general` | on | POI zombies → birds on perches, early population, Clear guidance, wake guard, local alarm |
 | `arrival` | off | hidden-start arrival flights, return to perch (partly verified) |
 | `entry` | off | sheltered player: birds break glass and fly in (not verified in game) |
-| `sources` | off | biome zombies suppressed; horde/scout-horde/quest/event spawns converted (Blood Moon only via `bloodmoon`) |
+| `sources` | off | lone biome zombies become nature birds (trees, poles, fences, wrecks, rocks, circling); horde/scout-horde/quest/event spawns converted (Blood Moon only via `bloodmoon`) |
 | `flocks` | off | roaming flocks of 10–20 birds |
 | `scouts` | off | heat scouts call one flock instead of a screamer horde (independent of `flocks`) |
 | `bloodmoon` | off | Blood Moon waves become birds; base attacks on placed blocks (never rock) |
