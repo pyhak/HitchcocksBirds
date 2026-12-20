@@ -133,8 +133,12 @@ namespace HitchcocksBirds.General
 
         static bool Spawn(World w, int size, double now)
         {
-            var player = w.GetPrimaryPlayer();
-            if (player == null || player.IsDead()) return false;
+            // E8.1: a random living player, not the primary one (null on a dedicated server).
+            var list = new List<Viewer>();
+            foreach (var pl in w.Players.list) list.Add(new Viewer { Eye = P(pl.position), Alive = pl != null && !pl.IsDead() && !pl.IsSpectator });
+            int pick = Viewers.Pick(list, rng);
+            if (pick < 0) return false;
+            var player = w.Players.list[pick];
             var d = GameManager.Instance.GetDynamicPrefabDecorator();
             var voxels = new WorldVoxels(w);
             Cell at;

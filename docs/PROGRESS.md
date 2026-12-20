@@ -44,11 +44,12 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E7.1 | PASS (offline), PENDING-RUNTIME, opt-in `bloodmoon` | [report](reports/E7.1.md); stage mix from vanilla data | a28b2bf |
 | E7.2 | PASS (offline), PENDING-RUNTIME | [report](reports/E7.2.md); generated hand items | a87074e |
 | E7.3 | PASS (offline), PENDING-RUNTIME | [report](reports/E7.3.md); C# 101/101 | 367ea84 |
-| Gate E5–E7 pass 1 | PARTIAL: config, biome suppress, scout→flock, flock cleanup PASS; Blood Moon/wandering not observed | [report](reports/gate-E5-E7-pass1.md) | (this commit) |
+| Gate E5–E7 pass 1 | PARTIAL: config, biome suppress, scout→flock, flock cleanup PASS; Blood Moon/wandering not observed | [report](reports/gate-E5-E7-pass1.md) | 106e6f7 |
+| E8.1 | PASS (offline) | [report](reports/E8.1.md); flocks no longer primary-player, C# 104/104 | (this commit) |
 
 ## Next
 
-E5 runtime gate when the desktop is unlocked; otherwise E8.1 (multiplayer authority audit, offline). Gates C/D batched with E5 gate. Gate C (E6.4) batched with the E5 gate. E5 gate items: (E3.3 follow, E4.4 entry, E5.2 tiers, E5.3 samples). Runtime pass 2 for E3.3/E3.4/E4.4 open items is batched at the E5 gate. Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
+E5 runtime gate when the desktop is unlocked; otherwise E8.3/E8.4 offline parts (E8.2 dedicated server needs a server install – check). Gates C/D batched with E5 gate. Gate C (E6.4) batched with the E5 gate. E5 gate items: (E3.3 follow, E4.4 entry, E5.2 tiers, E5.3 samples). Runtime pass 2 for E3.3/E3.4/E4.4 open items is batched at the E5 gate. Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
 
 ## Blockers
 
