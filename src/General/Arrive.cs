@@ -149,7 +149,7 @@ namespace HitchcocksBirds.General
             var b = f.Bird;
             SlotKey slot;
             if (b.IsDead() || (!f.Free && (!Poi.Registry.SlotOf(b.entityId, out slot) || !slot.Equals(f.Slot)))) { End(f, "gone-or-reset"); return true; }
-            if (b.Health < f.Health || (f.Done == null && (b.GetRevengeTarget() != null || b.GetAttackTarget() != null))) { End(f, "attacked"); return true; }
+            if (b.Health < f.Health || ((f.Done == null || f.Kind == "hop") && (b.GetRevengeTarget() != null || b.GetAttackTarget() != null))) { End(f, "attacked"); return true; }
             var voxels = new WorldVoxels(b.world);
             var pos = b.position;
             var goal = f.Path[f.Leg];

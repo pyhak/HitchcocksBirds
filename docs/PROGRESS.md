@@ -79,14 +79,17 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | Raw eggs | PASS: Dysentery 75% on the card, dysentery after 4 eggs | [report](reports/A6-wandering-E6.6-eggs.md) | 96f26ae |
 | 5 Test profile | PASS: `profiles/all-birds-test.cfg` (all 7 modules) and `profiles/conservative.cfg` (= shipped) in the ZIP; `trial.sh --cfg`; combined run in 4 new worlds, 0 config errors; owner sheet `docs/ALPHA-TEST.md` | [report](reports/A4-A5-runtime.md) | (this commit) |
 
+## E6.5–E6.7 handoff supplement
+
+| ID | Status | Evidence |
+|---|---|---|
+| E6.5 tree models | PARTIAL | [model audit and trials](reports/E6.5-tree-models.md). Real decoration positions and mesh bounds verified; final solid-branch selection builds; visual placement, support loss, hop and other runtime checks pending. |
+
 ## Next
 
-1. **E6.5 nature birds (PARTIAL, [report](reports/E6.5-nature-pass1.md)):** conversion 1:1, circling, post perches and
-   sound work; **tree perches not found yet** (only grass/shrubs in the sampled columns). Next: find how model trees exist
-   near biome spawn points (chunk blocks vs decorations), then hop, dive/alarm, support destruction, night, field, road side.
+1. **E6.6 population / spawn-budget audit**, then E6.7 Blood Moon audit, then combined regression. E6.5 tree placement will be checked again during combined regression after the atlas-based geometry fix.
 2. Peaceful glass entry with real glass at normal time; Blood Moon vomit impact path; territorial and quest/event sources.
-3. Gameplay effect to decide: early-population birds keep a town tile at EnemyCount ≥ 64, so vanilla wandering hordes and biome spawns
-   do not start there (reports/A6-wandering-E6.6-eggs.md).
+3. Update corresponding GitHub issues, commit/push `feat/hb-roadmap`, package a reproducible local alpha.
 4. **Owner:** trader Clear and Fetch+Clear with reward, scout cry direction by ear (`docs/ALPHA-TEST.md`).
 5. **Later (R7):** dedicated server, animal fights. E10 after the SP base checks.
 

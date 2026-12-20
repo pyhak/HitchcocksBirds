@@ -18,7 +18,7 @@ namespace HitchcocksBirds.General
     internal static class Nature
     {
         const string Tag = "[HB.E6.5] ";
-        const float SearchMin = 4f, SearchMax = 28f, ScanUp = 24f;
+        const float SearchMin = 4f, SearchMax = 28f;
         const int Samples = 400;
         const float CircleRadius = 12f, CircleHeight = 16f, CircleSpeed = 4f;
         const float WakeRange = 18f, HopRange = 20f, SoundRange = 30f;
@@ -29,6 +29,10 @@ namespace HitchcocksBirds.General
             internal NatureKind Kind;
             internal bool Circling;
             internal Vector3 Centre;
+            internal Vector3i? TreeRoot;
+            internal Transform TreeModel;
+            internal Vector3 Rest;
+            internal double NextSupportCheck;
             internal float Angle, Height, Radius;
             internal double NextHop, NextSound, Last;
         }
@@ -47,7 +51,7 @@ namespace HitchcocksBirds.General
                     " moving=" + Arrive.Installed);
         }
 
-        internal static void ClearWorld() { birds.Clear(); }
+        internal static void ClearWorld() { birds.Clear(); BranchMesh.Clear(); }
 
         static void Count(string key)
         {
@@ -80,7 +84,7 @@ namespace HitchcocksBirds.General
         {
             var w = b.world;
             int ground = w.GetHeight(Mathf.FloorToInt(b.position.x), Mathf.FloorToInt(b.position.z));
-            if (b.position.y - ground < 6f) return;   // on a perch or on the ground: vanilla keeps it
+            if (b.IsSleeping || b.position.y - ground < 6f) return;   // on a perch or on the ground: vanilla keeps it
             StartCircle(b, new Vector3(b.position.x, ground, b.position.z), "restored");
         }
 
@@ -91,16 +95,17 @@ namespace HitchcocksBirds.General
             var voxels = new WorldVoxels(w);
             foreach (var s in NaturePolicy.Order(kind))
             {
-                Cell stand;
-                if (!FindPerch(w, voxels, b.position, s, null, out stand)) continue;
-                Perch(b, stand, s);
+                Vector3 at;
+                Vector3i? root;
+                if (!FindSpot(w, voxels, b.position, s, null, out at, out root)) continue;
+                Perch(b, at);
                 double now = Time.timeAsDouble;
                 birds[b.entityId] = new Bird
                 {
-                    Kind = kind, NextHop = now + 60 + rng.NextDouble() * 120, NextSound = now + 20 + rng.NextDouble() * 60, Last = now,
+                    Kind = kind, Rest = at, TreeRoot = root, TreeModel = root.HasValue ? TreePerches.Model(w, root.Value) : null, NextHop = now + 60 + rng.NextDouble() * 120, NextSound = now + 20 + rng.NextDouble() * 60, Last = now,
                 };
                 Count(kind + ":" + s);
-                Log.Out(Tag + "perch id=" + b.entityId + " kind=" + kind + " support=" + s + " at=" + stand + " from=" + b.position.ToString("0"));
+                Log.Out(Tag + "perch id=" + b.entityId + " kind=" + kind + " support=" + s + " at=" + at.ToString("0.00") + " from=" + b.position.ToString("0"));
                 return;
             }
             var ground = b.position;
@@ -130,89 +135,42 @@ namespace HitchcocksBirds.General
             return p;
         }
 
-        // A support column near `centre`: World.GetHeight is the top non-air cell of the column (tree crown cells,
-        // pole tops, wreck roofs included). Classify that top cell, walk down to the terrain for the height above
-        // ground, and stand on it if two cells of air are above and no player can see it.
         internal static readonly int[] Rejects = new int[6];
-        static readonly HashSet<string> seen = new HashSet<string>();   // unloaded, bare, other, low, blocked, visible
 
-        static bool FindPerch(World w, WorldVoxels voxels, Vector3 centre, Support want, Cell? not, out Cell stand)
+        static bool FindSpot(World w, WorldVoxels voxels, Vector3 centre, Support want, Cell? avoid, out Vector3 at, out Vector3i? root)
         {
-            stand = default(Cell);
+            root = null;
+            at = Vector3.zero;
+            if (want == Support.Tree)
+            {
+                Vector3i tree;
+                if (!TreePerches.Find(w, voxels, centre, SearchMin, SearchMax, avoid, out at, out tree)) return false;
+                root = tree;
+                return true;
+            }
             for (int i = 0; i < Samples; i++)
             {
                 double a = rng.NextDouble() * Math.PI * 2, d = SearchMin + rng.NextDouble() * (SearchMax - SearchMin);
                 int x = Mathf.FloorToInt(centre.x + (float)(Math.Sin(a) * d)), z = Mathf.FloorToInt(centre.z + (float)(Math.Cos(a) * d));
                 if (!voxels.Loaded(x, z)) { Rejects[0]++; continue; }
-                int top = w.GetHeight(x, z);
+                int top = w.GetHeight(x, z), ground = w.GetTerrainHeight(x, z);
                 if (top <= 0 || top >= 250) { Rejects[0]++; continue; }
-                // The support is the first named block in a band around the height-map top (trees are terrain
-                // decorations and may sit above or below it; children point at their parent). A tree's height is
-                // its MultiBlockDim from the parent cell; other supports reach the column top.
-                Support s = Support.None;
-                int baseY = -1, standY = -1;
-                bool anything = false;
-                int ground = top;
-                while (ground > 0 && ground > top - 40 && voxels.Get(x, ground, z) != Vox.Terrain) ground--;
-                for (int y = ground + 1; y <= top + 1; y++)
-                {
-                    var bv = w.GetBlock(x, y, z);
-                    if (bv.isair || bv.Block == null) continue;
-                    anything = true;
-                    var bn = bv.Block.GetBlockName();
-                    if (seen.Count < 20 && seen.Add(bn)) Log.Out(Tag + "seen " + bn + " y=" + (y - ground) + " child=" + bv.ischild + " multi=" + bv.Block.isMultiBlock);
-                    var k = NaturePolicy.Classify(bn);
-                    if (k == Support.None) continue;
-                    s = k;
-                    baseY = bv.ischild ? y + bv.parenty : y;
-                    var parent = bv.ischild ? w.GetBlock(x + bv.parentx, baseY, z + bv.parentz) : bv;
-                    int dim = Height(parent.Block);
-                    standY = Mathf.Max(baseY + dim, top + 1);
-                    break;
-                }
-                if (s == Support.None) { Rejects[anything ? 2 : 1]++; continue; }
-                if (s != want) { Rejects[2]++; continue; }
-                int g = baseY - 1;
-                if (!NaturePolicy.TallEnough(s, standY - 1 - g))
-                {
-                    if (Rejects[3]++ < 5) Log.Out(Tag + "low " + w.GetBlock(x, baseY, z).Block.GetBlockName() + " at=" + x + "," + baseY + "," + z + " stand=" + standY + " top=" + top);
-                    continue;
-                }
-                var c = new Cell(x, standY, z);
-                if (not.HasValue && c.Equals(not.Value)) continue;
-                if (!FlightPath.Flyable(voxels, c)) { Rejects[4]++; continue; }
-                if (Spawner.Visible(w, c)) { Rejects[5]++; continue; }
-                stand = c;
+                var block = w.GetBlock(x, top, z);
+                if (block.isair) { Rejects[1]++; continue; }
+                if (NaturePolicy.Classify(block.Block.GetBlockName()) != Support.Post) { Rejects[2]++; continue; }
+                if (!NaturePolicy.TallEnough(want, top - ground)) { Rejects[3]++; continue; }
+                var cell = new Cell(x, top + 1, z);
+                if (avoid.HasValue && avoid.Value.Equals(cell)) continue;
+                if (!FlightPath.Flyable(voxels, cell)) { Rejects[4]++; continue; }
+                if (Spawner.Visible(w, cell)) { Rejects[5]++; continue; }
+                at = Spawner.Surface(new Cell(x, top, z));
                 return true;
             }
             return false;
         }
 
-        // Model trees are often not runtime multi-blocks (seen: treePlainsTree multi=False); their crown height is the
-        // MultiBlockDim property ("1,7,1"). Cached per block type.
-        static readonly Dictionary<int, int> heights = new Dictionary<int, int>();
-
-        static int Height(Block block)
+        static void Perch(EntityAlive b, Vector3 at)
         {
-            if (block == null) return 1;
-            int h;
-            if (heights.TryGetValue(block.blockID, out h)) return h;
-            h = 1;
-            if (block.isMultiBlock && block.multiBlockPos != null) h = block.multiBlockPos.dim.y;
-            else if (block.Properties != null && block.Properties.Values.ContainsKey("MultiBlockDim"))
-            {
-                var parts = block.Properties.Values["MultiBlockDim"].Split(',');
-                int y;
-                if (parts.Length == 3 && int.TryParse(parts[1].Trim(), out y) && y > 0) h = y;
-            }
-            heights[block.blockID] = h;
-            return h;
-        }
-
-        static void Perch(EntityAlive b, Cell stand, Support support)
-        {
-            // A crown has no block collider at the top of the trunk's MultiBlockDim: sit at that height.
-            var at = support == Support.Tree ? new Vector3(stand.X + .5f, stand.Y, stand.Z + .5f) : Spawner.Surface(new Cell(stand.X, stand.Y - 1, stand.Z));
             b.motion = Vector3.zero;
             b.SetPosition(at);
             b.SleeperSpawnPosition = at;
@@ -263,8 +221,32 @@ namespace HitchcocksBirds.General
                 b.SetPosition(Vector3.MoveTowards(b.position, next, Mathf.Max(dt * CircleSpeed * 2f, .05f)));
                 return false;
             }
-            // Perched: vanilla sleeper rules wake it; once awake it is an ordinary bird.
+            // The passive flag suppresses vanilla perception, so allow its sleeper perception
+            // near a player. A hit or native wake releases the same entity to hostile AI.
             if (!b.IsSleeping) { birds.Remove(b.entityId); return true; }
+            if (n.TreeRoot.HasValue && now >= n.NextSupportCheck)
+            {
+                n.NextSupportCheck = now + 2;
+                if (n.TreeModel == null || TreePerches.Model(w, n.TreeRoot.Value) != n.TreeModel)
+                {
+                    b.IsSleeperPassive = false;
+                    b.ConditionalTriggerSleeperWakeUp();
+                    StartCircle(b, n.Rest, "tree-lost");
+                    return false;
+                }
+            }
+            b.IsSleeperPassive = player == null || dist > WakeRange;
+            if (b.GetRevengeTarget() != null || b.GetAttackTarget() != null)
+            {
+                b.ConditionalTriggerSleeperWakeUp();
+                birds.Remove(b.entityId);
+                return true;
+            }
+            if (n.TreeRoot.HasValue && (b.position - n.Rest).sqrMagnitude > .04f)
+            {
+                b.motion = Vector3.zero;
+                b.SetPosition(n.Rest);
+            }
             if (now >= n.NextSound && player != null && dist < SoundRange)
             {
                 n.NextSound = now + 40 + rng.NextDouble() * 80;
@@ -285,12 +267,22 @@ namespace HitchcocksBirds.General
             var here = new Cell(Mathf.FloorToInt(b.position.x), Mathf.FloorToInt(b.position.y + .2f), Mathf.FloorToInt(b.position.z));
             foreach (var s in NaturePolicy.Order(NatureKind.Hop))
             {
-                Cell to;
-                if (!FindPerch(w, voxels, b.position, s, here, out to) || Vector3.Distance(b.position, new Vector3(to.X, to.Y, to.Z)) > HopRange) continue;
+                Vector3 at;
+                Vector3i? root;
+                if (!FindSpot(w, voxels, b.position, s, here, out at, out root) || Vector3.Distance(b.position, at) > HopRange) continue;
+                var to = TreePerches.CellOf(at);
                 var path = FlightPath.Find(voxels, here, to);
                 if (path == null) continue;
                 Log.Out(Tag + "hop id=" + b.entityId + " to=" + to + " support=" + s + " legs=" + path.Count);
-                Arrive.Begin(b, null, path, "hop");
+                var model = root.HasValue ? TreePerches.Model(w, root.Value) : null;
+                Arrive.Begin(b, null, path, "hop", bird =>
+                {
+                    if (root.HasValue && (model == null || TreePerches.Model(w, root.Value) != model)) return;
+                    Perch(bird, at);
+                    Bird n;
+                    if (birds.TryGetValue(bird.entityId, out n)) { n.Rest = at; n.TreeRoot = root; n.TreeModel = model; }
+                    Log.Out(Tag + "hop landed id=" + bird.entityId + " at=" + at.ToString("0.00"));
+                });
                 return;
             }
         }
