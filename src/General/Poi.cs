@@ -53,9 +53,6 @@ namespace HitchcocksBirds.General
                 Guidance.Install(harmony);
                 Perceive.Install(harmony);
                 Alarm.Install(harmony);
-                Arrive.Install(harmony);
-                Sources.Install(harmony);
-                Flocks.Install(harmony);
                 harmony.Patch(AccessTools.Method(typeof(World), "UnloadWorld"),
                     prefix: new HarmonyMethod(typeof(Poi), nameof(Unload)));
             }
@@ -68,6 +65,30 @@ namespace HitchcocksBirds.General
                 return;
             }
             Log.Out(Tag + "identity ready");
+            // R2: optional modules, each fail-closed on its own Harmony id: a failure removes only that
+            // module's patches and leaves it off; the verified base keeps running.
+            Arrive.Installed = Optional("flight", Config.Current.NeedFlight, Arrive.Install);
+            Optional("routes", Config.Current.NeedRoutes, Sources.Install);
+            Optional("waves", Config.Current.NeedWaves, Flocks.Install);
+        }
+
+        internal const string OptionalPrefix = "pyhak.hitchcocksbirds.general.";
+
+        static bool Optional(string name, bool wanted, Action<Harmony> install)
+        {
+            if (!wanted) return false;
+            var h = new Harmony(OptionalPrefix + name);
+            try
+            {
+                install(h);
+                return true;
+            }
+            catch (Exception e)
+            {
+                try { h.UnpatchSelf(); } catch (Exception u) { Log.Error(Tag + "unpatch " + name + " failed " + u); }
+                Log.Error(Tag + "module " + name + " disabled, its patches removed: " + e);
+                return false;
+            }
         }
 
         static void Reset(SleeperVolume __instance)

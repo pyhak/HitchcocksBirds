@@ -25,10 +25,12 @@ Status: development. No public release. See `docs/ROADMAP.md`, `docs/PROGRESS.md
 | `general` | on | POI zombies → birds on perches, early population, Clear guidance, wake guard, local alarm |
 | `arrival` | off | hidden-start arrival flights, return to perch (partly verified) |
 | `entry` | off | sheltered player: birds break glass and fly in (not verified in game) |
-| `sources` | off | biome zombies suppressed; horde/scout/quest/event/Blood Moon spawns converted |
+| `sources` | off | biome zombies suppressed; horde/scout-horde/quest/event spawns converted (Blood Moon only via `bloodmoon`) |
 | `flocks` | off | roaming flocks of 10–20 birds |
-| `scouts` | off | heat scouts call a flock instead of a screamer horde (needs `flocks`) |
+| `scouts` | off | heat scouts call one flock instead of a screamer horde (independent of `flocks`) |
 | `bloodmoon` | off | Blood Moon waves become birds; base attacks on placed blocks (never rock) |
+
+Every module needs `enabled` and `general` and is switched on only by its own key; a module that fails to patch removes only its own patches (`[HB.E2] module … disabled`).
 
 Every tuning value is configurable. The `Tuning` fields include `HoldRadius`, `TouchWakeGuard`, `MaxArrivals`, `ArrivalSpeed`, `AlarmRadius`, `NoiseAlarmRadius`, `AlarmMaxNeighbors`, `AlarmCooldown`, `GlassDamage`, `EntryDelay`, `EntryTimeout`, the `Flock*` values and the scan values. An invalid value is reported as `[HB] config line n: …` and its default is kept.
 

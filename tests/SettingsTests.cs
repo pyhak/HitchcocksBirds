@@ -58,4 +58,37 @@ static class SettingsTests
         T.Eq(0, s.Errors.Count, "shipped cfg");
         T.True(s.Enabled && s.General && !s.Arrival && !s.Entry && !s.Sources && !s.Flocks && !s.Scouts && !s.BloodMoon, "shipped defaults = verified only");
     }
+
+    // R2: all 2^8 combinations of the module keys: every module is effective only through its own key
+    // (with enabled + general); nothing switches another module on; patch groups only when needed.
+    static void ConfigurationMatrixIndependent()
+    {
+        string[] keys = { "enabled", "general", "arrival", "entry", "sources", "flocks", "scouts", "bloodmoon" };
+        for (int mask = 0; mask < 256; mask++)
+        {
+            var lines = new List<string>();
+            for (int k = 0; k < keys.Length; k++) lines.Add(keys[k] + " = " + (((mask >> k) & 1) == 1 ? "on" : "off"));
+            var s = Settings.Load(lines, None);
+            bool b = (mask & 3) == 3;
+            System.Func<int, bool> on = k => b && ((mask >> k) & 1) == 1;
+            string m = " mask=" + mask;
+            T.Eq(b, s.UseGeneral, "general" + m);
+            T.Eq(on(2), s.UseArrival, "arrival" + m);
+            T.Eq(on(3), s.UseEntry, "entry" + m);
+            T.Eq(on(4), s.UseSources, "sources" + m);
+            T.Eq(on(5), s.UseFlocks, "flocks" + m);
+            T.Eq(on(6), s.UseScouts, "scouts" + m);
+            T.Eq(on(7), s.UseBloodMoon, "bloodmoon" + m);
+            T.Eq(on(2) || on(3) || on(7), s.NeedFlight, "flight patches" + m);
+            T.Eq(on(4) || on(7), s.NeedRoutes, "route patches" + m);
+            T.Eq(on(5) || on(6), s.NeedWaves, "wave patches" + m);
+        }
+    }
+
+    static void SourcesDoesNotEnableBloodMoon()
+    {
+        var s = Settings.Load(new[] { "sources = on", "bloodmoon = off" }, None);
+        T.True(s.UseSources && !s.UseBloodMoon, "independent");
+        T.True(s.Summary().Contains("off=") && s.Summary().Contains("bloodmoon"), "summary lists bloodmoon off");
+    }
 }

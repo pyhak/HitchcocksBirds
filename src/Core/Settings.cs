@@ -104,18 +104,32 @@ namespace HitchcocksBirds.Core
                 if (!f.IsInitOnly) f.SetValue(target, f.GetValue(Tuning));
         }
 
+        // R2: every module is on only by its own key (plus enabled + general, the POI base it builds on).
+        // No module switches another one on. Patch groups follow from the effective modules.
+        bool Base { get { return Enabled && General; } }
+        internal bool UseGeneral { get { return Base; } }
+        internal bool UseArrival { get { return Base && Arrival; } }
+        internal bool UseEntry { get { return Base && Entry; } }
+        internal bool UseSources { get { return Base && Sources; } }      // biome/territorial/horde/scout-horde/quest/event/block routes
+        internal bool UseBloodMoon { get { return Base && BloodMoon; } }  // Blood Moon route + base attack
+        internal bool UseFlocks { get { return Base && Flocks; } }        // timed roaming waves
+        internal bool UseScouts { get { return Base && Scouts; } }        // heat scout + its one summoned wave
+        internal bool NeedFlight { get { return UseArrival || UseEntry || UseBloodMoon; } }
+        internal bool NeedRoutes { get { return UseSources || UseBloodMoon; } }
+        internal bool NeedWaves { get { return UseFlocks || UseScouts; } }
+
         internal string Summary()
         {
             if (!Enabled) return "source=" + Source + " enabled=off (no patches)";
             var on = new List<string>();
             var off = new List<string>();
-            (General ? on : off).Add("general");
-            (General && Arrival ? on : off).Add("arrival");
-            (General && Entry ? on : off).Add("entry");
-            (General && Sources ? on : off).Add("sources");
-            (General && Flocks ? on : off).Add("flocks");
-            (General && Flocks && Scouts ? on : off).Add("scouts");
-            (General && (BloodMoon || Sources) ? on : off).Add("bloodmoon");
+            (UseGeneral ? on : off).Add("general");
+            (UseArrival ? on : off).Add("arrival");
+            (UseEntry ? on : off).Add("entry");
+            (UseSources ? on : off).Add("sources");
+            (UseFlocks ? on : off).Add("flocks");
+            (UseScouts ? on : off).Add("scouts");
+            (UseBloodMoon ? on : off).Add("bloodmoon");
             return "source=" + Source + " enabled=on modules=" + string.Join(",", on.ToArray()) +
                    " off=" + string.Join(",", off.ToArray()) +
                    " unsupported=multiplayer-clients(E8) errors=" + Errors.Count;

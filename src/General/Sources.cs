@@ -15,10 +15,10 @@ namespace HitchcocksBirds.General
     internal static class Sources
     {
         const string Tag = "[HB.E5.3] ";
-        internal static bool Enabled { get { return Config.Current.Sources || Config.Current.BloodMoon; } }
+        internal static bool Enabled { get { return Config.Current.NeedRoutes; } }
 
         // E7.1: Blood Moon may be enabled alone; every other route needs `sources`.
-        static bool RouteOn(SpawnRoute r) { return r == SpawnRoute.BloodMoon ? Config.Current.BloodMoon || Config.Current.Sources : Config.Current.Sources; }
+        static bool RouteOn(SpawnRoute r) { return r == SpawnRoute.BloodMoon ? Config.Current.UseBloodMoon : Config.Current.UseSources; }
         [ThreadStatic] static Stack<SpawnRoute> scope;
         static readonly Dictionary<string, int> counts = new Dictionary<string, int>();
         static double nextSummary;

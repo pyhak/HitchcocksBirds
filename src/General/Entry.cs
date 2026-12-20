@@ -13,7 +13,7 @@ namespace HitchcocksBirds.General
     internal static class Entry
     {
         const string Tag = "[HB.E4.4] ";
-        internal static bool Enabled { get { return Config.Current.Entry || Config.Current.BloodMoon || Config.Current.Sources; } }
+        internal static bool Enabled { get { return (Config.Current.UseEntry || Config.Current.UseBloodMoon) && Arrive.Installed; } }
         const float VanillaVultureHealth = 30f;   // animalZombieVulture HealthMax (b16 entityclasses.xml)
 
         static bool BloodMoon(World w)
@@ -114,8 +114,8 @@ namespace HitchcocksBirds.General
             if (now - s.HiddenSince < Tuning.Default.EntryDelay) return true;
             EntryPlan plan = default(EntryPlan);
             var from = CellOf(b.position + Vector3.up * .2f);
-            bool found = Config.Current.Entry && GlassEntry.Plan(voxels, from, CellOf(target.position), out plan);
-            if (!found && BloodMoon(b.world) && (raider || Config.Current.BloodMoon))
+            bool found = Config.Current.UseEntry && GlassEntry.Plan(voxels, from, CellOf(target.position), out plan);
+            if (!found && BloodMoon(b.world) && Config.Current.UseBloodMoon)
                 found = GlassEntry.Structure(voxels, c =>
                 {
                     var bv = b.world.GetBlock(new Vector3i(c.X, c.Y, c.Z));

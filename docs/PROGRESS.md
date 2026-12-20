@@ -54,6 +54,13 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E9.2 | PENDING-RUNTIME | balance playtest needs the runtime backlog first | – |
 | E9.3 | RC docs PASS; checklist has PENDING/BLOCKED items | README, [checklist](RELEASE-CHECKLIST.md), `tools/package.sh` (deterministic SHA-256) | (this commit) |
 
+## Follow-up 20.12.2026 (WORK.md R1–R6)
+
+| R | Status | Evidence | Commit |
+|---|---|---|---|
+| R1 | code + offline PASS, runtime PENDING (town tile + tower) | [report](reports/R1-R2.md) | (this commit) |
+| R2 | PASS (offline) | [report](reports/R1-R2.md); matrix 256 combos, C# 113/113 | (this commit) |
+
 ## Next
 
 All offline work packages up to E9.3 are done. What remains is runtime work (unlocked desktop, trial profile) and owner decisions:

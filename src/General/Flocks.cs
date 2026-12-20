@@ -26,8 +26,9 @@ namespace HitchcocksBirds.General
         static int waves;
         static World bound;
 
-        internal static bool Enabled { get { return Config.Current.Flocks; } }
-        static bool Scouts { get { return Config.Current.Flocks && Config.Current.Scouts; } }
+        internal static bool Enabled { get { return Config.Current.NeedWaves; } }
+        static bool Timed { get { return Config.Current.UseFlocks; } }
+        static bool Scouts { get { return Config.Current.UseScouts; } }
 
         sealed class Scout { internal int Id; internal double Start; internal Vector3 Target; internal bool Called; }
         static readonly ScoutCall call = new ScoutCall();
@@ -121,6 +122,7 @@ namespace HitchcocksBirds.General
                 nextPoll = now + Poll;
                 Cleanup(w, now);
                 ScoutTick(w, now);
+                if (!Timed) return;   // scouts alone: only scout-summoned waves
                 int size;
                 var state = scheduler.Poll(now, member.Count, out size);
                 if (state == FlockWait.Capped) Log.Out(Tag + "capped live=" + member.Count);

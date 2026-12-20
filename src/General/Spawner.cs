@@ -25,6 +25,7 @@ namespace HitchcocksBirds.General
         static readonly ClassRef bird = new ClassRef(BirdName);
         static readonly Dictionary<SleeperVolume, double> deferredSince = new Dictionary<SleeperVolume, double>();
         static int tickFrame = -1;
+        static readonly Dictionary<SleeperVolume, double> waitLogged = new Dictionary<SleeperVolume, double>();
 
         internal const string HarmonyId = "pyhak.hitchcocksbirds.general.spawn";
 
@@ -96,8 +97,21 @@ namespace HitchcocksBirds.General
                     Log.Out(Tag + "defer poi=" + Poi.Key(v.prefabInstance) + " reason=scan");
                 }
                 if (now - since < SpawnDeferLimit) return false;
-                Log.Warning(Tag + "defer limit poi=" + Poi.Key(v.prefabInstance) + " – spawning without perch scan");
-                return true;
+                // R1: after the limit spawn only if an outside top surface exists; otherwise keep the vanilla
+                // slot waiting (no interior bird, no lost slot) and say why once a minute.
+                Cell outside;
+                if (OutsideSpot(__0, v, out outside))
+                {
+                    Log.Warning(Tag + "defer limit poi=" + Poi.Key(v.prefabInstance) + " – scan not ready, birds go to outside top surfaces");
+                    return true;
+                }
+                double said;
+                if (!waitLogged.TryGetValue(v, out said) || now - said >= 60)
+                {
+                    waitLogged[v] = now;
+                    Log.Warning(Tag + "defer waiting poi=" + Poi.Key(v.prefabInstance) + " – no scan and no loaded outside surface yet");
+                }
+                return false;
             }
             catch (Exception e)
             {
@@ -127,7 +141,7 @@ namespace HitchcocksBirds.General
                 PoiKey key;
                 int volume;
                 if (!Poi.Volume(v, out key, out volume) || index < 0 || index >= v.spawnPointList.Count)
-                    return Fallback(original, v, "scope");
+                    return Fallback(original, v, world, "scope", ref position);
                 double now = Now();
                 var poi = Poi.Registry.Get(key, now);
                 var slot = poi.Slot(volume, index);
@@ -136,8 +150,16 @@ namespace HitchcocksBirds.General
                 var cell = default(Cell);
                 var result = candidates == null ? Allocation.NoSpace :
                     PerchAllocator.Allocate(poi, slot, new Cell(spot.x, spot.y, spot.z), candidates, c => Visible(world, c), out cell);
+                string air = null;
                 if (result == Allocation.NoSpace)
-                    return Fallback(original, v, candidates == null ? "scan" : "nospace");
+                {
+                    // R1: never the interior spawn point. Top surface of a loaded column at the volume.
+                    air = candidates == null ? "scan" : "nospace";
+                    if (!OutsideSpot(world, v, out cell)) return Fallback(original, v, world, air, ref position);
+                    SlotState s0;
+                    if (!poi.Slots.TryGetValue(slot, out s0)) poi.Slots[slot] = s0 = new SlotState();
+                    s0.Perch = cell;
+                }
                 var state = poi.Slots[slot];
                 var name = Tiers.Choose(state.Bird, selected.entityClassName, IsBird);
                 int chosen = name == null ? bird.Id : EntityClass.FromString(name);
@@ -145,15 +167,15 @@ namespace HitchcocksBirds.General
                 if (result != Allocation.Kept || state.Bird == null) Persist.MarkDirty();
                 state.Bird = EntityClass.list[chosen].entityClassName;
                 position = Surface(cell);
-                if (result != Allocation.Kept) Arrive.Prepare(world, slot, cell, ref position);
-                Log.Out(Tag + "replace slot=" + slot + " original=" + selected.entityClassName + " alloc=" + result +
-                        " perch=" + cell + " bird=" + state.Bird);
+                if (result != Allocation.Kept && air == null) Arrive.Prepare(world, slot, cell, ref position);
+                Log.Out(Tag + "replace slot=" + slot + " original=" + selected.entityClassName + " alloc=" +
+                        (air == null ? result.ToString() : "Air reason=" + air) + " perch=" + cell + " bird=" + state.Bird);
                 return chosen;
             }
             catch (Exception e)
             {
                 Log.Warning(Tag + "choose failed " + e);
-                return Fallback(original, v, e.GetType().Name);
+                return Fallback(original, v, world, e.GetType().Name, ref position);
             }
         }
 
@@ -166,8 +188,18 @@ namespace HitchcocksBirds.General
             return EntityClass.list.TryGetValue(EntityClass.FromString(name), out c) && c.classname == typeof(EntityVulture);
         }
 
-        // Last resort: still a bird (never the original humanoid), at the vanilla spawn point.
-        static int Fallback(int original, SleeperVolume v, string reason)
+        // R1: loaded top surface over/next to the volume (Core.AirSpot); used when no perch is available.
+        internal static bool OutsideSpot(World world, SleeperVolume v, out Cell stand)
+        {
+            var min = new Cell(v.BoxMin.x, v.BoxMin.y, v.BoxMin.z);
+            var max = new Cell(v.BoxMax.x, v.BoxMax.y, v.BoxMax.z);
+            return AirSpot.Find(new WorldVoxels(world), (x, z) => world.GetHeight(x, z), min, max, out stand);
+        }
+
+        // Last resort (no POI context, exception, or no loaded column): still a bird, never the original
+        // humanoid, and never the interior point: the top of the spawn point's own column is outside by
+        // definition (World.GetHeight = highest block). Logged as a warning for the gate summary.
+        static int Fallback(int original, SleeperVolume v, World world, string reason, ref Vector3 position)
         {
             if (!Bird())
             {
@@ -175,7 +207,13 @@ namespace HitchcocksBirds.General
                 Log.Error(Tag + "fallback without bird class reason=" + reason + " original=" + original + " – vanilla class kept");
                 return original;
             }
-            Log.Warning(Tag + "fallback reason=" + reason + " original=" + original + " at=original-point");
+            try
+            {
+                int x = Mathf.FloorToInt(position.x), z = Mathf.FloorToInt(position.z);
+                position = new Vector3(x + .5f, world.GetHeight(x, z) + 1.05f, z + .5f);
+            }
+            catch (Exception e) { Log.Warning(Tag + "fallback position failed " + e.Message); }
+            Log.Warning(Tag + "fallback reason=" + reason + " original=" + original + " at=column-top " + position.ToString("0.0"));
             return bird.Id;
         }
 
