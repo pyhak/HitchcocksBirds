@@ -28,7 +28,7 @@ namespace HitchcocksBirds.General
             internal Phase Phase;
             internal double HiddenSince = -1, Started, NextHit, RetryAt;
             internal EntryPlan Plan;
-            internal int Hits;
+            internal int Hits, TargetId;
         }
 
         static readonly Dictionary<int, State> states = new Dictionary<int, State>();
@@ -86,9 +86,15 @@ namespace HitchcocksBirds.General
             State s;
             if (!states.TryGetValue(b.entityId, out s)) states[b.entityId] = s = new State();
             var target = b.GetAttackTarget() as EntityPlayer;
+            if (raider && (target == null || target.IsDead())) target = BloodMoonRaid.Target(b);
             if (target == null || target.IsDead())
             {
                 if (s.Phase != Phase.Watch) Abort(b, s, "target-lost", now);
+                return true;
+            }
+            if (s.Phase != Phase.Watch && s.TargetId != target.entityId)
+            {
+                Abort(b, s, "target-changed", now);
                 return true;
             }
             var voxels = new WorldVoxels(b.world);
@@ -159,6 +165,7 @@ namespace HitchcocksBirds.General
                 return true;
             }
             s.Plan = plan;
+            s.TargetId = target.entityId;
             s.Phase = Phase.Approach;
             Log.Out(Tag + "plan id=" + b.entityId + (plan.Structural ? " structure=" : " glass=") + plan.Glass[0] + " blocks=" + plan.Glass.Count + " outside=" + plan.Outside);
             Arrive.Begin(b, owner, plan.Approach, "entry", bird =>

@@ -71,6 +71,7 @@ namespace HitchcocksBirds.General
             Optional("routes", Config.Current.NeedRoutes, Sources.Install);
             Optional("budget", true, SpawnBudget.Install);
             Optional("waves", Config.Current.NeedWaves, Flocks.Install);
+            Optional("bloodmoonraid", Config.Current.UseBloodMoon, BloodMoonRaid.Install);
             Optional("attacklog", Config.Current.UseBloodMoon, AttackLog.Install);
             Optional("census", true, Census.Install);   // logging only: new non-bird enemies per route, profile tooltip
         }
@@ -121,6 +122,7 @@ namespace HitchcocksBirds.General
             Sources.BloodMoonBirds.Clear();
             Sources.QuestBirds.Clear();
             SpawnBudget.ClearWorld();
+            BloodMoonRaid.ClearWorld();
             Sources.NativeWaveBirds.Clear();
             Nature.ClearWorld();
             Census.ClearWorld();

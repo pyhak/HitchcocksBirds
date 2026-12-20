@@ -130,14 +130,13 @@ namespace HitchcocksBirds.General
                 var name = Tiers.Choose(null, ec.entityClassName, Spawner.IsBird);
                 if (name == null) { Log.Warning(Tag + "no bird class for " + ec.entityClassName); return; }
                 _et = EntityClass.FromString(name);
-                converted = true;
                 Count(route, action, ec.entityClassName, name);
                 if (route == SpawnRoute.BloodMoon) Count(route, action, ec.entityClassName, name, true);
             }
             catch (Exception e) { Log.Warning(Tag + "convert failed " + e); }
         }
 
-        // E7.3: remember converted Blood Moon birds (base attack AI applies to them).
+        // Remember quest and wave birds selected by the native routes, including original vultures.
         internal static readonly HashSet<int> QuestBirds = new HashSet<int>();
         internal static readonly HashSet<int> BloodMoonBirds = new HashSet<int>();
         // R4: converted native wandering/scout horde birds (a custom wave waits while any is alive).
@@ -148,15 +147,12 @@ namespace HitchcocksBirds.General
             NativeWaveBirds.RemoveWhere(id => { var e = w.GetEntity(id) as EntityAlive; return e == null || e.IsDead(); });
             return NativeWaveBirds.Count;
         }
-        [ThreadStatic] static bool converted;
 
         static void Created(Entity __result)
         {
             SpawnRoute route;
-            if (__result == null || !Current(out route)) return;
-            if (route == SpawnRoute.QuestEvent && RouteOn(route) && __result is EntityVulture) QuestBirds.Add(__result.entityId);
-            if (!converted) return;
-            converted = false;
+            if (!(__result is EntityVulture) || !Current(out route) || !RouteOn(route)) return;
+            if (route == SpawnRoute.QuestEvent) QuestBirds.Add(__result.entityId);
             if (route == SpawnRoute.BloodMoon) BloodMoonBirds.Add(__result.entityId);
             if (route == SpawnRoute.WanderingHorde || route == SpawnRoute.ScoutHorde) NativeWaveBirds.Add(__result.entityId);
         }

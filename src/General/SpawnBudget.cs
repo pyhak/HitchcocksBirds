@@ -36,6 +36,7 @@ namespace HitchcocksBirds.General
             if (__result == null) return;
             Nature.Forget(__0);
             Sources.QuestBirds.Remove(__0);
+            BloodMoonRaid.Forget(__0);
         }
 
         internal static void ClearWorld()
