@@ -24,7 +24,9 @@ namespace HitchcocksBirds.General
         static bool dirty;
         static double lastWrite;
         static EntityClass dropClass;
-        static bool picking;
+        static readonly System.Reflection.FieldInfo dropsField = AccessTools.Field(typeof(EntityClass), "lootDrops");
+        static EntityClass lentTo;
+        static object lentSaved;
         static int logged;
         // Trial only (tools/trial.sh --loot-force): forced roll to see the bag class; never in a package.
         static readonly bool Force = Environment.GetEnvironmentVariable("HB_LOOT_FORCE") == "1";
@@ -34,8 +36,11 @@ namespace HitchcocksBirds.General
             harmony.Patch(AccessTools.Method(typeof(EntityAlive), "dropItemOnDeath"),
                 prefix: new HarmonyMethod(typeof(LootProfile), nameof(Dying)),
                 finalizer: new HarmonyMethod(typeof(LootProfile), nameof(Died)));
-            harmony.Patch(AccessTools.Method(typeof(EntityClass), "LootDropPick"),
-                prefix: new HarmonyMethod(typeof(LootProfile), nameof(Pick)));
+            // The bird class has no bag table (lootDrops == null makes DropBagServer return), so the
+            // original class's table is lent to it for the duration of this one vanilla call.
+            harmony.Patch(AccessTools.Method(typeof(Entity), "DropBagServer"),
+                prefix: new HarmonyMethod(typeof(LootProfile), nameof(Lend)),
+                finalizer: new HarmonyMethod(typeof(LootProfile), nameof(Return)));
             harmony.Patch(AccessTools.Method(typeof(World), "SpawnEntityInWorld"),
                 postfix: new HarmonyMethod(typeof(LootProfile), nameof(Added)));
             Log.Out(Tag + "ready");
@@ -87,6 +92,9 @@ namespace HitchcocksBirds.General
         {
             try
             {
+                if (lentTo != null && _entity is EntityLootContainer && dropClass != null)
+                    Log.Out(Tag + "bag original=" + dropClass.entityClassName + " bag=" + EntityClass.list[_entity.entityClass].entityClassName +
+                        " id=" + _entity.entityId + " at=" + _entity.position.ToString("0.0"));
                 var bird = _entity as EntityVulture;
                 if (bird == null || !Host() || Census.FromSave(bird.entityId)) return;
                 string original;
@@ -132,16 +140,22 @@ namespace HitchcocksBirds.General
             return __exception;
         }
 
-        static bool Pick(EntityClass __instance, GameRandom _rand, ref int __result)
+        static void Lend(Entity __instance)
         {
+            lentTo = null;
             var oc = dropClass;
-            if (oc == null || picking || ReferenceEquals(__instance, oc)) return true;
-            picking = true;
-            try { __result = oc.LootDropPick(_rand); }
-            finally { picking = false; }
-            EntityClass bag;
-            Log.Out(Tag + "bag original=" + oc.entityClassName + " bag=" + (EntityClass.list.TryGetValue(__result, out bag) ? bag.entityClassName : __result.ToString()));
-            return false;
+            EntityClass bird;
+            if (oc == null || !(__instance is EntityVulture) || !EntityClass.list.TryGetValue(__instance.entityClass, out bird) ||
+                ReferenceEquals(bird, oc)) return;
+            lentSaved = dropsField.GetValue(bird);
+            dropsField.SetValue(bird, dropsField.GetValue(oc));
+            lentTo = bird;
+        }
+
+        static Exception Return(Exception __exception)
+        {
+            if (lentTo != null) { dropsField.SetValue(lentTo, lentSaved); lentTo = null; lentSaved = null; }
+            return __exception;
         }
 
         // --- per-save file (host) ---
