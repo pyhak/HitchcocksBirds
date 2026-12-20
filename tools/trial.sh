@@ -65,7 +65,7 @@ done
 unsafe=$(find "$game" "$pkg" \( -type l -o -type f -links +1 \) -print -quit)
 [[ -z $unsafe ]]
 [[ $(ls -A "$game/Mods" | LC_ALL=C sort) == $'0_TFP_Harmony\nHitchcocksBirdsDiagnostics' ]]
-[[ $(find "$pkg" -mindepth 1 -printf '%f\n' | LC_ALL=C sort) == "$dll"$'\n'ModInfo.xml ]]
+[[ $(find "$pkg" -mindepth 1 -printf '%P\n' | LC_ALL=C sort) == Config$'\n'Config/entityclasses.xml$'\n'"$dll"$'\n'ModInfo.xml ]]
 cmp ModInfo.xml "$pkg/ModInfo.xml"
 cmp "$original/7DaysToDie.x86_64" "$game/7DaysToDie.x86_64"
 cmp "$original/UnityPlayer.so" "$game/UnityPlayer.so"

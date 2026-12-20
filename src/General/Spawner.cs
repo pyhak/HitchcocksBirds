@@ -129,7 +129,8 @@ namespace HitchcocksBirds.General
                 if (result == Allocation.NoSpace)
                     return Fallback(original, v, candidates == null ? "scan" : "nospace");
                 var state = poi.Slots[slot];
-                int chosen = Restored(state.Bird);
+                var name = Tiers.Choose(state.Bird, selected.entityClassName, IsBird);
+                int chosen = name == null ? bird.Id : EntityClass.FromString(name);
                 state.BirdClass = chosen;
                 if (result != Allocation.Kept || state.Bird == null) Persist.MarkDirty();
                 state.Bird = EntityClass.list[chosen].entityClassName;
@@ -146,13 +147,13 @@ namespace HitchcocksBirds.General
             }
         }
 
-        // Same bird class after reload (E2.6); a missing or non-vulture class falls back to the default.
-        static int Restored(string name)
+        // E5.2: same bird after reload (E2.6); otherwise the original's tier (Core.Tiers). Only existing
+        // EntityVulture classes qualify, so a missing mod XML degrades to vanilla birds.
+        static bool IsBird(string name)
         {
-            if (string.IsNullOrEmpty(name)) return bird.Id;
-            int id = EntityClass.FromString(name);
+            if (string.IsNullOrEmpty(name)) return false;
             EntityClass c;
-            return EntityClass.list.TryGetValue(id, out c) && c.classname == typeof(EntityVulture) ? id : bird.Id;
+            return EntityClass.list.TryGetValue(EntityClass.FromString(name), out c) && c.classname == typeof(EntityVulture);
         }
 
         // Last resort: still a bird (never the original humanoid), at the vanilla spawn point.

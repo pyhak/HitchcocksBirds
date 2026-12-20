@@ -6,7 +6,7 @@ cd -P "$(dirname "$0")/.."
 . tools/env.sh
 for f in tools/*.sh tools/gui/*.sh; do bash -n "$f"; done
 echo "shell syntax OK"
-python3 -B -m unittest discover -s tools -p 'test_*summary.py' 2>&1 | tail -1
+python3 -B -m unittest discover -s tools -p 'test_*.py' 2>&1 | tail -1
 fast=0; if [[ ${1:-} == --fast ]]; then fast=1; shift; fi
 if (( !fast )); then
     package=$(bash tools/build.sh)
