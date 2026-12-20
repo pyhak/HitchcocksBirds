@@ -37,4 +37,4 @@ E4.1 – Perception model (offline parts). Retry E3.4 runtime batch when the des
 
 - E3.4 runtime: desktop session locked → GUI automation impossible. Check with `loginctl show-session <id> -p LockedHint`.
 
-Open: Open: E2.3 support-damage runtime check (no automation for targeted block removal); low-perch tuning (E4.5).
+Open: E2.3 support-damage runtime check (no automation for targeted block removal); low-perch tuning (E4.5).
