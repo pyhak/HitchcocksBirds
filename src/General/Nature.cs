@@ -93,7 +93,7 @@ namespace HitchcocksBirds.General
             {
                 Cell stand;
                 if (!FindPerch(w, voxels, b.position, s, null, out stand)) continue;
-                Perch(b, stand);
+                Perch(b, stand, s);
                 double now = Time.timeAsDouble;
                 birds[b.entityId] = new Bird
                 {
@@ -145,14 +145,19 @@ namespace HitchcocksBirds.General
                 if (!voxels.Loaded(x, z)) { Rejects[0]++; continue; }
                 int top = w.GetHeight(x, z);
                 if (top <= 0 || top >= 250) { Rejects[0]++; continue; }
-                var tb = w.GetBlock(x, top, z);
-                if (tb.isair || tb.Block == null || voxels.Get(x, top, z) == Vox.Terrain) { Rejects[1]++; continue; }
+                // Trees are not in the height map: the trunk is one multi-block parent on the terrain whose height is
+                // its MultiBlockDim. Poles, fences, rocks and wrecks are ordinary cells counted by GetHeight.
+                int g = top;
+                if (voxels.Get(x, top, z) != Vox.Terrain)
+                    while (g > top - ScanUp && g > 0 && voxels.Get(x, g, z) != Vox.Terrain) g--;
+                var tb = w.GetBlock(x, g + 1, z);
+                if (tb.isair || tb.Block == null) { Rejects[1]++; continue; }
                 var s = NaturePolicy.Classify(tb.Block.GetBlockName());
                 if (s != want) { Rejects[2]++; continue; }
-                int g = top - 1;
-                while (g > top - ScanUp && g > 0 && voxels.Get(x, g, z) != Vox.Terrain) g--;
-                if (!NaturePolicy.TallEnough(s, top - g)) { Rejects[3]++; continue; }
-                var c = new Cell(x, top + 1, z);
+                int height = tb.Block.isMultiBlock && tb.Block.multiBlockPos != null ? tb.Block.multiBlockPos.dim.y : 0;
+                int above = Mathf.Max(top - g, height);
+                if (!NaturePolicy.TallEnough(s, above)) { Rejects[3]++; continue; }
+                var c = new Cell(x, g + above + 1, z);
                 if (not.HasValue && c.Equals(not.Value)) continue;
                 if (!FlightPath.Flyable(voxels, c)) { Rejects[4]++; continue; }
                 if (Spawner.Visible(w, c)) { Rejects[5]++; continue; }
@@ -162,9 +167,10 @@ namespace HitchcocksBirds.General
             return false;
         }
 
-        static void Perch(EntityAlive b, Cell stand)
+        static void Perch(EntityAlive b, Cell stand, Support support)
         {
-            var at = Spawner.Surface(new Cell(stand.X, stand.Y - 1, stand.Z));
+            // A crown has no block collider at the top of the trunk's MultiBlockDim: sit at that height.
+            var at = support == Support.Tree ? new Vector3(stand.X + .5f, stand.Y, stand.Z + .5f) : Spawner.Surface(new Cell(stand.X, stand.Y - 1, stand.Z));
             b.motion = Vector3.zero;
             b.SetPosition(at);
             b.SleeperSpawnPosition = at;
