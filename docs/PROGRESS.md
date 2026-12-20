@@ -36,10 +36,11 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E5.1 | PASS (offline) | [report](reports/E5.1.md); `SourceMatrix`, C# 75/75 | 96e1f15 |
 | E5.2 | PASS (offline), PENDING-RUNTIME | [report](reports/E5.2.md); tiers + generated XML, C# 79/79 | 7fb4bac |
 | E5.3 | PASS (offline), BLOCKED-RUNTIME (desktop locked), opt-in `--sources` | [report](reports/E5.3.md) | adcac61 |
+| E5.4 | PASS (offline), PENDING-RUNTIME | [report](reports/E5.4.md); `HitchcocksBirds.cfg`, C# 86/86 | (this commit) |
 
 ## Next
 
-E5.4 – Production mode. Then E5 runtime gate (E3.3 follow, E4.4 entry, E5.2 tiers, E5.3 samples). Runtime pass 2 for E3.3/E3.4/E4.4 open items is batched at the E5 gate. Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
+E5 runtime gate when the desktop is unlocked; otherwise E6.1 offline parts. E5 gate items: (E3.3 follow, E4.4 entry, E5.2 tiers, E5.3 samples). Runtime pass 2 for E3.3/E3.4/E4.4 open items is batched at the E5 gate. Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
 
 ## Blockers
 

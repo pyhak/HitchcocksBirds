@@ -15,7 +15,7 @@ namespace HitchcocksBirds.General
     internal static class Sources
     {
         const string Tag = "[HB.E5.3] ";
-        internal static readonly bool Enabled = Environment.GetEnvironmentVariable("HB_SOURCES") == "1";
+        internal static bool Enabled { get { return Config.Current.Sources; } }
         [ThreadStatic] static Stack<SpawnRoute> scope;
         static readonly Dictionary<string, int> counts = new Dictionary<string, int>();
         static double nextSummary;

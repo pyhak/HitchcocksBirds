@@ -1,0 +1,115 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+
+namespace HitchcocksBirds.Core
+{
+    // E5.4: production configuration. File `HitchcocksBirds.cfg` in the mod folder (key = value, # comments);
+    // trial environment variables override single keys (HB_GENERAL, HB_ARRIVAL, HB_ENTRY, HB_SOURCES).
+    // Default: on, with only runtime-verified modules enabled. Invalid entries keep their default and are
+    // reported; nothing is silently ignored.
+    internal sealed class Settings
+    {
+        internal bool Enabled = true;
+        internal bool General = true;    // POI sleepers -> birds, early population, guidance, wake guard, alarm (gates A, E3/E4 pass 1)
+        internal bool Arrival;           // E4.3 partial runtime
+        internal bool Entry;             // E4.4 not exercised in game
+        internal bool Sources;           // E5.3 not exercised in game
+        internal readonly Tuning Tuning = new Tuning();
+        internal string Source = "default";
+        internal readonly List<string> Errors = new List<string>();
+
+        static readonly string[,] Env = { { "HB_GENERAL", "general" }, { "HB_ARRIVAL", "arrival" }, { "HB_ENTRY", "entry" }, { "HB_SOURCES", "sources" } };
+
+        internal static Settings Load(IEnumerable<string> lines, Func<string, string> env)
+        {
+            var s = new Settings();
+            if (lines != null)
+            {
+                s.Source = "file";
+                int n = 0;
+                foreach (var raw in lines)
+                {
+                    n++;
+                    var line = raw;
+                    int hash = line.IndexOf('#');
+                    if (hash >= 0) line = line.Substring(0, hash);
+                    line = line.Trim();
+                    if (line.Length == 0) continue;
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0) { s.Errors.Add("line " + n + ": expected key = value"); continue; }
+                    s.Set(line.Substring(0, eq).Trim(), line.Substring(eq + 1).Trim(), "line " + n);
+                }
+            }
+            if (env != null)
+                for (int i = 0; i < Env.GetLength(0); i++)
+                {
+                    var v = env(Env[i, 0]);
+                    if (v == null) continue;
+                    s.Set(Env[i, 1], v, Env[i, 0]);
+                    if (s.Source == "default") s.Source = "env";
+                    else if (!s.Source.EndsWith("+env", StringComparison.Ordinal)) s.Source += "+env";
+                }
+            var problem = s.Tuning.Validate();
+            if (problem != null)
+            {
+                s.Errors.Add("tuning: " + problem + " – defaults used");
+                s.CopyTuning(new Tuning());
+            }
+            return s;
+        }
+
+        void Set(string key, string value, string where)
+        {
+            switch (key.ToLowerInvariant())
+            {
+                case "enabled": Flag(ref Enabled, value, key, where); return;
+                case "general": Flag(ref General, value, key, where); return;
+                case "arrival": Flag(ref Arrival, value, key, where); return;
+                case "entry": Flag(ref Entry, value, key, where); return;
+                case "sources": Flag(ref Sources, value, key, where); return;
+            }
+            var f = typeof(Tuning).GetField(key, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.IgnoreCase);
+            if (f == null || f.IsInitOnly) { Errors.Add(where + ": unknown key " + key); return; }
+            try { f.SetValue(Tuning, Convert.ChangeType(value, f.FieldType, CultureInfo.InvariantCulture)); }
+            catch (Exception) { Errors.Add(where + ": " + key + " expects " + f.FieldType.Name); }
+        }
+
+        void Flag(ref bool target, string value, string key, string where)
+        {
+            switch (value.ToLowerInvariant())
+            {
+                case "1": case "true": case "on": case "yes": target = true; return;
+                case "0": case "false": case "off": case "no": target = false; return;
+            }
+            Errors.Add(where + ": " + key + " expects on/off");
+        }
+
+        internal void CopyTuning(Tuning from)
+        {
+            foreach (var f in typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public))
+                if (!f.IsInitOnly) f.SetValue(Tuning, f.GetValue(from));
+        }
+
+        internal void ApplyTo(Tuning target)
+        {
+            foreach (var f in typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public))
+                if (!f.IsInitOnly) f.SetValue(target, f.GetValue(Tuning));
+        }
+
+        internal string Summary()
+        {
+            if (!Enabled) return "source=" + Source + " enabled=off (no patches)";
+            var on = new List<string>();
+            var off = new List<string>();
+            (General ? on : off).Add("general");
+            (General && Arrival ? on : off).Add("arrival");
+            (General && Entry ? on : off).Add("entry");
+            (General && Sources ? on : off).Add("sources");
+            return "source=" + Source + " enabled=on modules=" + string.Join(",", on.ToArray()) +
+                   " off=" + string.Join(",", off.ToArray()) +
+                   " unsupported=wild-flocks(E6),blood-moon(E7),multiplayer-clients(E8) errors=" + Errors.Count;
+        }
+    }
+}

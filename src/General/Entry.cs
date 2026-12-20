@@ -13,7 +13,7 @@ namespace HitchcocksBirds.General
     internal static class Entry
     {
         const string Tag = "[HB.E4.4] ";
-        internal static readonly bool Enabled = Environment.GetEnvironmentVariable("HB_ENTRY") == "1";
+        internal static bool Enabled { get { return Config.Current.Entry; } }
         enum Phase { Watch, Approach, Break }
 
         sealed class State

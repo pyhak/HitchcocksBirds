@@ -18,8 +18,8 @@ namespace HitchcocksBirds.General
     {
         const string Tag = "[HB.E4.3] ";
         const double RestDelay = 15.0, Check = 1.0;
-        static readonly bool Enabled = Environment.GetEnvironmentVariable("HB_ARRIVAL") == "1" || Entry.Enabled;
-        static readonly bool Arrivals = Environment.GetEnvironmentVariable("HB_ARRIVAL") == "1";
+        static bool Enabled { get { return Config.Current.Arrival || Entry.Enabled; } }
+        static bool Arrivals { get { return Config.Current.Arrival; } }
 
         sealed class Flight
         {

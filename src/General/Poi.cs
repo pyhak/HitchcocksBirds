@@ -8,7 +8,7 @@ namespace HitchcocksBirds.General
     // E2.2: game adapter for POI identity. Opt-in (HB_GENERAL=1) until runtime gate A.
     internal static class Poi
     {
-        internal static readonly bool Enabled = Environment.GetEnvironmentVariable("HB_GENERAL") == "1";
+        internal static bool Enabled { get { return Config.Current.Enabled && Config.Current.General; } }
         const string Tag = "[HB.E2] ";
         internal static readonly PoiRegistry<SlotState> Registry = new PoiRegistry<SlotState>();
 
