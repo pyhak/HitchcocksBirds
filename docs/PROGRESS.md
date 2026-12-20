@@ -84,10 +84,11 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | ID | Status | Evidence |
 |---|---|---|
 | E6.5 tree models | PARTIAL | [model audit and trials](reports/E6.5-tree-models.md). Real decoration positions and mesh bounds verified; final solid-branch selection builds; visual placement, support loss, hop and other runtime checks pending. |
+| E6.6 spawn budget | PARTIAL runtime | [audit and trial](reports/E6.6-spawn-budget.md): raw 87 / active 2, biome spawn and same-ID wake verified, quest role 7 and Clear→Return verified. Town horde target selection blocked twice, live marker pending. |
 
 ## Next
 
-1. **E6.6 population / spawn-budget audit**, then E6.7 Blood Moon audit, then combined regression. E6.5 tree placement will be checked again during combined regression after the atlas-based geometry fix.
+1. **E6.7 Blood Moon audit**, then combined regression. E6.5 tree placement will be checked again during combined regression after the atlas-based geometry fix.
 2. Peaceful glass entry with real glass at normal time; Blood Moon vomit impact path; territorial and quest/event sources.
 3. Update corresponding GitHub issues, commit/push `feat/hb-roadmap`, package a reproducible local alpha.
 4. **Owner:** trader Clear and Fetch+Clear with reward, scout cry direction by ear (`docs/ALPHA-TEST.md`).

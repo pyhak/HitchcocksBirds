@@ -69,6 +69,7 @@ namespace HitchcocksBirds.General
             // module's patches and leaves it off; the verified base keeps running.
             Arrive.Installed = Optional("flight", Config.Current.NeedFlight, Arrive.Install);
             Optional("routes", Config.Current.NeedRoutes, Sources.Install);
+            Optional("budget", true, SpawnBudget.Install);
             Optional("waves", Config.Current.NeedWaves, Flocks.Install);
             Optional("attacklog", Config.Current.UseBloodMoon, AttackLog.Install);
             Optional("census", true, Census.Install);   // logging only: new non-bird enemies per route, profile tooltip
@@ -118,6 +119,8 @@ namespace HitchcocksBirds.General
             Early.ClearWorld();
             Spawner.ClearWorld();
             Sources.BloodMoonBirds.Clear();
+            Sources.QuestBirds.Clear();
+            SpawnBudget.ClearWorld();
             Sources.NativeWaveBirds.Clear();
             Nature.ClearWorld();
             Census.ClearWorld();

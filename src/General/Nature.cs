@@ -53,6 +53,14 @@ namespace HitchcocksBirds.General
 
         internal static void ClearWorld() { birds.Clear(); BranchMesh.Clear(); }
 
+        internal static void Forget(int id) { birds.Remove(id); }
+
+        internal static bool IsAmbient(EntityVulture b)
+        {
+            Bird state;
+            return birds.TryGetValue(b.entityId, out state) && (state.Circling || b.IsSleeping || Arrive.Flying(b.entityId));
+        }
+
         static void Count(string key)
         {
             int n;

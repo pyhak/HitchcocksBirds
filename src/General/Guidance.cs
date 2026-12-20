@@ -40,12 +40,17 @@ namespace HitchcocksBirds.General
         // exact box corner, and ...Inside returned an overlapping prefab with one volume 88 m away.
         static PrefabInstance PrefabOf(P3 point, ObjectiveClearSleepers o)
         {
-            var deco = GameManager.Instance.GetDynamicPrefabDecorator();
-            if (deco == null || deco.allPrefabs == null) return null;
             Vector3 poi = Vector3.zero;
             var q = o != null ? o.OwnerQuest : null;
             bool hasPoi = q != null && q.GetPositionData(out poi, Quest.PositionDataTypes.POIPosition);
             if (!hasPoi) poi = V(point);
+            return PrefabAt(poi);
+        }
+
+        internal static PrefabInstance PrefabAt(Vector3 poi)
+        {
+            var deco = GameManager.Instance.GetDynamicPrefabDecorator();
+            if (deco == null || deco.allPrefabs == null) return null;
             PrefabInstance best = null;
             long bestArea = long.MaxValue;
             foreach (var p in deco.allPrefabs)
