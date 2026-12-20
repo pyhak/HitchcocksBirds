@@ -85,6 +85,16 @@ static class SettingsTests
         }
     }
 
+    static void ProfileNames()
+    {
+        T.Eq("conservative", Settings.Load(null, None).Profile, "defaults");
+        var all = new[] { "arrival=on", "entry=on", "sources=on", "flocks=on", "scouts=on", "bloodmoon=on" };
+        T.Eq("all-birds", Settings.Load(all, None).Profile, "all");
+        T.True(Settings.Load(all, None).Summary().Contains("profile=all-birds"), "in summary");
+        T.Eq("custom", Settings.Load(new[] { "sources=on" }, None).Profile, "custom");
+        T.Eq("off", Settings.Load(new[] { "enabled=off" }, None).Profile, "off");
+    }
+
     static void SourcesDoesNotEnableBloodMoon()
     {
         var s = Settings.Load(new[] { "sources = on", "bloodmoon = off" }, None);

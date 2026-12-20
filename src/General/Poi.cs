@@ -71,6 +71,7 @@ namespace HitchcocksBirds.General
             Optional("routes", Config.Current.NeedRoutes, Sources.Install);
             Optional("waves", Config.Current.NeedWaves, Flocks.Install);
             Optional("attacklog", Config.Current.UseBloodMoon, AttackLog.Install);
+            Optional("census", true, Census.Install);   // logging only: new non-bird enemies per route, profile tooltip
         }
 
         internal const string OptionalPrefix = "pyhak.hitchcocksbirds.general.";

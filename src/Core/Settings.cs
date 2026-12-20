@@ -130,6 +130,18 @@ namespace HitchcocksBirds.Core
         internal bool NeedRoutes { get { return UseSources || UseBloodMoon; } }
         internal bool NeedWaves { get { return UseFlocks || UseScouts; } }
 
+        // Named after the shipped profile files: all-birds = profiles/all-birds-test.cfg, conservative = shipped cfg.
+        internal string Profile
+        {
+            get
+            {
+                if (!Enabled) return "off";
+                bool all = UseGeneral && UseArrival && UseEntry && UseSources && UseFlocks && UseScouts && UseBloodMoon;
+                bool none = !UseArrival && !UseEntry && !UseSources && !UseFlocks && !UseScouts && !UseBloodMoon;
+                return all ? "all-birds" : UseGeneral && none ? "conservative" : "custom";
+            }
+        }
+
         internal string Summary()
         {
             if (!Enabled) return "source=" + Source + " enabled=off (no patches)";
@@ -142,7 +154,7 @@ namespace HitchcocksBirds.Core
             (UseFlocks ? on : off).Add("flocks");
             (UseScouts ? on : off).Add("scouts");
             (UseBloodMoon ? on : off).Add("bloodmoon");
-            return "source=" + Source + " enabled=on modules=" + string.Join(",", on.ToArray()) +
+            return "source=" + Source + " enabled=on profile=" + Profile + " modules=" + string.Join(",", on.ToArray()) +
                    " off=" + string.Join(",", off.ToArray()) +
                    " unsupported=multiplayer-clients(E8) errors=" + Errors.Count;
         }
