@@ -89,6 +89,21 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | Final offline regression ([#5](https://github.com/pyhak/HitchcocksBirds/issues/5)) | PASS | `bash tools/check.sh`: shell syntax, Python, mod build, C# 129/129. Runtime aggregate gate pending at owner's instruction. |
 | Alpha.2 package | PASS (build) | `bash tools/package.sh 0.1.0-alpha.2` twice produced identical SHA-256 `cd00dd36634a1f8bcc370f0a3d862b2457e6ae2bfcb0e5d1759fcc40194c3957`. Seven expected mod files, no game originals. Exact ZIP awaits runtime verification. |
 
+## Co-op alpha (WORK.md 20.12.2026, MP1–MP4 + E5.5 + E10.2)
+
+ZIP: `build/HitchcocksBirds-0.1.0-alpha.2-coop.zip`, SHA-256 `0dba66926d4354436034021bfae93d9e7212fabc7159ec082bf168714cca2ee9` (identical over two builds; `bash tools/package.sh --coop 0.1.0-alpha.2`). Normal alpha.2 ZIP unchanged (`cd00dd36…`). Guide: [COOP.md](COOP.md).
+
+| Item | Status | Evidence |
+|---|---|---|
+| MP1 one ZIP | PASS | cfg = all-birds (7 modules incl. `scouts = on`), clean unzip, all XML parse, DLL without local paths, menu PNG = git blob 6f5f15a5; isolated host trial loaded exactly this ZIP, `[HB] config … profile=all-birds … errors=0` |
+| MP2 audit | PASS (static) + fixes | host-only guards confirmed; fixed: tree support no longer depends on host-camera models, client never writes POI file, Guidance cleanup, disconnected raid target, calmed reset. Documented: guest marker, guest quest before rally (stale journal on host), sound sync unverified |
+| MP3 COOP.md | PASS | Linux/Windows install, EAC off, host Server tab names from the installed build (Server Enabled/Visibility/EAC Protected/Crossplay/Game Password/Max Players), Join a Game → Friends / Connect to IP, log check, back to normal play |
+| MP4 two players | PENDING (owner + friends) | no second client here; checklist in COOP.md / WORK.md MP4 |
+| E10.2 main menu | PASS (host) | screenshots: first main menu and return from world show the picture, buttons readable, also on Play Game sub-pages; friend's client PENDING |
+| E6.6 scout cry | PASS (SP, earlier) | `scout cry … sound=zombiefemalescoutalert`; host→guest audibility PENDING |
+| E5.5 loot bags | PASS (forced roll, host) | `death id=185 original=zombieBusinessMan baseProb=0.04` → `bag=EntityLootContainerRegular`; 4/4 forced bags (Burnt, SteveCrawler, Janitor); snake-origin POI bird baseProb 0; profile file reloaded (`load profiles=74`). Not forced: natural 4% roll, saved-entity death after reload, guest-kill bag visibility PENDING |
+| E6.5 tree polish | ON HOLD | scale-aware branch filter + settle retry committed (b70baf6); reject counters (db0bc23) |
+
 ## Next
 
 1. **Claude runtime handoff:** the owner requested no further Codex game launches. Follow [ALPHA-TEST.md](ALPHA-TEST.md) with the exact alpha.2 ZIP, limit each failed scenario to two attempts and record actual evidence. All Codex-started game and input processes stopped.
