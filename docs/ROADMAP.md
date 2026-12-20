@@ -103,7 +103,7 @@ Every numbered task has a bounded deliverable and acceptance criteria (AC). Buil
 - Escalate only if an actual design conflict, save corruption risk, destructive change, missing permissions or incompatible game API cannot be solved safely. Otherwise choose reversible defaults as above, record them and continue. If token limit approaches, commit and push safe checkpoint; next agent resumes from ledger without requiring review.
 
 
-## E10 – Atmosfäär ja peamenüü (20.12.2026, pärast SP alpha põhikontrolle)
+## E10 – Atmosfäär ja peamenüü (20.12.2026, E10.2 on kohustuslik juba esimeses MP1 sõprade proovipaketis, E10.1 hiljem)
 
 Autori soovid. R1–R6 tööjärg jätkub muutmata. Allpool olevad tehnilised valikud on ettepanekud.
 
