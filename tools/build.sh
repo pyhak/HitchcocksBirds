@@ -24,6 +24,7 @@ fi
 install -m644 ModInfo.xml HitchcocksBirds.cfg "$out/"
 # E5.2 bird tier classes, generated from the installed game data (never committed).
 mkdir "$out/Config"
-python3 -B tools/gen_classes.py "$GAME_DIR/Data/Config/entityclasses.xml" "$out/Config/entityclasses.xml" >&2
-[[ -s "$out/$dll" && -s "$out/Config/entityclasses.xml" && $(find "$out" -mindepth 1 -printf '%P\n' | LC_ALL=C sort) == Config$'\n'Config/entityclasses.xml$'\n'"$dll"$'\n'HitchcocksBirds.cfg$'\n'ModInfo.xml ]]
+python3 -B tools/gen_classes.py "$GAME_DIR/Data/Config/entityclasses.xml" "$out/Config/entityclasses.xml" \
+    "$GAME_DIR/Data/Config/items.xml" "$out/Config/items.xml" >&2
+[[ -s "$out/$dll" && -s "$out/Config/entityclasses.xml" && $(find "$out" -mindepth 1 -printf '%P\n' | LC_ALL=C sort) == Config$'\n'Config/entityclasses.xml$'\n'Config/items.xml$'\n'"$dll"$'\n'HitchcocksBirds.cfg$'\n'ModInfo.xml ]]
 echo "$out"

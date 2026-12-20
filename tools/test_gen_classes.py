@@ -45,5 +45,43 @@ class GenTests(unittest.TestCase):
         self.assertEqual((c.get("name"), c.get("extends")), ("hbVultureFeral", "animalZombieVulture"))
 
 
+ITEMS = """<items>
+<item name="meleeHandAnimalZombieVultureRadiated"><property class="Action1"><property name="Magazine_items" value="ammoProjectileVultureVomit"/></property></item>
+<item name="ammoProjectileVultureVomit"><property class="Action1"><property name="DamageEntity" value="8"/><property name="DamageBlock" value="20"/></property></item>
+<item name="ammoProjectileZombieVomit"><property class="Action1"><property name="DamageEntity" value="15"/><property name="DamageBlock" value="100"/></property></item>
+<item name="ammoProjectileZombieVomitRadiated"><property name="Extends" value="ammoProjectileZombieVomit"/><property class="Action1"><property name="DamageEntity" value="25"/><property name="DamageBlock" value="240"/></property></item>
+</items>"""
+
+
+class AttackTests(unittest.TestCase):
+    def table(self, text):
+        with tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False) as f:
+            f.write(text)
+        try:
+            return g.attacks(f.name)
+        finally:
+            os.unlink(f.name)
+
+    def test_ranked_verified_projectiles(self):
+        t, notes = self.table(ITEMS)
+        self.assertEqual(t["Infernal"], ("ammoProjectileZombieVomitRadiated", 25, 240))
+        self.assertEqual(t["Charged"], ("ammoProjectileZombieVomit", 15, 100))
+        self.assertIn("optional missing ammoProjectileZombieVomitFeral", notes)
+
+    def test_missing_hand_keeps_inherited(self):
+        t, notes = self.table("<items/>")
+        self.assertEqual(t, {})
+        self.assertTrue(notes)
+
+    def test_hand_items_and_class_reference(self):
+        t, _ = self.table(ITEMS)
+        items = ET.fromstring(g.render_items(t).split("\n", 1)[1])
+        names = [i.get("name") for i in items.iter("item")]
+        self.assertEqual(names, ["hbHandVultureCharged", "hbHandVultureInfernal"])
+        cls = ET.fromstring(g.render([("hbVultureInfernal", "animalZombieVultureRadiated", 200, 1000)], t).split("\n", 1)[1])
+        hand = [q.get("value") for q in cls.iter("property") if q.get("name") == "HandItem"]
+        self.assertEqual(hand, ["hbHandVultureInfernal"])
+
+
 if __name__ == "__main__":
     unittest.main()
