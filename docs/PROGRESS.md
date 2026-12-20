@@ -71,24 +71,24 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 |---|---|---|---|
 | 1 Name + package | PASS: `Hitchcock's Birds`, ID `HitchcocksBirds` 0.1.0, `build/HitchcocksBirds-0.1.0-alpha.1.zip` reproducible (SHA-256 identical over 2 builds), trial `--zip` loaded exactly it (`Loaded Mod: HitchcocksBirds (0.1.0)`), old-ID guard | README | cf822b5 |
 | 2 R1 last resort | PASS: checked column top → outside cell → vanilla-false defer; runtime Air 9, defer 0 created, resume 6 New | [report](reports/A2-R1-last-resort.md) | (this commit) |
-| 3 Performance | PASS: per-volume EarlyRadius (default 80); p95 80→19 ms, 50→16–17 ms, vanilla 14 ms, vanilla+85 awake zombies 37–41 ms; 50 not default until a visual check | [report](reports/A3-perf.md) | (this commit) |
+| 3 Performance | PASS: per-volume EarlyRadius (default 80); p95 80→19 ms, 50→16–17 ms, vanilla 14 ms, vanilla+85 awake zombies 37–41 ms; 50 not default until a visual check | [report](reports/A3-perf.md) | 71ce383 |
+| 4 R5 + hordes | PARTIAL: Clear at 0–12 blocks with an active quest PASS (7 roof birds shot from outside, `ClearSleepers=True ReturnToNPC=True`); Blood Moon vomit **shots** logged, vomit impact not seen; maxAlive 77–84 vs 8–17 actual spawns; E3.3 marker BLOCKED ×3 (point ≠ volume centre, fix in code); glass entry at normal time and natural wandering horde NOT RUN | [report](reports/A4-A5-runtime.md) | (this commit) |
+| 5 Test profile | PASS: `profiles/all-birds-test.cfg` (all 7 modules) and `profiles/conservative.cfg` (= shipped) in the ZIP; `trial.sh --cfg`; combined run in 4 new worlds, 0 config errors; owner sheet `docs/ALPHA-TEST.md` | [report](reports/A4-A5-runtime.md) | (this commit) |
 
 ## Next
 
-R1–R6 are done as far as possible without the owner (see the table above and `docs/RELEASE-CHECKLIST.md`). Still open:
+Alpha steps 1–5 done (see the table). Next, from WORK.md 20.12.2026 in this order:
 
-1. **E3.3 marker, 3rd attempt with the corrected runbook:**
-   - Run `newgame.sh --general --quest --arrival --entry`.
-   - `givequest tier1_clear`, then `tp 246 39 -857`. Mouse moves `140 215`, `0 250`, `130 0`, `-95 -90`, `277 187`, `-60 -30`, `-200 -150`, then `k 18`.
-   - **Stay within the POI**: use the side yard `262 39 -876` and the backyard `247 39 -845`. Do not use `-900`/`-920`, which fail stay-within.
-   - Kill all birds except one and look for `[HB.E3.3] reveal`.
-2. **Peaceful glass entry:** `--entry` only, with the player behind a 2-high glass window (a staged hut).
-3. **Native wandering:** a natural night horde (the wandering schedule) instead of `spawnwandering`.
-4. **Owner:**
-   - Trader-issued Clear and Fetch+Clear with the reward (playtest).
-   - Alpha name and version: suggested `Hitchcock's Birds` / ID `HitchcocksBirds` / `0.1.0` (package `0.1.0-alpha.1`). The folder rename affects `trial.sh`, `package.sh` and the README, but not the save file (`HitchcocksBirds-perches.txt`) or the cfg (read from the mod folder).
-   - Whether early population is narrowed (p95 +3.5–4 ms with 70 birds on a town tile).
-5. **Later (R7):** dedicated server, animal fights.
+1. **Alpha priority – wandering zombies** (owner saw humanoid zombies with the bird profile):
+   - Log the loaded profile and every new non-bird enemy (class, source, new vs from save).
+   - Check day/night biome singles, streets outside POIs, territorial spawns and a real natural wandering horde.
+   - Fix leaks at creation time. Acceptance: a real horde, bird replacement with no double flock, 0 new humanoid zombies from checked sources.
+2. **E3.3 marker:** runtime check of the quest-POI-first fix (in the same combined run).
+3. **E6.5 nature birds:** biome singles 1:1 as birds (35% tree, 30% pole/fence/wreck/rock, 25% circling, 10% hopping).
+4. **E6.6 Screamer sound** for the scout (if simple), **raw eggs** 75% dysentery.
+5. Peaceful glass entry with real glass at normal time; Blood Moon vomit impact path.
+6. **Owner:** trader Clear and Fetch+Clear with reward (`docs/ALPHA-TEST.md`).
+7. **Later (R7):** dedicated server, animal fights.
 
 **Runbook additions:**
 - Blood Moon: `giveselfxp 20000` first; vanilla does not target a level-1 player.

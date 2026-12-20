@@ -39,12 +39,17 @@ namespace HitchcocksBirds.General
         {
             var deco = GameManager.Instance.GetDynamicPrefabDecorator();
             if (deco == null) return null;
-            var p = deco.GetPrefabFromWorldPos(Mathf.FloorToInt(point.X), Mathf.FloorToInt(point.Z));
-            if (p != null && p.sleeperVolumes != null && p.sleeperVolumes.Count > 0) return p;
+            // The quest's own POI first: at the marker point another prefab can win (seen: a neighbour with one
+            // volume 88 m away). GetPrefabFromWorldPos matches the exact bounding-box corner only; ...Inside tests
+            // containment.
             Vector3 poi;
             var q = o != null ? o.OwnerQuest : null;
-            if (q == null || !q.GetPositionData(out poi, Quest.PositionDataTypes.POIPosition)) return p;
-            return deco.GetPrefabFromWorldPos(Mathf.FloorToInt(poi.x) + 1, Mathf.FloorToInt(poi.z) + 1) ?? p;
+            if (q != null && q.GetPositionData(out poi, Quest.PositionDataTypes.POIPosition))
+            {
+                var own = deco.GetPrefabFromWorldPosInside(Mathf.FloorToInt(poi.x) + 1, Mathf.FloorToInt(poi.z) + 1);
+                if (own != null && own.sleeperVolumes != null && own.sleeperVolumes.Count > 0) return own;
+            }
+            return deco.GetPrefabFromWorldPosInside(Mathf.FloorToInt(point.X), Mathf.FloorToInt(point.Z));
         }
 
         static P3? BirdAt(P3 point, ObjectiveClearSleepers o)

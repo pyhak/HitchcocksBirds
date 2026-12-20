@@ -21,9 +21,10 @@ The profile files are in the repo and in the ZIP (`HitchcocksBirds/profiles/`). 
 - To remove the mod: delete `Mods/HitchcocksBirds/`. Saves still load; this was tested.
 
 ## Known risks in the all-birds profile
-- **Wandering hordes:** conversion was never observed in game (`spawnwandering` gave no horde). If a normal night horde arrives as zombies, note it.
+- **Wandering zombies and hordes:** not yet fully converted. Single humanoid zombies and a natural night horde can still appear; this is the next task. Note the time, place and zombie type.
 - **Peaceful glass entry** (`entry`): the shared opening code is verified only during Blood Moon. Outside Blood Moon, a bird going through a window has not been seen yet.
-- **Blood Moon ranged birds:** radiated, charged and infernal birds use vanilla vomit projectiles. Melee hits on blocks are verified; spitting at blocks or the player is not yet.
+- **Blood Moon ranged birds:** radiated, charged and infernal birds shoot vanilla vomit projectiles (shots seen in the log). Melee hits on blocks are verified; the damage of the vomit on blocks is not yet.
+- **Quest marker:** when few birds are left, the marker can stay on a fixed point instead of following a moving bird (fix in this build, not yet confirmed in game).
 - **Flock birds count as vanilla enemies:** while a flock is alive, biome spawns can be fewer. Flocks wait during Blood Moon and while a native horde is alive.
 - **Performance:**
   - With about 80 birds on a town tile, the p95 frame time rises by about 4 ms.
