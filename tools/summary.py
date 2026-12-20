@@ -23,7 +23,7 @@ def startup(log, mode=None):
     mods = re.findall(r"Loaded Mod: (\S+)", log)
     order = ["Version: V 3.5.0 (b16)", "Overriding default user data path to ",
              "Not started with EAC", "Loaded Mod: TFP_Harmony",
-             "Loaded Mod: HitchcocksBirdsDiagnostics", "[Harmony] Init done",
+             "Loaded Mod: HitchcocksBirds", "[Harmony] Init done",
              "[HB.E1a] ready hooks=12/12", "[MODS] Loading done"]
     offset = 0
     for marker in order:
@@ -31,11 +31,11 @@ def startup(log, mode=None):
         if index < 0:
             return None, "STARTUP FAILED"
         offset = index + len(marker)
-    if (paths != ["/trial/user"] or mods != ["TFP_Harmony", "HitchcocksBirdsDiagnostics"]
+    if (paths != ["/trial/user"] or mods != ["TFP_Harmony", "HitchcocksBirds"]
             or "Undead-Water-III" in log or "[HB.E1a] skip=" in log
             or re.search(r"\bstarted with EAC", log.replace("Not started with EAC", ""), re.I)):
         return None, "STARTUP FAILED"
-    result = ["STARTUP OK | b16 | data OK | EAC off | TFP_Harmony + HitchcocksBirdsDiagnostics | 12/12"]
+    result = ["STARTUP OK | b16 | data OK | EAC off | TFP_Harmony + HitchcocksBirds | 12/12"]
     if mode is not None:
         modes = re.findall(r"\[HB.E1b\] (vanilla|prototype|disabled)\s*$", log[:offset], re.M)
         if modes != [mode] or mode not in ("vanilla", "prototype"):

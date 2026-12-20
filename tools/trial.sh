@@ -25,6 +25,7 @@ production=0
 hbconfig=
 perf=0
 uninstalled=0
+zip=
 while (( $# )); do
     case $1 in
         --resume) resume=${2:?Pass existing run path}; shift 2 ;;
@@ -42,6 +43,7 @@ while (( $# )); do
         --production) production=1; shift ;;
         --perf) perf=1; shift ;;
         --uninstalled) uninstalled=1; shift ;;
+        --zip) zip=$(realpath -e -- "${2:?Pass the alpha ZIP}"); shift 2 ;;
         --config) hbconfig=${2:?Pass key=value;...}; shift 2 ;;
         *) break ;;
     esac
@@ -61,7 +63,17 @@ if (( $# == 0 )); then
     roots=("${TEST_PARENT:-$HOME/dev}"/hb-e1a.????????)
     [[ ${#roots[@]} == 1 && -d ${roots[0]} ]] ||
         { echo 'Expected one existing stage. See docs/E1a.md.' >&2; exit 1; }
-    package=$(bash tools/build.sh)
+    if [[ -n $zip ]]; then
+        # Load exactly this ZIP: unpack its single top folder HitchcocksBirds/ into a fresh build/package.*
+        mkdir -p build
+        package=$(mktemp -d "$PWD/build/package.XXXXXXXX")
+        unpack=$(mktemp -d "$PWD/build/unzip.XXXXXXXX")
+        python3 -B -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); n=z.namelist(); assert n and all(x.startswith("HitchcocksBirds/") and ".." not in x for x in n), n; z.extractall(sys.argv[2])' "$zip" "$unpack"
+        cp -r "$unpack/HitchcocksBirds/." "$package/"; rm -rf "$unpack"
+        echo "ZIP $(sha256sum "$zip" | cut -d' ' -f1) $(basename "$zip")"
+    else
+        package=$(bash tools/build.sh)
+    fi
     set -- "${roots[0]}" "$package"
 fi
 root=$(realpath -e -- "${1:?Pass stage root}")
@@ -69,8 +81,8 @@ pkg=$(realpath -e -- "${2:?Pass build package}")
 original=$(realpath -e -- "${GAME_DIR:?Set GAME_DIR}")
 home=$(realpath -e -- "${HOME:?}")
 game=$root/game
-mod=HitchcocksBirdsDiagnostics
-dll=HitchcocksBirds.Diagnostics.dll
+mod=HitchcocksBirds
+dll=HitchcocksBirds.dll
 [[ $root == */hb-e1a.???????? && -O $root && $(stat -c %a "$root") == 700 ]]
 [[ -d $root/home && -d $root/user && -x $game/7DaysToDie.x86_64 ]]
 [[ $pkg == "$PWD"/build/package.???????? && -s $pkg/$dll ]]
@@ -81,8 +93,8 @@ done
 [[ "$home/" != "$root/"* && ! "$game" -ef "$original" ]]
 unsafe=$(find "$game" "$pkg" \( -type l -o -type f -links +1 \) -print -quit)
 [[ -z $unsafe ]]
-[[ $(ls -A "$game/Mods" | LC_ALL=C sort) == $'0_TFP_Harmony\nHitchcocksBirdsDiagnostics' ]]
-[[ $(find "$pkg" -mindepth 1 -printf '%P\n' | LC_ALL=C sort) == Config$'\n'Config/entityclasses.xml$'\n'Config/items.xml$'\n'"$dll"$'\n'HitchcocksBirds.cfg$'\n'ModInfo.xml ]]
+[[ $(ls -A "$game/Mods" | LC_ALL=C sort) == $'0_TFP_Harmony\nHitchcocksBirds' ]]
+[[ $(find "$pkg" -mindepth 1 -printf '%P\n' | LC_ALL=C sort) == Config$'\n'Config/entityclasses.xml$'\n'Config/items.xml$'\n'HitchcocksBirds.cfg$'\n'"$dll"$'\n'ModInfo.xml ]]
 cmp ModInfo.xml "$pkg/ModInfo.xml"
 cmp "$original/7DaysToDie.x86_64" "$game/7DaysToDie.x86_64"
 cmp "$original/UnityPlayer.so" "$game/UnityPlayer.so"

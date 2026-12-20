@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xml>
-  <Name value="HitchcocksBirdsDiagnostics"/>
-  <DisplayName value="Hitchcock's Birds – E1a"/>
-  <Description value="Opt-in vanilla sleeper observations"/>
-  <Author value="HitchcocksBirds"/>
+  <Name value="HitchcocksBirds"/>
+  <DisplayName value="Hitchcock's Birds"/>
+  <Description value="Sleeper, horde and Blood Moon zombies become birds that perch outside on roofs (single-player alpha)"/>
+  <Author value="pyhak"/>
   <Version value="0.1.0"/>
+  <Website value="https://github.com/pyhak/HitchcocksBirds"/>
   <SkipWithAntiCheat value="true"/>
 </xml>

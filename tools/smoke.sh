@@ -4,7 +4,7 @@ set -euo pipefail
 root=$(realpath -e -- "${1:?Pass fresh stage path}")
 [[ "$root" == */hb-e1a.???????? && -d "$root/user" && -d "$root/home" ]]
 [[ ! -e "$root/client.log" && -z "$(find "$root/home" "$root/user" -mindepth 1 -print -quit)" ]]
-[[ "$(ls -A "$root/game/Mods" | LC_ALL=C sort)" == $'0_TFP_Harmony\nHitchcocksBirdsDiagnostics' ]]
+[[ "$(ls -A "$root/game/Mods" | LC_ALL=C sort)" == $'0_TFP_Harmony\nHitchcocksBirds' ]]
 [[ -z "$(find "$root" \( -type l -o -type f -links +1 \) -print -quit)" ]]
 ulimit -c 0
 exec timeout -k 5 20 bwrap --die-with-parent --new-session --unshare-pid --unshare-ipc \

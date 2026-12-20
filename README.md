@@ -1,21 +1,21 @@
-# HitchcocksBirds
+# Hitchcock's Birds
 
 A 7 Days to Die mod (tested on V3.5.0 b16, Linux, single player) in which the undead become vultures. Zombies placed in POIs become birds that sit on roofs and other outdoor perches. They are visible before you arrive and wake up and attack the way vanilla sleepers do. Trader Clear jobs still work, and the last-enemy marker points at the bird.
 
-Status: development. No public release. See `docs/ROADMAP.md`, `docs/PROGRESS.md` and the reports in `docs/reports/`.
+Status: **local single-player alpha `0.1.0-alpha.1`**, not published. Mod ID `HitchcocksBirds`, ModInfo version `0.1.0`. See `docs/ROADMAP.md`, `docs/PROGRESS.md` and the reports in `docs/reports/`.
 
-## Install (isolated profile recommended)
+## Install (start a new game; back up your saves)
 
-1. Build: `bash tools/build.sh`. It needs the installed game and Mono `mcs`; see `tools/env.sh`. The package directory contains:
-   - `HitchcocksBirds.Diagnostics.dll`
+1. Build the package: `bash tools/package.sh`. It needs the installed game and Mono `mcs`; see `tools/env.sh`. The result is `build/HitchcocksBirds-0.1.0-alpha.1.zip` with one folder `HitchcocksBirds/`:
+   - `HitchcocksBirds.dll`
    - `ModInfo.xml`
    - `HitchcocksBirds.cfg`
-   - `Config/entityclasses.xml` and `Config/items.xml`, both generated from your installed game data at build time
-2. Copy the package directory to `Mods/HitchcocksBirdsDiagnostics/` in your user data folder. Do not put it into the game installation.
-3. Start the game with EAC off. The mod uses Harmony (`0_TFP_Harmony`).
-4. The log shows one line: `[HB] config source=file enabled=on modules=… errors=0`.
-
-`bash tools/package.sh` prints the package files with SHA-256 checksums.
+   - `Config/entityclasses.xml` and `Config/items.xml`, generated from your installed game data
+   The script prints the SHA-256 of every file and of the ZIP. Building twice gives the same ZIP.
+2. Unpack the ZIP into the `Mods/` folder of your 7 Days to Die user data folder. The result is `Mods/HitchcocksBirds/ModInfo.xml`. Do not install into the game installation.
+3. **Upgrading from a pre-alpha build:** delete `Mods/HitchcocksBirdsDiagnostics/`. If both folders are present, the mod stays off and logs `[HB] old copy HitchcocksBirdsDiagnostics is also installed`. The cfg format and the save file (`HitchcocksBirds-perches.txt` in the save folder) are unchanged.
+4. Start the game with EAC off. The mod uses Harmony (`0_TFP_Harmony`).
+5. The log shows `[HB] config source=file enabled=on modules=… errors=0`.
 
 ## Settings (`HitchcocksBirds.cfg`)
 

@@ -5,7 +5,7 @@ START = """Version: V 3.5.0 (b16)
 Overriding default user data path to /trial/user
 Not started with EAC
 Loaded Mod: TFP_Harmony
-Loaded Mod: HitchcocksBirdsDiagnostics
+Loaded Mod: HitchcocksBirds
 [Harmony] Init done
 [HB.E1a] ready hooks=12/12
 [MODS] Loading done

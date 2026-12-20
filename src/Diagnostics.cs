@@ -26,8 +26,17 @@ namespace HitchcocksBirds
         static int hooks;
         static Harmony harmony;
 
+        internal const string OldId = "HitchcocksBirdsDiagnostics";
+
         public void InitMod(Mod mod)
         {
+            // The pre-alpha folder used the ID HitchcocksBirdsDiagnostics. Both loaded = two sets of patches on
+            // the same methods: refuse to start and say which folder to delete.
+            if (ModManager.ModLoaded(OldId))
+            {
+                Log.Error("[HB] old copy " + OldId + " is also installed – Hitchcock's Birds stays off. Delete Mods/" + OldId + " and restart.");
+                return;
+            }
             General.Config.Load(mod != null ? mod.Path : null);
             General.Perf.Start(Environment.GetEnvironmentVariable("HB_PERF") == "1");
             if (General.Config.Current.Enabled) General.Poi.Install(new Harmony("pyhak.hitchcocksbirds.general"));

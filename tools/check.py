@@ -5,7 +5,7 @@ import sys
 
 log = Path(sys.argv[1]).read_text(errors="replace").splitlines()
 mods = [m[1] for line in log if (m := re.search(r"Loaded Mod: (\S+)", line))]
-if mods != ["TFP_Harmony", "HitchcocksBirdsDiagnostics"]:
+if mods != ["TFP_Harmony", "HitchcocksBirds"]:
     sys.exit("Unexpected or missing mod")
 expected = ["Overriding default user data path to /test/user", "Not started with EAC",
             "[Harmony] Init done", "[HB.E1a] ready hooks=12/12", "[MODS] Loading done"]
