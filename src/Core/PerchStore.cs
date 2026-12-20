@@ -54,7 +54,13 @@ namespace HitchcocksBirds.Core
             slots = 0;
             error = null;
             var lines = (text ?? "").Split('\n');
-            if (lines.Length < 2 || lines[0].TrimEnd('\r') != Header) { error = "header"; return false; }
+            var head = lines[0].TrimEnd('\r');
+            if (head != Header)
+            {
+                error = head.StartsWith("HB-PERCHES ", StringComparison.Ordinal) ? "version " + head.Substring(11) : "header";
+                return false;
+            }
+            if (lines.Length < 2) { error = "header"; return false; }
             var parsed = new List<string[]>();
             int count = -1;
             for (int i = 1; i < lines.Length; i++)
@@ -121,8 +127,13 @@ namespace HitchcocksBirds.Core
             }
             if (File.Exists(path))
             {
-                if (File.Exists(bak)) File.Delete(bak);
-                File.Move(path, bak);
+                // E8.4: an unreadable main file must not replace a good backup: keep it aside for diagnosis.
+                string error;
+                int n;
+                bool valid = Read(File.ReadAllText(path, Encoding.UTF8), new PoiRegistry<SlotState>(), null, 0, out n, out error);
+                string aside = valid ? bak : path + ".corrupt";
+                if (File.Exists(aside)) File.Delete(aside);
+                File.Move(path, aside);
             }
             File.Move(tmp, path);
         }
@@ -133,20 +144,27 @@ namespace HitchcocksBirds.Core
         {
             slots = 0;
             source = "none";
-            foreach (var candidate in new[] { path, path + ".bak" })
+            // E8.4: main, then a complete temp file (crash between the two renames: newest state), then backup.
+            var rejected = new List<string>();
+            var names = new[] { "main", "temp", "backup" };
+            var files = new[] { path, path + ".tmp", path + ".bak" };
+            for (int k = 0; k < files.Length; k++)
             {
-                if (!File.Exists(candidate)) continue;
+                if (!File.Exists(files[k])) continue;
                 string error;
                 var probe = new PoiRegistry<SlotState>();
-                if (!Read(File.ReadAllText(candidate, Encoding.UTF8), probe, world, now, out slots, out error))
+                if (!Read(File.ReadAllText(files[k], Encoding.UTF8), probe, world, now, out slots, out error))
                 {
-                    source = (candidate == path ? "main" : "backup") + "-rejected:" + error;
+                    rejected.Add(names[k] + "-rejected:" + error);
                     continue;
                 }
-                Read(File.ReadAllText(candidate, Encoding.UTF8), registry, world, now, out slots, out error);
-                source = candidate == path ? "main" : "backup";
+                Read(File.ReadAllText(files[k], Encoding.UTF8), registry, world, now, out slots, out error);
+                rejected.Insert(0, names[k]);
+                source = string.Join(",", rejected.ToArray());
                 return true;
             }
+            slots = 0;
+            if (rejected.Count > 0) source = string.Join(",", rejected.ToArray());
             return false;
         }
 

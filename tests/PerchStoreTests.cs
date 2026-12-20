@@ -83,7 +83,7 @@ static class PerchStoreTests
             File.WriteAllText(path, text.Substring(0, 20));            // interrupted/corrupt main
             var r = new PoiRegistry<SlotState>();
             T.True(PerchStore.Load(path, r, W, 0, out slots, out source), "backup used");
-            T.Eq("backup", source, "source");
+            T.True(source.StartsWith("backup,main-rejected:"), "source with reason: " + source);
             T.Eq(3, slots, "slots from backup");
         }
         finally { Directory.Delete(dir, true); }
@@ -97,5 +97,48 @@ static class PerchStoreTests
         int slots; string error;
         T.True(PerchStore.Read(PerchStore.Write(r.All), new PoiRegistry<SlotState>(), "a b c", 0, out slots, out error), "read " + error);
         T.Eq(1, slots, "one slot");
+    }
+
+    static void CrashBetweenRenamesUsesCompleteTemp()
+    {
+        var dir = Dir();
+        try
+        {
+            var path = Path.Combine(dir, PerchStore.FileName);
+            var text = PerchStore.Write(Sample().All);
+            File.WriteAllText(path + ".bak", "HB-PERCHES 1\nend 0\n");    // older, empty state
+            File.WriteAllText(path + ".tmp", text);                          // newest, complete
+            int slots; string source;
+            var r = new PoiRegistry<SlotState>();
+            T.True(PerchStore.Load(path, r, W, 0, out slots, out source), "loaded");
+            T.Eq("temp", source, "temp preferred over older backup");
+            T.Eq(3, slots, "newest slots");
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    static void CorruptMainNeverReplacesGoodBackup()
+    {
+        var dir = Dir();
+        try
+        {
+            var path = Path.Combine(dir, PerchStore.FileName);
+            var text = PerchStore.Write(Sample().All);
+            PerchStore.Save(path, text);
+            PerchStore.Save(path, text);                         // good main + good backup
+            File.WriteAllText(path, "garbage");
+            PerchStore.Save(path, text);
+            T.True(File.Exists(path + ".corrupt"), "corrupt kept aside");
+            int slots; string error;
+            T.True(PerchStore.Read(File.ReadAllText(path + ".bak"), new PoiRegistry<SlotState>(), W, 0, out slots, out error), "backup still good");
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    static void VersionMismatchIsNamed()
+    {
+        int slots; string error;
+        T.False(PerchStore.Read("HB-PERCHES 2\nend 0\n", new PoiRegistry<SlotState>(), W, 0, out slots, out error), "rejected");
+        T.Eq("version 2", error, "diagnostic");
     }
 }
