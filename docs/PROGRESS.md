@@ -43,7 +43,8 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E6.4 | BLOCKED-RUNTIME (desktop locked); batched with E5 gate | – | – |
 | E7.1 | PASS (offline), PENDING-RUNTIME, opt-in `bloodmoon` | [report](reports/E7.1.md); stage mix from vanilla data | a28b2bf |
 | E7.2 | PASS (offline), PENDING-RUNTIME | [report](reports/E7.2.md); generated hand items | a87074e |
-| E7.3 | PASS (offline), PENDING-RUNTIME | [report](reports/E7.3.md); C# 101/101 | (this commit) |
+| E7.3 | PASS (offline), PENDING-RUNTIME | [report](reports/E7.3.md); C# 101/101 | 367ea84 |
+| Gate E5–E7 pass 1 | PARTIAL: config, biome suppress, scout→flock, flock cleanup PASS; Blood Moon/wandering not observed | [report](reports/gate-E5-E7-pass1.md) | (this commit) |
 
 ## Next
 

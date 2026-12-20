@@ -118,7 +118,7 @@ namespace HitchcocksBirds.Core
             (General && (BloodMoon || Sources) ? on : off).Add("bloodmoon");
             return "source=" + Source + " enabled=on modules=" + string.Join(",", on.ToArray()) +
                    " off=" + string.Join(",", off.ToArray()) +
-                   " unsupported=base-attack(E7.3),multiplayer-clients(E8) errors=" + Errors.Count;
+                   " unsupported=multiplayer-clients(E8) errors=" + Errors.Count;
         }
     }
 }
