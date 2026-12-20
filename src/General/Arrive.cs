@@ -18,7 +18,8 @@ namespace HitchcocksBirds.General
     {
         const string Tag = "[HB.E4.3] ";
         const double RestDelay = 15.0, Check = 1.0;
-        static readonly bool Enabled = Environment.GetEnvironmentVariable("HB_ARRIVAL") == "1";
+        static readonly bool Enabled = Environment.GetEnvironmentVariable("HB_ARRIVAL") == "1" || Entry.Enabled;
+        static readonly bool Arrivals = Environment.GetEnvironmentVariable("HB_ARRIVAL") == "1";
 
         sealed class Flight
         {
@@ -31,6 +32,7 @@ namespace HitchcocksBirds.General
             internal double Last;
             internal bool Replanned;
             internal string Kind;
+            internal Action<EntityAlive> Done;   // null: land and sleep on the perch
         }
 
         static readonly Dictionary<SlotKey, List<Cell>> pending = new Dictionary<SlotKey, List<Cell>>();
@@ -61,7 +63,7 @@ namespace HitchcocksBirds.General
         // Called from Spawner.Choose for New/Crowded allocations. May move the spawn position.
         internal static void Prepare(World w, SlotKey slot, Cell perch, ref Vector3 position)
         {
-            if (!Enabled) return;
+            if (!Arrivals) return;
             try
             {
                 Bind(w);
@@ -94,17 +96,20 @@ namespace HitchcocksBirds.General
             Begin(bird, slot, path, "arrival");
         }
 
-        static void Begin(EntityAlive b, SlotKey slot, List<Cell> cells, string kind)
+        internal static bool Flying(int id) { return flights.ContainsKey(id); }
+
+        internal static void Begin(EntityAlive b, SlotKey slot, List<Cell> cells, string kind, Action<EntityAlive> done = null)
         {
             var path = new List<Vector3>();
             for (int i = 1; i < cells.Count; i++) path.Add(Mid(cells[i]));
             flights[b.entityId] = new Flight
             {
                 Bird = b, Slot = slot, Path = path, Goal = cells[cells.Count - 1], Health = b.Health,
-                Last = Time.timeAsDouble, Kind = kind,
+                Last = Time.timeAsDouble, Kind = kind, Done = done,
             };
             b.IsSleeperPassive = false;
             if (b.IsSleeping) b.ConditionalTriggerSleeperWakeUp();
+            if (path.Count == 0) path.Add(b.position);
             Log.Out(Tag + kind + " start id=" + b.entityId + " slot=" + slot + " legs=" + path.Count);
         }
 
@@ -117,6 +122,7 @@ namespace HitchcocksBirds.General
                 Bind(b.world);
                 Flight f;
                 if (flights.TryGetValue(b.entityId, out f)) return Step(f);
+                if (!Entry.Tick(b)) return false;
                 Rest(b);
                 return true;
             }
@@ -140,7 +146,7 @@ namespace HitchcocksBirds.General
             var b = f.Bird;
             SlotKey slot;
             if (b.IsDead() || !Poi.Registry.SlotOf(b.entityId, out slot) || !slot.Equals(f.Slot)) { End(f, "gone-or-reset"); return true; }
-            if (b.Health < f.Health || b.GetRevengeTarget() != null || b.GetAttackTarget() != null) { End(f, "attacked"); return true; }
+            if (b.Health < f.Health || (f.Done == null && (b.GetRevengeTarget() != null || b.GetAttackTarget() != null))) { End(f, "attacked"); return true; }
             var voxels = new WorldVoxels(b.world);
             var pos = b.position;
             var goal = f.Path[f.Leg];
@@ -163,7 +169,14 @@ namespace HitchcocksBirds.General
             if (delta.magnitude <= step)
             {
                 pos = goal;
-                if (f.Leg == f.Path.Count - 1) { Land(f, voxels); return false; }
+                if (f.Leg == f.Path.Count - 1)
+                {
+                    b.motion = Vector3.zero;
+                    b.SetPosition(pos);
+                    if (f.Done == null) Land(f, voxels);
+                    else { flights.Remove(b.entityId); f.Done(b); }
+                    return false;
+                }
                 f.Leg++;
             }
             else pos += delta.normalized * step;
@@ -206,7 +219,7 @@ namespace HitchcocksBirds.General
             if (b.GetAttackTarget() != null || b.GetRevengeTarget() != null) { calmSince[b.entityId] = now; return; }
             double since;
             if (!calmSince.TryGetValue(b.entityId, out since)) { calmSince[b.entityId] = now; return; }
-            if (now - since < RestDelay) return;
+            if (now - since < RestDelay || !Arrivals) return;
             var poi = Poi.Registry.Find(slot.Poi);
             SlotState state;
             if (poi == null || !poi.Slots.TryGetValue(slot, out state)) return;

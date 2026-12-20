@@ -30,11 +30,12 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E3.4 | BLOCKED (runtime) | session screen locked (no visible game window for GUI automation); aim log for general birds added; [plan](reports/E3.4-plan.md) | 6e2a8f3 |
 | E4.1 | PASS (offline), PENDING-RUNTIME | [report](reports/E4.1.md); C# 58/58 | 1d6cf8e |
 | E4.2 | PASS (offline), PENDING-RUNTIME | [report](reports/E4.2.md); C# 62/62 | 9956985 |
-| E4.3 | PASS (offline), PENDING-RUNTIME, opt-in `--arrival` | [report](reports/E4.3.md); C# 68/68 | (this commit) |
+| E4.3 | PASS (offline), PENDING-RUNTIME, opt-in `--arrival` | [report](reports/E4.3.md); C# 68/68 | 70f1376 |
+| E4.4 | PASS (offline), PENDING-RUNTIME, opt-in `--entry` | [report](reports/E4.4.md); C# 72/72 | (this commit) |
 
 ## Next
 
-E4.4 – Glass and entry (API audit + offline parts). Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
+E4.5 – Game gate B (runtime; needs unlocked desktop). If still locked: E5.1 offline parts. Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
 
 ## Blockers
 
