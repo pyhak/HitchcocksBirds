@@ -26,6 +26,14 @@ namespace HitchcocksBirds.Core
         internal int GlassDamage = 20;           // block damage per hit (1 hit/s), normal damage pipeline
         internal float EntryTimeout = 30f;       // give up hammering after this
 
+        // E6.1 wild flocks
+        internal int FlockMin = 10, FlockMax = 20;              // birds per event (inclusive)
+        internal float FlockIntervalMin = 900f, FlockIntervalMax = 2700f; // seconds between events
+        internal float FlockRetry = 60f;                        // postpone when blocked
+        internal int FlockEntityCap = 40;                       // all wild-flock birds alive at once
+        internal float FlockSpawnMin = 70f, FlockSpawnMax = 110f; // distance from the player
+        internal float FlockAltitude = 25f;                     // above ground at spawn
+
         internal static readonly Tuning Default = new Tuning();
 
         internal string Validate()
@@ -36,6 +44,9 @@ namespace HitchcocksBirds.Core
             if (Margin < 0 || Margin > 16) return "Margin outside 0..16";
             if (Headroom < 1 || Headroom > 4) return "Headroom outside 1..4";
             if (ScanCellsPerStep < 256) return "ScanCellsPerStep < 256";
+            if (FlockMin < 1 || FlockMax < FlockMin || FlockEntityCap < FlockMin) return "flock size/cap";
+            if (FlockIntervalMin < 60 || FlockIntervalMax < FlockIntervalMin || FlockRetry < 5) return "flock interval";
+            if (FlockSpawnMin < 30 || FlockSpawnMax < FlockSpawnMin) return "flock distance";
             if (EntryDelay < 0 || GlassDamage < 1 || EntryTimeout <= 0) return "entry values";
             if (AlarmRadius < 0 || NoiseAlarmRadius < 0 || AlarmMaxNeighbors < 0 || AlarmCooldown < 0) return "alarm values < 0";
             return null;
