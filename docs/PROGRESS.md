@@ -83,10 +83,10 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 
 | ID | Status | Evidence |
 |---|---|---|
-| E6.5 tree models | PARTIAL | [model audit and trials](reports/E6.5-tree-models.md). Real decoration positions and mesh bounds verified. Final branch geometry and saved-support validation build, BranchSurfaceTests 2/2. Visual placement, support loss, hop and other runtime checks pending. |
-| E6.6 spawn budget | PARTIAL runtime | [audit and trial](reports/E6.6-spawn-budget.md): raw 87 / active 2, biome spawn and same-ID wake verified, quest role 7 and Clear→Return verified. Town horde target selection blocked twice, live marker pending. |
-| E6.7 Blood Moon | PARTIAL | [audit](reports/E6.7-blood-moon-audit.md). Historical stage 77/84, party cap 8 confirmed from IL and logs. Party assignment and ranged HP telemetry build. Actual new projectile HP loss, sheltered player threat and cleanup pending Claude runtime. |
-| Final offline regression | PASS | `bash tools/check.sh`: shell syntax, Python, mod build, C# 129/129. Runtime aggregate gate pending at owner's instruction. |
+| E6.5 tree models ([#2](https://github.com/pyhak/HitchcocksBirds/issues/2)) | PARTIAL | [model audit and trials](reports/E6.5-tree-models.md). Real decoration positions and mesh bounds verified. Final branch geometry and saved-support validation build, BranchSurfaceTests 2/2. Visual placement, support loss, hop and other runtime checks pending. |
+| E6.6 spawn budget ([#3](https://github.com/pyhak/HitchcocksBirds/issues/3)) | PARTIAL runtime | [audit and trial](reports/E6.6-spawn-budget.md): raw 87 / active 2, biome spawn and same-ID wake verified, quest role 7 and Clear→Return verified. Town horde target selection blocked twice, live marker pending. |
+| E6.7 Blood Moon ([#4](https://github.com/pyhak/HitchcocksBirds/issues/4)) | PARTIAL | [audit](reports/E6.7-blood-moon-audit.md). Historical stage 77/84, party cap 8 confirmed from IL and logs. Party assignment and ranged HP telemetry build. Actual new projectile HP loss, sheltered player threat and cleanup pending Claude runtime. |
+| Final offline regression ([#5](https://github.com/pyhak/HitchcocksBirds/issues/5)) | PASS | `bash tools/check.sh`: shell syntax, Python, mod build, C# 129/129. Runtime aggregate gate pending at owner's instruction. |
 | Alpha.2 package | PASS (build) | `bash tools/package.sh 0.1.0-alpha.2` twice produced identical SHA-256 `cd00dd36634a1f8bcc370f0a3d862b2457e6ae2bfcb0e5d1759fcc40194c3957`. Seven expected mod files, no game originals. Exact ZIP awaits runtime verification. |
 
 ## Next
