@@ -1,6 +1,14 @@
 # Hitchcock’s Birds – tööjärg
 
-## 20.12.2026 – SP alpha proovipakett pärast 09050e5 (aktiivne)
+## Aktiivne – alpha.2 omanikule mängimiseks (20.12.2026)
+
+Omaniku otsus pärast d068a0b. E6.5 puudele maandumise ja okstel istumise visuaalne viimistlus jääb hilisemaks. Jäta olemasolev toimiv käitumine alles. See otsus asendab arendusharu PROGRESS-i ja issue'de varasema testijärjekorra.
+
+1. Kasuta olemasolevat 0.1.0-alpha.2 ZIP-i. Kontrolli SHA-256 vastavust PROGRESS-ile. Koosta eraldi kohalik mänguvalmis koopia, kus HitchcocksBirds.cfg on all-birds-test.cfg (kõik 7 moodulit). Säilita algne ZIP ja conservative.cfg. Anna omanikule üks käsk või käiviti, mis jätkab sama eraldatud profiili ka järgmisel käivitusel. Ära lülita tavalisel mängimisel sisse --quest, --perf ega muid katseabilisi.
+2. Claude teeb ühe lühikese kontrolli eraldi prooviprofiilis. Kinnita logis kõik moodulid, uue maailma käivitumine, välislinnud, salvestamine ja sama maailma uuesti laadimine. Codex mängu ei käivita. Paranda enne üleandmist ainult mängimist takistavad vead (krahh, katkine salvestus, vale profiil, humanoidzombid või blokeeritud põhiülesanne). Anna paketi asukoht, käivitusjuhis ja teadaolevad puudused kohe omanikule.
+3. Ülejäänud mõõtmised, kaugmürsu plokikahju, visuaalne viimistlus ja pikemad katsed jätkuvad pärast esimest mängukorda. Kaupleja ülesandeid saab omanik proovida mängides. Jäta varasemad tõendamata kontrollid avatuks. Avalikku väljalaset ega merge'i ei tehta.
+
+## 20.12.2026 – SP alpha proovipakett pärast 09050e5 (varasem)
 
 **Alpha prioriteet – hulkuvad zombid.** Omaniku tähelepanek 20.12.2026 – hulkuvad zombid on veel lindudega asendamata. Pärast pooleliolevat katset kontrolli tegelikult laaditud profiili ja [HB] config logi. Haru cfg jätab sources vaikimisi välja. Kontrolli, et linnukeskse proovipaketi käivitus aktiveerib sources ning testija saab üheselt aru, milline profiil töötab. Erista uued ja salvestusest taastunud vaenlased. Logi esimeste humanoidzombide klass ja allikas, kui neid tekib. Kontrolli eraldi üksikuid päeva- ja ööbioomi zombisid, POI-väliseid tänavaid, territoriaalseid spawne ning mängu enda loomulikku rändhordi. Üksikud zombid asenduvad nüüd looduses istuvate ja lendavate lindudega. Rändhord on eraldi lendav linnuparv. Kui mõni allikas lipsab läbi, paranda seda loomise hetkel. Ära kustuta valimatult juba olemasolevaid üksusi. Tavaloomad ja NPC-d peavad säilima. Vastuvõtt eeldab päriselt käivitunud rändhordi, kinnitatud linnuasendust ilma topeltparveta ja 0 uut humanoidzombit kontrollitud allikatest. Tühi spawnwandering katse ei ole PASS. Lisa profiil ja tulemused PROGRESS-i.
 
