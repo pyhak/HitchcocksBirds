@@ -19,7 +19,7 @@ namespace HitchcocksBirds.General
     {
         const string Tag = "[HB.E6.5] ";
         const float SearchMin = 4f, SearchMax = 28f, ScanUp = 24f;
-        const int Samples = 180;
+        const int Samples = 400;
         const float CircleRadius = 12f, CircleHeight = 16f, CircleSpeed = 4f;
         const float WakeRange = 18f, HopRange = 20f, SoundRange = 30f;
         const double AlarmChance = .15, SoundChance = .3;
@@ -145,19 +145,35 @@ namespace HitchcocksBirds.General
                 if (!voxels.Loaded(x, z)) { Rejects[0]++; continue; }
                 int top = w.GetHeight(x, z);
                 if (top <= 0 || top >= 250) { Rejects[0]++; continue; }
-                // Trees are not in the height map: the trunk is one multi-block parent on the terrain whose height is
-                // its MultiBlockDim. Poles, fences, rocks and wrecks are ordinary cells counted by GetHeight.
-                int g = top;
-                if (voxels.Get(x, top, z) != Vox.Terrain)
-                    while (g > top - ScanUp && g > 0 && voxels.Get(x, g, z) != Vox.Terrain) g--;
-                var tb = w.GetBlock(x, g + 1, z);
-                if (tb.isair || tb.Block == null) { Rejects[1]++; continue; }
-                var s = NaturePolicy.Classify(tb.Block.GetBlockName());
+                // The support is the first named block in a band around the height-map top (trees are terrain
+                // decorations and may sit above or below it; children point at their parent). A tree's height is
+                // its MultiBlockDim from the parent cell; other supports reach the column top.
+                Support s = Support.None;
+                int baseY = -1, standY = -1;
+                bool anything = false;
+                for (int y = top + 1; y >= top - 4 && y > 0; y--)
+                {
+                    var bv = w.GetBlock(x, y, z);
+                    if (bv.isair || bv.Block == null) continue;
+                    anything = true;
+                    var k = NaturePolicy.Classify(bv.Block.GetBlockName());
+                    if (k == Support.None) continue;
+                    s = k;
+                    baseY = bv.ischild ? y + bv.parenty : y;
+                    var parent = bv.ischild ? w.GetBlock(x + bv.parentx, baseY, z + bv.parentz) : bv;
+                    int dim = parent.Block != null && parent.Block.isMultiBlock && parent.Block.multiBlockPos != null ? parent.Block.multiBlockPos.dim.y : 1;
+                    standY = Mathf.Max(baseY + dim, top + 1);
+                    break;
+                }
+                if (s == Support.None) { Rejects[anything ? 2 : 1]++; continue; }
                 if (s != want) { Rejects[2]++; continue; }
-                int height = tb.Block.isMultiBlock && tb.Block.multiBlockPos != null ? tb.Block.multiBlockPos.dim.y : 0;
-                int above = Mathf.Max(top - g, height);
-                if (!NaturePolicy.TallEnough(s, above)) { Rejects[3]++; continue; }
-                var c = new Cell(x, g + above + 1, z);
+                int g = baseY - 1;
+                if (!NaturePolicy.TallEnough(s, standY - 1 - g))
+                {
+                    if (Rejects[3]++ < 5) Log.Out(Tag + "low " + w.GetBlock(x, baseY, z).Block.GetBlockName() + " at=" + x + "," + baseY + "," + z + " stand=" + standY + " top=" + top);
+                    continue;
+                }
+                var c = new Cell(x, standY, z);
                 if (not.HasValue && c.Equals(not.Value)) continue;
                 if (!FlightPath.Flyable(voxels, c)) { Rejects[4]++; continue; }
                 if (Spawner.Visible(w, c)) { Rejects[5]++; continue; }
