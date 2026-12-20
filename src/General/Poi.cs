@@ -55,6 +55,7 @@ namespace HitchcocksBirds.General
                 Alarm.Install(harmony);
                 Arrive.Install(harmony);
                 Sources.Install(harmony);
+                Flocks.Install(harmony);
                 harmony.Patch(AccessTools.Method(typeof(World), "UnloadWorld"),
                     prefix: new HarmonyMethod(typeof(Poi), nameof(Unload)));
             }

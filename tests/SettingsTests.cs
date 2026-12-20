@@ -56,6 +56,6 @@ static class SettingsTests
     {
         var s = Settings.Load(System.IO.File.ReadAllLines("HitchcocksBirds.cfg"), None);
         T.Eq(0, s.Errors.Count, "shipped cfg");
-        T.True(s.Enabled && s.General && !s.Arrival && !s.Entry && !s.Sources, "shipped defaults = verified only");
+        T.True(s.Enabled && s.General && !s.Arrival && !s.Entry && !s.Sources && !s.Flocks, "shipped defaults = verified only");
     }
 }

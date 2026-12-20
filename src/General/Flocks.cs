@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using HarmonyLib;
+using HitchcocksBirds.Core;
+using UnityEngine;
+
+namespace HitchcocksBirds.General
+{
+    // E6.1/E6.2 (opt-in `flocks`): server-side wild flocks. One clock (AIDirector.Tick postfix, polled 1/s),
+    // spawn behind a player outside POIs, shared route with local steering in EntityVulture.updateTasks;
+    // a bird with a target is left to vanilla AI (reacts to the player); despawn only when not fighting and
+    // not visible, after the time limit or with no player near. Not saved: unload/world change forgets.
+    internal static class Flocks
+    {
+        const string Tag = "[HB.E6] ";
+        const double Limit = 300, Poll = 1;
+        const float FarRange = 160f;
+
+        sealed class Wave { internal int Id; internal List<P3> Route; internal int Leg; internal double Start; internal List<int> Birds = new List<int>(); }
+
+        static FlockScheduler scheduler;
+        static IRng rng;
+        static readonly Dictionary<int, Wave> member = new Dictionary<int, Wave>();
+        static Wave wave;
+        static double nextPoll;
+        static int waves;
+        static World bound;
+
+        internal static bool Enabled { get { return Config.Current.Flocks; } }
+
+        internal static void Install(Harmony harmony)
+        {
+            if (!Enabled) return;
+            harmony.Patch(AccessTools.Method(typeof(AIDirector), "Tick"), postfix: new HarmonyMethod(typeof(Flocks), nameof(Tick)));
+            harmony.Patch(AccessTools.Method(typeof(EntityVulture), "updateTasks"), prefix: new HarmonyMethod(typeof(Flocks), nameof(Tasks)));
+            Log.Out(Tag + "ready size=" + Tuning.Default.FlockMin + ".." + Tuning.Default.FlockMax + " interval=" +
+                    Tuning.Default.FlockIntervalMin + ".." + Tuning.Default.FlockIntervalMax + " cap=" + Tuning.Default.FlockEntityCap);
+        }
+
+        static P3 P(Vector3 v) { return new P3(v.x, v.y, v.z); }
+        static Vector3 V(P3 p) { return new Vector3(p.X, p.Y, p.Z); }
+
+        static void Bind(World w)
+        {
+            if (ReferenceEquals(bound, w)) return;
+            bound = w;
+            rng = new SeededRng(Environment.TickCount);
+            scheduler = new FlockScheduler(rng, Tuning.Default);
+            member.Clear();
+            wave = null;
+        }
+
+        static void Tick()
+        {
+            try
+            {
+                var w = GameManager.Instance.World;
+                if (w == null || w.IsRemote()) return;
+                Bind(w);
+                double now = Time.timeAsDouble;
+                if (now < nextPoll) return;
+                nextPoll = now + Poll;
+                Cleanup(w, now);
+                int size;
+                var state = scheduler.Poll(now, member.Count, out size);
+                if (state == FlockWait.Capped) Log.Out(Tag + "capped live=" + member.Count);
+                if (state != FlockWait.Due) return;
+                scheduler.Started();
+                if (!Spawn(w, size, now)) scheduler.Failed(now);
+            }
+            catch (Exception e) { Log.Warning(Tag + "tick failed " + e); scheduler?.Failed(Time.timeAsDouble); }
+        }
+
+        static bool Spawn(World w, int size, double now)
+        {
+            var player = w.GetPrimaryPlayer();
+            if (player == null || player.IsDead()) return false;
+            var d = GameManager.Instance.GetDynamicPrefabDecorator();
+            var voxels = new WorldVoxels(w);
+            Cell at;
+            if (!FlockSpawn.Pick(rng, Tuning.Default, player.position.x, player.position.z, player.rotation.y,
+                    (x, z) => w.GetHeight(x, z), (x, z) => d != null && d.GetPrefabFromWorldPosInsideWithOffset(x, z, 8) != null, voxels, out at))
+            { Log.Out(Tag + "no spawn point"); return false; }
+            int cls = EntityClass.FromString(Tiers.BaseBird);
+            var nw = new Wave { Id = ++waves, Start = now, Route = FlockMotion.Route(new P3(at.X, at.Y, at.Z), P(player.position)) };
+            for (int i = 0; i < size; i++)
+            {
+                var pos = new Vector3(at.X + (float)(rng.Next() * 6 - 3), at.Y + (float)(rng.Next() * 3), at.Z + (float)(rng.Next() * 6 - 3));
+                var e = EntityFactory.CreateEntity(cls, pos) as EntityAlive;
+                if (e == null) continue;
+                w.SpawnEntityInWorld(e);
+                nw.Birds.Add(e.entityId);
+                member[e.entityId] = nw;
+            }
+            wave = nw;
+            Log.Out(Tag + "wave=" + nw.Id + " size=" + nw.Birds.Count + " at=" + at + " player=" + player.position.ToString("0") + " live=" + member.Count);
+            return nw.Birds.Count > 0;
+        }
+
+        static bool Visible(World w, Vector3 p)
+        {
+            foreach (var pl in w.Players.list)
+            {
+                if (pl == null || pl.IsDead()) continue;
+                var head = pl.getHeadPosition();
+                if ((head - p).sqrMagnitude > 120f * 120f) continue;
+                if (!Physics.Linecast(head - Origin.position, p - Origin.position, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return true;
+            }
+            return false;
+        }
+
+        static void Cleanup(World w, double now)
+        {
+            var gone = new List<int>();
+            foreach (var pair in member)
+            {
+                var e = w.GetEntity(pair.Key) as EntityAlive;
+                if (e == null || e.IsDead()) { gone.Add(pair.Key); continue; }
+                float nearest = float.MaxValue;
+                foreach (var pl in w.Players.list) if (pl != null && !pl.IsDead()) nearest = Mathf.Min(nearest, Vector3.Distance(pl.position, e.position));
+                bool fighting = e.GetAttackTarget() != null || e.GetRevengeTarget() != null;
+                if (!FlockMotion.CanDespawn(fighting, Visible(w, e.position), now - pair.Value.Start, Limit, nearest, FarRange)) continue;
+                w.RemoveEntity(pair.Key, EnumRemoveEntityReason.Despawned);
+                gone.Add(pair.Key);
+            }
+            foreach (var id in gone) { member[id].Birds.Remove(id); member.Remove(id); }
+            if (wave != null && wave.Birds.Count == 0)
+            {
+                Log.Out(Tag + "wave=" + wave.Id + " ended after " + (now - wave.Start).ToString("0") + "s");
+                wave = null;
+                scheduler.Ended(now);
+            }
+        }
+
+        static bool Tasks(EntityVulture __instance)
+        {
+            Wave wv;
+            if (member.Count == 0 || !member.TryGetValue(__instance.entityId, out wv)) return true;
+            var b = __instance;
+            try
+            {
+                if (b.GetAttackTarget() != null || b.GetRevengeTarget() != null) return true;  // vanilla reacts
+                var goal = wv.Route[Mathf.Min(wv.Leg, wv.Route.Count - 1)];
+                var pos = P(b.position);
+                if (wv.Leg < wv.Route.Count - 1 && new P3(pos.X, goal.Y, pos.Z).Dist(goal) < 12) wv.Leg++;
+                var flock = new List<P3>();
+                int me = 0;
+                foreach (var id in wv.Birds)
+                {
+                    var e = b.world.GetEntity(id);
+                    if (e == null) continue;
+                    if (id == b.entityId) me = flock.Count;
+                    flock.Add(P(e.position));
+                }
+                var v = FlockMotion.Steer(flock, me, goal, Tuning.Default.ArrivalSpeed);
+                var step = V(v) * Mathf.Min(Time.deltaTime, .1f);
+                var next = b.position + step;
+                if (!FlightPath.Flyable(new WorldVoxels(b.world), new Cell(Mathf.FloorToInt(next.x), Mathf.FloorToInt(next.y), Mathf.FloorToInt(next.z))))
+                    next = b.position + Vector3.up * step.magnitude;   // climb over obstacles
+                if (step.sqrMagnitude > 1e-4f) b.SetRotation(new Vector3(0, Mathf.Atan2(step.x, step.z) * Mathf.Rad2Deg, 0));
+                b.motion = Vector3.zero;
+                b.SetPosition(next);
+                return false;
+            }
+            catch (Exception e) { member.Remove(b.entityId); Log.Warning(Tag + "steer failed " + e); return true; }
+        }
+    }
+}
