@@ -1,6 +1,15 @@
 # Hitchcock’s Birds – tööjärg
 
-## Aktiivne – alpha.2 omanikule mängimiseks (20.12.2026)
+## Aktiivne – sõpradega mängitav alpha (20.12.2026)
+
+Omanik soovib mängida koos sõpradega. E8.2 esimene etapp on nüüd prioriteet. Esmalt kasuta mängija hostitud privaatset maailma (listen server), kus omanik ise mängib. Eraldi serveri paigaldamine jääb hilisemaks, kui selleks tekib vajadus. Puudel istumise viimistlus jääb ootele. See juhis asendab varasema SP prioriteedi ja MP edasilükkamise. Jätka feat/hb-roadmap harus, lähtekoht d068a0b või värskem. Codex ei käivita mängu. Claude võib käivitada isoleeritud kliendi. Ära muuda kasutaja päris salvestusi ega avalda paketti.
+
+1. **MP1 – üks jagatav ZIP.** Kasuta sama build'i (praegu V3.5.0 b16), olemasolevat alpha.2 koodi ja kõigi seitsme mooduliga profiili. Tee eraldi kohaliku testipaketi variant, nt HitchcocksBirds-0.1.0-alpha.2-coop.zip, mille juurkaustas HitchcocksBirds on kohe õige HitchcocksBirds.cfg. Ära kirjuta tavalist ZIP-i üle. Veendu et ühegi testija puhul pole vaja käsitsi cfg-d vahetada. Kontrolli puhast lahtipakkimist, kõiki XML-e, DLL-i, SHA-256 ja identsust teise build'iga. Välista isiklikud failid ja testmaailm. Anna omanikule kohe ZIP-i asukoht ja kontrollsumma. Hoia päris kahe kliendi katse staatus PENDING kuni see toimus.
+2. **MP2 – kontroll enne mänguõhtut.** Auditeeri hosti ja kliendi teed, eriti E8.1 järel lisatud Nature, aktiivsete vaenlaste loendur, scout-heli, laskude/plokkide kahju ja quest reset. Ainult host loob ja eemaldab linde, otsustab kahju ja salvestab POI oleku. Väldi kahekordset kutset ja kontrolli hiljem liituva mängija sünkroonimist. Vaata üle ka külalise quest enne rally't ning ühise questi põlvkond. Lisa sihitud offline-testid. E8.1 järgi ei ole kliendil Poi.Registry't ja viimane kollane marker võib jääda tuppa. Dokumenteeri see piirang, kontrolli et mõlemal loevad tapmised. Visuaalse markeri parandamine ei pea esimese katsega viivitama, kui quest töötab.
+3. **MP3 – omanikule lühike COOP.md.** Koosta eraldi installi- ja eemaldamisjuhised Linuxi ning Windowsi mängijale. Kasuta tavalist võrguga mängu käivitust, sama ZIP kõigile, EAC väljas, Harmony alles, uus ainult sõpradele mõeldud maailm ja sama save jätkamine. Kontrolli päriselt installitud build'i menüünimesid. Offline trial ja --quest ei sobi ühismänguks. Ära ava avalikku serverit. Lisa lihtne logikontroll ja üleminek tagasi tavamängule.
+4. **MP4 – esimene kahekesi katse.** Omanik hostib, sõber liitub pärast POI laadimist. Mõlemad näevad samu linde ning saavad neid tappa. Võtke ja jagage Clear, aktiveerige üks rally, külaline tapab viimase linnu, mõlemal kontrollige arvestust ja auhinda. Külaline lahkub ja naaseb, seejärel host salvestab ja avab maailma uuesti. Ei tohi tekkida duplikaate, kadunud vastaseid ega katkenud ülesannet. Kui teist klienti ei ole, anna MP1 pakett ja MP3 juhend üle esimese ühiskatse tegemiseks. Hiljem testige eri POI-des liikumist, parve, scout'i ja Blood Moon'i. Märgi PROGRESS-i ja issue #5 juurde, millised tulemused on mõõdetud ja millised ootavad mängijaid.
+
+## Varasem – alpha.2 omanikule mängimiseks (20.12.2026)
 
 Omaniku otsus pärast d068a0b. E6.5 puudele maandumise ja okstel istumise visuaalne viimistlus jääb hilisemaks. Jäta olemasolev toimiv käitumine alles. See otsus asendab arendusharu PROGRESS-i ja issue'de varasema testijärjekorra.
 
