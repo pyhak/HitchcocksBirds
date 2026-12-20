@@ -27,11 +27,12 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E3.1 | PASS (static) | [report](reports/E3.1.md); event/authority matrix | 0d71be1 |
 | E3.2 | PASS (offline), PENDING-RUNTIME | [report](reports/E3.2.md); C# 50/50 | 9d6e99d |
 | E3.3 | PASS (offline), PENDING-RUNTIME | [report](reports/E3.3.md); C# 54/54 | 0ebd0b2 |
-| E3.4 | BLOCKED (runtime) | session screen locked (no visible game window for GUI automation); aim log for general birds added | (this commit) |
+| E3.4 | BLOCKED (runtime) | session screen locked (no visible game window for GUI automation); aim log for general birds added; [plan](reports/E3.4-plan.md) | 6e2a8f3 |
+| E4.1 | PASS (offline), PENDING-RUNTIME | [report](reports/E4.1.md); C# 58/58 | (this commit) |
 
 ## Next
 
-E4.1 – Perception model (offline parts). Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
+E4.2 – Local alarm (offline parts). Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
 
 ## Blockers
 
