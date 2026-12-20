@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Local alpha package: build/HitchcocksBirds-<version>.zip with one top folder HitchcocksBirds/ (the mod folder),
 # reproducible (sorted entries, fixed timestamps and modes), plus SHA-256 of every file and of the ZIP.
-# Usage: bash tools/package.sh [label]   (default label 0.1.0-alpha.1; needs GAME_DIR/MCS_EXE as tools/build.sh)
+# Usage: bash tools/package.sh [label]   (default label 0.1.0-alpha.2; needs GAME_DIR/MCS_EXE as tools/build.sh)
 # No game files are copied; the Config XML is generated from the installed game data at build time.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . tools/env.sh
-label=${1:-0.1.0-alpha.1}
+label=${1:-0.1.0-alpha.2}
 [[ $label =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$ ]] || { echo "bad label $label" >&2; exit 2; }
 version=$(sed -n 's/.*<Version value="\([^"]*\)".*/\1/p' ModInfo.xml)
 [[ $label == "$version" || $label == "$version"-* ]] || { echo "label $label does not match ModInfo $version" >&2; exit 2; }

@@ -2,11 +2,11 @@
 
 A 7 Days to Die mod (tested on V3.5.0 b16, Linux, single player) in which the undead become vultures. Zombies placed in POIs become birds that sit on roofs and other outdoor perches. They are visible before you arrive and wake up and attack the way vanilla sleepers do. Trader Clear jobs still work, and the last-enemy marker points at the bird.
 
-Status: **local single-player alpha `0.1.0-alpha.1`**, not published. Mod ID `HitchcocksBirds`, ModInfo version `0.1.0`. See `docs/ROADMAP.md`, `docs/PROGRESS.md` and the reports in `docs/reports/`.
+Status: **local single-player alpha `0.1.0-alpha.2`**, not published. Mod ID `HitchcocksBirds`, ModInfo version `0.1.0`. See `docs/ROADMAP.md`, `docs/PROGRESS.md` and the reports in `docs/reports/`.
 
 ## Install (start a new game; back up your saves)
 
-1. Build the package: `bash tools/package.sh`. It needs the installed game and Mono `mcs`; see `tools/env.sh`. The result is `build/HitchcocksBirds-0.1.0-alpha.1.zip` with one folder `HitchcocksBirds/`:
+1. Build the package: `bash tools/package.sh 0.1.0-alpha.2`. It needs the installed game and Mono `mcs`; see `tools/env.sh`. The result is `build/HitchcocksBirds-0.1.0-alpha.2.zip` with one folder `HitchcocksBirds/`:
    - `HitchcocksBirds.dll`
    - `ModInfo.xml`
    - `HitchcocksBirds.cfg`
@@ -22,10 +22,10 @@ Status: **local single-player alpha `0.1.0-alpha.1`**, not published. Mod ID `Hi
 | Key | Default | Meaning |
 |---|---|---|
 | `enabled` | on | off = no patches at all |
-| `general` | on | POI zombies → birds on perches, early population, Clear guidance, wake guard, local alarm |
+| `general` | on | POI zombies → birds on perches, early population, Clear guidance, wake guard, local alarm, active enemy budget |
 | `arrival` | off | hidden-start arrival flights, return to perch (partly verified) |
 | `entry` | off | sheltered player: birds break glass and fly in (not verified in game) |
-| `sources` | off | lone biome zombies become nature birds (trees, poles, fences, wrecks, rocks, circling); horde/scout-horde/quest/event spawns converted (Blood Moon only via `bloodmoon`) |
+| `sources` | off | lone biome zombies become nature birds (tree branch selection pending visual acceptance, poles, fences, wrecks, rocks, circling); horde/scout-horde/quest/event spawns converted (Blood Moon only via `bloodmoon`) |
 | `flocks` | off | roaming flocks of 10–20 birds |
 | `scouts` | off | heat scouts call one flock instead of a screamer horde (independent of `flocks`) |
 | `bloodmoon` | off | Blood Moon waves become birds; base attacks on placed blocks (never rock) |

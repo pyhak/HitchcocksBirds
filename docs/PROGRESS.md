@@ -83,19 +83,22 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 
 | ID | Status | Evidence |
 |---|---|---|
-| E6.5 tree models | PARTIAL | [model audit and trials](reports/E6.5-tree-models.md). Real decoration positions and mesh bounds verified; final solid-branch selection builds; visual placement, support loss, hop and other runtime checks pending. |
+| E6.5 tree models | PARTIAL | [model audit and trials](reports/E6.5-tree-models.md). Real decoration positions and mesh bounds verified. Final branch geometry and saved-support validation build, BranchSurfaceTests 2/2. Visual placement, support loss, hop and other runtime checks pending. |
 | E6.6 spawn budget | PARTIAL runtime | [audit and trial](reports/E6.6-spawn-budget.md): raw 87 / active 2, biome spawn and same-ID wake verified, quest role 7 and Clear→Return verified. Town horde target selection blocked twice, live marker pending. |
+| E6.7 Blood Moon | PARTIAL | [audit](reports/E6.7-blood-moon-audit.md). Historical stage 77/84, party cap 8 confirmed from IL and logs. Party assignment and ranged HP telemetry build. Actual new projectile HP loss, sheltered player threat and cleanup pending Claude runtime. |
+| Final offline regression | PASS | `bash tools/check.sh`: shell syntax, Python, mod build, C# 129/129. Runtime aggregate gate pending at owner's instruction. |
+| Alpha.2 package | PASS (build) | `bash tools/package.sh 0.1.0-alpha.2` twice produced identical SHA-256 `cd00dd36634a1f8bcc370f0a3d862b2457e6ae2bfcb0e5d1759fcc40194c3957`. Seven expected mod files, no game originals. Exact ZIP awaits runtime verification. |
 
 ## Next
 
-1. **E6.7 Blood Moon audit**, then combined regression. E6.5 tree placement will be checked again during combined regression after the atlas-based geometry fix.
-2. Peaceful glass entry with real glass at normal time; Blood Moon vomit impact path; territorial and quest/event sources.
-3. Update corresponding GitHub issues, commit/push `feat/hb-roadmap`, package a reproducible local alpha.
+1. **Claude runtime handoff:** the owner requested no further Codex game launches. Follow [ALPHA-TEST.md](ALPHA-TEST.md) with the exact alpha.2 ZIP, limit each failed scenario to two attempts and record actual evidence. All Codex-started game and input processes stopped.
+2. Complete E6.5 visual tree placement, E6.7 ranged block HP and sheltered-player threat, and the final live marker/scout/egg/horde regression.
+3. After any further changes, run the full offline gate, rebuild a reproducible alpha ZIP, update issues and push `feat/hb-roadmap` only.
 4. **Owner:** trader Clear and Fetch+Clear with reward, scout cry direction by ear (`docs/ALPHA-TEST.md`).
 5. **Later (R7):** dedicated server, animal fights. E10 after the SP base checks.
 
 **Runbook additions:**
-- Wandering horde: `spawnwandering h` (without `h` it only prints help); outside a town tile (EnemyCount < 64).
+- Wandering horde: `spawnwandering h` (without `h` it only prints help). The town gate now uses the active count and `FindTargets` can still defer an event independently.
 - Blood Moon: `giveselfxp 20000` first; vanilla does not target a level-1 player.
 - `--perf` logs `[HB.PERF]` frame percentiles.
 - `--config "key=value;…"` overrides cfg keys.
