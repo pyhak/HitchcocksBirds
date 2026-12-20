@@ -15,6 +15,12 @@ namespace HitchcocksBirds.Core
         internal int Headroom = 2;              // free cells above a support
         internal int ScanCellsPerStep = 20000;  // bounded geometry work per tick
 
+        // E4.2 local alarm
+        internal float AlarmRadius = 12f;        // neighbours a waking bird / broken glass can alert
+        internal float NoiseAlarmRadius = 20f;   // neighbours alerted by player gunfire/explosions
+        internal int AlarmMaxNeighbors = 3;      // per event
+        internal float AlarmCooldown = 10f;      // seconds per POI
+
         internal static readonly Tuning Default = new Tuning();
 
         internal string Validate()
@@ -25,6 +31,7 @@ namespace HitchcocksBirds.Core
             if (Margin < 0 || Margin > 16) return "Margin outside 0..16";
             if (Headroom < 1 || Headroom > 4) return "Headroom outside 1..4";
             if (ScanCellsPerStep < 256) return "ScanCellsPerStep < 256";
+            if (AlarmRadius < 0 || NoiseAlarmRadius < 0 || AlarmMaxNeighbors < 0 || AlarmCooldown < 0) return "alarm values < 0";
             return null;
         }
     }

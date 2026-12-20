@@ -111,6 +111,7 @@ namespace HitchcocksBirds.Core
         internal int Count { get { return contexts.Count; } }
         internal int EntityCount { get { return entities.Count; } }
         internal IEnumerable<PoiContext<T>> All { get { return contexts.Values; } }
+        internal IEnumerable<KeyValuePair<int, SlotKey>> Entities { get { return entities; } }
 
         internal PoiContext<T> Get(PoiKey key, double now)
         {
