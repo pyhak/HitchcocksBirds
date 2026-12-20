@@ -22,7 +22,13 @@ namespace HitchcocksBirds
             return spawn;
         }
 
-        internal static IEnumerable<CodeInstruction> Insert(IEnumerable<CodeInstruction> instructions, MethodInfo callback)
+        // R1: with a generator, a callback result of Defer (-1) makes Spawn return false before anything is
+        // created: the vanilla "not spawned" path (walk-type exclusion), which keeps the respawn-map entry and
+        // numSpawned unchanged, so the slot is tried again on a later tick.
+        internal const int Defer = -1;
+
+        internal static IEnumerable<CodeInstruction> Insert(IEnumerable<CodeInstruction> instructions, MethodInfo callback,
+            ILGenerator deferLabel = null)
         {
             var code = new List<CodeInstruction>(instructions);
             var factory = typeof(EntityFactory).GetMethod("SetupEntityCreationData",
@@ -42,6 +48,17 @@ namespace HitchcocksBirds
                 new CodeInstruction(OpCodes.Ldarg_3), new CodeInstruction(OpCodes.Ldloc_0),
                 new CodeInstruction(OpCodes.Ldflda, field),
                 new CodeInstruction(OpCodes.Call, callback) });
+            if (deferLabel != null)
+            {
+                var go = deferLabel.DefineLabel();
+                var cont = new CodeInstruction(OpCodes.Nop);
+                cont.labels.Add(go);
+                code.InsertRange(start + 7, new[] {
+                    new CodeInstruction(OpCodes.Dup), new CodeInstruction(OpCodes.Ldc_I4_M1),
+                    new CodeInstruction(OpCodes.Bne_Un, go),
+                    new CodeInstruction(OpCodes.Pop), new CodeInstruction(OpCodes.Ldc_I4_0), new CodeInstruction(OpCodes.Ret),
+                    cont });
+            }
             return code;
         }
     }

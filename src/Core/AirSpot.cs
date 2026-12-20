@@ -12,6 +12,23 @@ namespace HitchcocksBirds.Core
         internal const int Margin = 4;
         internal const float GroundPenalty = 50f;
 
+        internal const int WorldTop = 253;
+
+        // One column: the cell above its highest block, if the column is loaded, the height is sane, the support
+        // is a real block and the bird fits (flyable). Any doubt -> false (the caller defers instead).
+        internal static bool ColumnTop(IVoxels w, Func<int, int, int> height, int x, int z, out Cell stand)
+        {
+            stand = default(Cell);
+            if (!w.Loaded(x, z)) return false;
+            int h = height(x, z);
+            if (h <= 0 || h >= WorldTop) return false;
+            if (w.Get(x, h, z) == Vox.Air) return false;
+            var c = new Cell(x, h + 1, z);
+            if (!FlightPath.Flyable(w, c)) return false;
+            stand = c;
+            return true;
+        }
+
         internal static bool Find(IVoxels w, Func<int, int, int> height, Cell min, Cell max, out Cell stand)
         {
             stand = default(Cell);
@@ -20,11 +37,9 @@ namespace HitchcocksBirds.Core
             for (int x = min.X - Margin; x <= max.X + Margin; x++)
                 for (int z = min.Z - Margin; z <= max.Z + Margin; z++)
                 {
-                    if (!w.Loaded(x, z)) continue;
-                    int h = height(x, z);
-                    var c = new Cell(x, h + 1, z);
-                    var support = w.Get(x, h, z);
-                    if (support == Vox.Air || !FlightPath.Flyable(w, c)) continue;
+                    Cell c;
+                    if (!ColumnTop(w, height, x, z, out c)) continue;
+                    var support = w.Get(x, c.Y - 1, z);
                     float d = (x - cx) * (x - cx) + (z - cz) * (z - cz) + (support == Vox.Terrain ? GroundPenalty : 0f);
                     if (d < best) { best = d; stand = c; }
                 }

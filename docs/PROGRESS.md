@@ -65,6 +65,13 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | R5 | PARTIAL: quest flow + real block HP PASS; E3.3 marker BLOCKED (2 attempts, test teleport broke stay-within); trader reward NOT TESTED; peaceful glass PENDING | [runtime](reports/R5-R6-runtime.md) | (this commit) |
 | R6 | PASS: p95 perf (load note), enabled=off, uninstall, kill before flush, corrupted file | [runtime](reports/R5-R6-runtime.md) | (this commit) |
 
+## Alpha package (WORK.md 20.12.2026, after 09050e5)
+
+| Step | Status | Evidence | Commit |
+|---|---|---|---|
+| 1 Name + package | PASS: `Hitchcock's Birds`, ID `HitchcocksBirds` 0.1.0, `build/HitchcocksBirds-0.1.0-alpha.1.zip` reproducible (SHA-256 identical over 2 builds), trial `--zip` loaded exactly it (`Loaded Mod: HitchcocksBirds (0.1.0)`), old-ID guard | README | cf822b5 |
+| 2 R1 last resort | PASS: checked column top → outside cell → vanilla-false defer; runtime Air 9, defer 0 created, resume 6 New | [report](reports/A2-R1-last-resort.md) | (this commit) |
+
 ## Next
 
 R1–R6 are done as far as possible without the owner (see the table above and `docs/RELEASE-CHECKLIST.md`). Still open:

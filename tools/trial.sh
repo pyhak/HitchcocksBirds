@@ -26,6 +26,7 @@ hbconfig=
 perf=0
 uninstalled=0
 zip=
+force=
 while (( $# )); do
     case $1 in
         --resume) resume=${2:?Pass existing run path}; shift 2 ;;
@@ -42,6 +43,7 @@ while (( $# )); do
         --bloodmoon) bloodmoon=1; shift ;;
         --production) production=1; shift ;;
         --perf) perf=1; shift ;;
+        --force-spawn) force=${2:?air or defer}; shift 2 ;;
         --uninstalled) uninstalled=1; shift ;;
         --zip) zip=$(realpath -e -- "${2:?Pass the alpha ZIP}"); shift 2 ;;
         --config) hbconfig=${2:?Pass key=value;...}; shift 2 ;;
@@ -172,6 +174,7 @@ modules=(--setenv HB_GENERAL "$general" --setenv HB_ARRIVAL "$arrival" --setenv 
 if (( production )); then modules=(); fi
 if [[ -n $hbconfig ]]; then modules+=(--setenv HB_CONFIG "$hbconfig"); fi
 if (( perf )); then modules+=(--setenv HB_PERF 1); fi
+if [[ -n $force ]]; then modules+=(--setenv HB_FORCE_SPAWN "$force"); fi
 resolver=()
 if [[ $(readlink /etc/resolv.conf || :) == ../run/systemd/resolve/stub-resolv.conf ]]; then
     resolver=(--ro-bind /etc/resolv.conf /run/systemd/resolve/stub-resolv.conf)

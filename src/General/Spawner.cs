@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection.Emit;
 using HarmonyLib;
 using HitchcocksBirds.Core;
 using UnityEngine;
@@ -56,7 +57,9 @@ namespace HitchcocksBirds.General
 
         internal static bool Active { get { return Bird(); } }
 
-        internal static void ClearWorld() { deferredSince.Clear(); waitLogged.Clear(); }
+        internal static void ClearWorld() { deferredSince.Clear(); waitLogged.Clear(); deferPause.Clear(); }
+        const double DeferPause = 5.0;
+        static readonly Dictionary<SleeperVolume, double> deferPause = new Dictionary<SleeperVolume, double>();
 
         // Entity classes load after InitMod: resolve and validate on first use. Missing class = feature off.
         static bool Bird()
@@ -70,9 +73,9 @@ namespace HitchcocksBirds.General
             return ok;
         }
 
-        static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions)
+        static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions, ILGenerator il)
         {
-            return SpawnIL.Insert(instructions, AccessTools.Method(typeof(Spawner), nameof(Choose)));
+            return SpawnIL.Insert(instructions, AccessTools.Method(typeof(Spawner), nameof(Choose)), il);
         }
 
         static double Now() { return Time.realtimeSinceStartupAsDouble; }
@@ -91,6 +94,12 @@ namespace HitchcocksBirds.General
                 if (!Applies(v, __0)) return true;
                 double now = Now();
                 FrameTick(now);
+                double pause;
+                if (deferPause.TryGetValue(v, out pause))
+                {
+                    if (now < pause) return false;   // R1: a deferred volume retries every DeferPause seconds
+                    deferPause.Remove(v);
+                }
                 if (Perches.Get(__0, v.prefabInstance, now) != null) { deferredSince.Remove(v); return true; }
                 double since;
                 if (!deferredSince.TryGetValue(v, out since))
@@ -153,6 +162,8 @@ namespace HitchcocksBirds.General
                 var result = candidates == null ? Allocation.NoSpace :
                     PerchAllocator.Allocate(poi, slot, new Cell(spot.x, spot.y, spot.z), candidates, c => Visible(world, c), out cell);
                 string air = null;
+                if (Force != null) result = Allocation.NoSpace;   // trial: exercise the R1 paths at runtime
+                if (Force == "defer") return Fallback(original, v, world, "forced", ref position);
                 if (result == Allocation.NoSpace)
                 {
                     // R1: never the interior spawn point. Top surface of a loaded column at the volume.
@@ -198,25 +209,46 @@ namespace HitchcocksBirds.General
             return AirSpot.Find(new WorldVoxels(world), (x, z) => world.GetHeight(x, z), min, max, out stand);
         }
 
-        // Last resort (no POI context, exception, or no loaded column): still a bird, never the original
-        // humanoid, and never the interior point: the top of the spawn point's own column is outside by
-        // definition (World.GetHeight = highest block). Logged as a warning for the gate summary.
+        internal static int Fallbacks, Defers;
+        // Trial only (HB_FORCE_SPAWN=air|defer): never set by the shipped cfg.
+        static readonly string Force = ForceMode();
+        static string ForceMode()
+        {
+            var f = Environment.GetEnvironmentVariable("HB_FORCE_SPAWN");
+            return f == "air" || f == "defer" ? f : null;
+        }
+
+        // Last resort (no POI context, exception, or no placeable outside cell). Never the humanoid and never
+        // the interior point: a checked top of the spawn point's own column (Core.AirSpot.ColumnTop), then any
+        // checked outside cell of the volume; if neither, SpawnIL.Defer: vanilla Spawn returns false, nothing
+        // is created, the slot keeps its respawn-map entry and is tried again later (no lost/duplicate slot).
         static int Fallback(int original, SleeperVolume v, World world, string reason, ref Vector3 position)
         {
             if (!Bird())
             {
-                // Unreachable via Choose (Applies needs a valid bird); never silent.
-                Log.Error(Tag + "fallback without bird class reason=" + reason + " original=" + original + " – vanilla class kept");
-                return original;
+                Log.Error(Tag + "defer without bird class reason=" + reason + " original=" + original);
+                Defers++;
+                return SpawnIL.Defer;
             }
             try
             {
+                if (Force == "defer") throw new InvalidOperationException("forced defer");
                 int x = Mathf.FloorToInt(position.x), z = Mathf.FloorToInt(position.z);
-                position = new Vector3(x + .5f, world.GetHeight(x, z) + 1.05f, z + .5f);
+                Cell c;
+                var voxels = new WorldVoxels(world);
+                if (AirSpot.ColumnTop(voxels, (cx, cz) => world.GetHeight(cx, cz), x, z, out c) || OutsideSpot(world, v, out c))
+                {
+                    position = Surface(c);
+                    Fallbacks++;
+                    Log.Warning(Tag + "fallback reason=" + reason + " original=" + original + " at=column-top " + c + " n=" + Fallbacks);
+                    return bird.Id;
+                }
             }
             catch (Exception e) { Log.Warning(Tag + "fallback position failed " + e.Message); }
-            Log.Warning(Tag + "fallback reason=" + reason + " original=" + original + " at=column-top " + position.ToString("0.0"));
-            return bird.Id;
+            Defers++;
+            if (v != null) deferPause[v] = Now() + DeferPause;
+            if (Defers <= 3 || Defers % 100 == 0) Log.Warning(Tag + "defer spawn reason=" + reason + " original=" + original + " – no checked outside cell, slot kept n=" + Defers);
+            return SpawnIL.Defer;
         }
 
         // Bird stands on the collider top inside the support cell (slabs, roof shapes).
