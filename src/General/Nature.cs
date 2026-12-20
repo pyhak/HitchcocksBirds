@@ -133,7 +133,8 @@ namespace HitchcocksBirds.General
         // A support column near `centre`: World.GetHeight is the top non-air cell of the column (tree crown cells,
         // pole tops, wreck roofs included). Classify that top cell, walk down to the terrain for the height above
         // ground, and stand on it if two cells of air are above and no player can see it.
-        internal static readonly int[] Rejects = new int[6];   // unloaded, bare, other, low, blocked, visible
+        internal static readonly int[] Rejects = new int[6];
+        static readonly HashSet<string> seen = new HashSet<string>();   // unloaded, bare, other, low, blocked, visible
 
         static bool FindPerch(World w, WorldVoxels voxels, Vector3 centre, Support want, Cell? not, out Cell stand)
         {
@@ -151,12 +152,16 @@ namespace HitchcocksBirds.General
                 Support s = Support.None;
                 int baseY = -1, standY = -1;
                 bool anything = false;
-                for (int y = top + 1; y >= top - 4 && y > 0; y--)
+                int ground = top;
+                while (ground > 0 && ground > top - 40 && voxels.Get(x, ground, z) != Vox.Terrain) ground--;
+                for (int y = ground + 1; y <= top + 1; y++)
                 {
                     var bv = w.GetBlock(x, y, z);
                     if (bv.isair || bv.Block == null) continue;
                     anything = true;
-                    var k = NaturePolicy.Classify(bv.Block.GetBlockName());
+                    var bn = bv.Block.GetBlockName();
+                    if (seen.Count < 20 && seen.Add(bn)) Log.Out(Tag + "seen " + bn + " y=" + (y - ground) + " child=" + bv.ischild + " multi=" + bv.Block.isMultiBlock);
+                    var k = NaturePolicy.Classify(bn);
                     if (k == Support.None) continue;
                     s = k;
                     baseY = bv.ischild ? y + bv.parenty : y;

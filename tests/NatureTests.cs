@@ -43,7 +43,7 @@ static class NatureTests
     {
         foreach (var t in new[] { "treeOakSml01", "treeMountainPine19m", "treePlainsTree2", "treeBurntMaple01", "treeFirLrg", "treeDeadTree01" })
             T.Eq(Support.Tree, NaturePolicy.Classify(t), t);
-        foreach (var t in new[] { "treeTallGrassDiagonal", "treeDesertShrub", "treePlantedOak1", "treeMaster", "treeLargeRandomHelper", "treeShortGrass" })
+        foreach (var t in new[] { "treeTallGrassDiagonal", "treeDesertShrub", "treePlantedOak1", "treeMaster", "treeLargeRandomHelper", "treeShortGrass", "treeDeadPineLeaf" })
             T.True(NaturePolicy.Classify(t) != Support.Tree, t + " is not a tree perch");
         foreach (var p in new[] { "woodPoleUtilitySupport", "chainlinkFencePole", "resourceRock01", "rockResource02", "treeStump", "cntSedanWreck01", "boulder01" })
             T.Eq(Support.Post, NaturePolicy.Classify(p), p);

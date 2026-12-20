@@ -36,7 +36,7 @@ namespace HitchcocksBirds.Core
             }
         }
 
-        static readonly string[] NotTree = { "grass", "shrub", "bush", "planted", "helper", "master", "plant", "cactus", "stump", "treehouse" };
+        static readonly string[] NotTree = { "grass", "shrub", "bush", "planted", "helper", "master", "plant", "cactus", "stump", "treehouse", "leaf" };
         static readonly string[] PostWords = { "pole", "fence", "rock", "boulder", "stump", "cactus", "post" };
         static readonly string[] NotPost = { "rockslide", "rocket", "flagpole_", "poleBarrier" };
 
