@@ -31,14 +31,16 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E4.1 | PASS (offline), PENDING-RUNTIME | [report](reports/E4.1.md); C# 58/58 | 1d6cf8e |
 | E4.2 | PASS (offline), PENDING-RUNTIME | [report](reports/E4.2.md); C# 62/62 | 9956985 |
 | E4.3 | PASS (offline), PENDING-RUNTIME, opt-in `--arrival` | [report](reports/E4.3.md); C# 68/68 | 70f1376 |
-| E4.4 | PASS (offline), PENDING-RUNTIME, opt-in `--entry` | [report](reports/E4.4.md); C# 72/72 | (this commit) |
+| E4.4 | PASS (offline), PENDING-RUNTIME, opt-in `--entry` | [report](reports/E4.4.md); C# 72/72 | 5d02f21 |
+| E3.4 + E4.5 (pass 1) | PARTIAL: quest/early/rally/clear/alarm/return PASS; E3.3 follow, trader reward, entry not exercised; 2 fixes | [report](reports/E3.4-E4.5-gate.md) | (this commit) |
 
 ## Next
 
-E4.5 – Game gate B (runtime; needs unlocked desktop). If still locked: E5.1 offline parts. Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
+E5.1 – offline parts. Runtime pass 2 for E3.3/E3.4/E4.4 open items is batched at the E5 gate. Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
 
 ## Blockers
 
-- E3.4 runtime: desktop session locked → GUI automation impossible. Check with `loginctl show-session <id> -p LockedHint`.
+- Runtime needs an unlocked desktop (`loginctl show-session <id> -p LockedHint`).
+- E3.4 trader-issued quest + reward: trader dialog not automated yet.
 
 Open: E2.3 support-damage runtime check (no automation for targeted block removal); low-perch tuning (E4.5).

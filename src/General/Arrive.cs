@@ -150,9 +150,12 @@ namespace HitchcocksBirds.General
             var voxels = new WorldVoxels(b.world);
             var pos = b.position;
             var goal = f.Path[f.Leg];
-            if (!FlightPath.Clear(voxels, CellOf(pos), CellOf(goal)))
+            // Waypoints are cell centres +0.1; the body can round into the support cell below, so test
+            // from slightly above and only from a flyable cell (gate B: false "blocked" at leg 2/5).
+            var here = CellOf(pos + Vector3.up * .2f);
+            if (FlightPath.Flyable(voxels, here) && !FlightPath.Clear(voxels, here, CellOf(goal + Vector3.up * .2f)))
             {
-                List<Cell> again = f.Replanned ? null : FlightPath.Find(voxels, CellOf(pos), f.Goal);
+                List<Cell> again = f.Replanned ? null : FlightPath.Find(voxels, here, f.Goal);
                 if (again == null) { End(f, "blocked"); return true; }
                 f.Replanned = true;
                 f.Path.Clear();

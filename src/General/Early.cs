@@ -120,6 +120,9 @@ namespace HitchcocksBirds.General
                 };
                 var decision = EarlyPolicy.Decide(distance, radius, QuestBeforeRally(w, p, now), view);
                 if (decision != EarlyDecision.Allow) return;
+                // Never trigger a volume before its perch scan is ready: the spawner would defer and,
+                // for very large prefabs (RWG town tiles), hit its limit and place birds at original points.
+                if (Perches.Get(w, p, now) == null) return;
                 if (!GameStats.GetBool(EnumGameStats.EnemySpawnMode) ||
                     SleeperVolume.TickSpawnCount >= SleeperVolume.cSpawnPerTickMax || !AIDirector.CanSpawn(2.1f)) return;
                 PoiKey key;
