@@ -87,8 +87,7 @@ namespace HitchcocksBirds.General
             {
                 if (!Applies(v, __0)) return true;
                 double now = Now();
-                Persist.EnsureLoaded(now);
-                if (Time.frameCount != tickFrame) { tickFrame = Time.frameCount; Perches.Tick(); Persist.Tick(now); }
+                FrameTick(now);
                 if (Perches.Get(__0, v.prefabInstance, now) != null) { deferredSince.Remove(v); return true; }
                 double since;
                 if (!deferredSince.TryGetValue(v, out since))
@@ -105,6 +104,17 @@ namespace HitchcocksBirds.General
                 Log.Warning(Tag + "defer failed " + e);
                 return true;
             }
+        }
+
+        // Scan and persistence work, once per frame, from any server-side caller (UpdateSpawn deferral or
+        // E3.2 early population, which waits for a ready scan before touching a volume).
+        internal static void FrameTick(double now)
+        {
+            Persist.EnsureLoaded(now);
+            if (Time.frameCount == tickFrame) return;
+            tickFrame = Time.frameCount;
+            Perches.Tick();
+            Persist.Tick(now);
         }
 
         static int Choose(int original, SleeperVolume v, World world, int index, ref Vector3 position)

@@ -21,6 +21,7 @@ sources=0
 flocks=0
 scouts=0
 bloodmoon=0
+production=0
 while (( $# )); do
     case $1 in
         --resume) resume=${2:?Pass existing run path}; shift 2 ;;
@@ -35,11 +36,13 @@ while (( $# )); do
         --flocks) flocks=1; shift ;;
         --scouts) scouts=1; shift ;;
         --bloodmoon) bloodmoon=1; shift ;;
+        --production) production=1; shift ;;
         *) break ;;
     esac
 done
 if (( early && (!enabled || quest) )); then echo "Use prototype --early without --quest" >&2; exit 2; fi
 if (( general && (!enabled || early || flock || hold) )); then echo "Use prototype --general without --early/--flock/--hold-test" >&2; exit 2; fi
+if (( production && (!enabled || general || early || flock || hold || quest) )); then echo "Use prototype --production alone" >&2; exit 2; fi
 if (( flock && (!enabled || hold) )); then echo "Use prototype --flock without --hold-test" >&2; exit 2; fi
 if (( hold )) && { (( !enabled || !early || quest )) || [[ -n $resume || ${3:-graphic} != graphic ]]; }; then
     echo "Use prototype --early --hold-test with a fresh graphical profile" >&2
@@ -136,6 +139,10 @@ fi
 printf '%s\n' "$mode" >"$run/mode"
 echo "LOG=$run/client.log"
 ulimit -c 0
+# E5.4 --production: no module variables, the shipped HitchcocksBirds.cfg decides (normal start).
+modules=(--setenv HB_GENERAL "$general" --setenv HB_ARRIVAL "$arrival" --setenv HB_ENTRY "$entry" --setenv HB_SOURCES "$sources"
+    --setenv HB_FLOCKS "$flocks" --setenv HB_SCOUTS "$scouts" --setenv HB_BLOODMOON "$bloodmoon")
+if (( production )); then modules=(); fi
 resolver=()
 if [[ $(readlink /etc/resolv.conf || :) == ../run/systemd/resolve/stub-resolv.conf ]]; then
     resolver=(--ro-bind /etc/resolv.conf /run/systemd/resolve/stub-resolv.conf)
@@ -146,15 +153,15 @@ fi
     --bind "$run" /trial --ro-bind "$game" /game --ro-bind "$pkg" "/game/Mods/$mod" \
     --chdir /game --setenv PATH /usr/bin --setenv HOME /trial/home --setenv LANG C.UTF-8 \
     --setenv XDG_CONFIG_HOME /trial/home/.config --setenv XDG_DATA_HOME /trial/home/.local/share \
-    "${resolver[@]}" --setenv HB_HOLD_TEST "$hold" --setenv HB_E1D "$flock" --setenv HB_GENERAL "$general" --setenv HB_ARRIVAL "$arrival" --setenv HB_ENTRY "$entry" --setenv HB_SOURCES "$sources" --setenv HB_FLOCKS "$flocks" --setenv HB_SCOUTS "$scouts" --setenv HB_BLOODMOON "$bloodmoon" --setenv HB_E1C "$early" --setenv HB_E1B_QUEST "$quest" --setenv HB_E1B "$(( enabled && !general ))" --setenv HB_E1A 1 --setenv LD_LIBRARY_PATH /game "${extra[@]}" \
+    "${resolver[@]}" --setenv HB_HOLD_TEST "$hold" --setenv HB_E1D "$flock" "${modules[@]}" --setenv HB_E1C "$early" --setenv HB_E1B_QUEST "$quest" --setenv HB_E1B "$(( enabled && !general && !production ))" --setenv HB_E1A 1 --setenv LD_LIBRARY_PATH /game "${extra[@]}" \
     ./7DaysToDie.x86_64 "${flags[@]}" -UserDataFolder=/trial/user -logfile /trial/client.log &
 child=$!
 trap 'kill "$child" 2>/dev/null || true; if (( hold )); then echo "HOLD INCONCLUSIVE | startup-interrupted"; fi' EXIT
 for ((i=0; i<120; i++)); do
     if grep -Fq '[MODS] Loading done' "$run/client.log" 2>/dev/null; then
         modes=(vanilla prototype)
-        python3 tools/summary.py "$run/client.log" "${modes[enabled && !general]}"
-        if (( general )); then grep -Fq '[HB.E2.5] ready' "$run/client.log"; fi
+        python3 tools/summary.py "$run/client.log" "${modes[enabled && !general && !production]}"
+        if (( general || production )); then grep -Fq '[HB.E2.5] ready' "$run/client.log"; fi
         grep -Fq '[HB.E1b.1] recovery ready' "$run/client.log"
         if (( quest )); then grep -Fq '[HB.E1b.1] quest selection ready' "$run/client.log"; fi
         if (( early )); then grep -Fq '[HB.E1c.1] ready' "$run/client.log"; fi

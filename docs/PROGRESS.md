@@ -48,7 +48,8 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E8.1 | PASS (offline) | [report](reports/E8.1.md); flocks no longer primary-player, C# 104/104 | 638c05d |
 | E8.2 | BLOCKED | no dedicated server installed (Steam app 294420); installing/downloading needs owner OK; plus a second client | – |
 | E8.3 | PENDING-RUNTIME | profiling needs a game session (baseline vs mod, same seed) | – |
-| E8.4 | PASS (offline), PENDING-RUNTIME | [report](reports/E8.4.md); store recovery, C# 107/107 | (this commit) |
+| E8.4 | PASS (offline); kill -9 restart PASS | [report](reports/E8.4.md), [runtime](reports/gate-E5.4-E8.4-pass1.md) | 48ede29 |
+| E5.4 runtime | PASS normal start (`--production`); regression in E3.2 scan gate fixed | [report](reports/gate-E5.4-E8.4-pass1.md) | (this commit) |
 
 ## Next
 
