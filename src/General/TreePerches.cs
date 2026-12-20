@@ -11,6 +11,8 @@ namespace HitchcocksBirds.General
     {
         const string Tag = "[HB.E6.5] ";
         static int examined, withoutModel, withoutBranch;
+        // Branch point rejects: scale/thickness, height band, trunk, flyable/avoid, visible, clear space.
+        static readonly int[] branchRejects = new int[6];
         static readonly HashSet<string> reportedModels = new HashSet<string>();
 
         internal static Transform Model(World world, Vector3i root)
@@ -90,7 +92,8 @@ namespace HitchcocksBirds.General
                     " root=" + root + " at=" + at.ToString("0.00") + " examined=" + examined + " noModel=" + withoutModel + " noBranch=" + withoutBranch);
                 return true;
             }
-            Log.Out(Tag + "tree search candidates=" + candidates.Count + " examined=" + examined + " noModel=" + withoutModel + " noBranch=" + withoutBranch);
+            Log.Out(Tag + "tree search candidates=" + candidates.Count + " examined=" + examined + " noModel=" + withoutModel + " noBranch=" + withoutBranch +
+                " branchRejects scale/height/trunk/flyable/visible/clear=" + string.Join("/", Array.ConvertAll(branchRejects, x => x.ToString())));
             return false;
         }
 
@@ -145,19 +148,20 @@ namespace HitchcocksBirds.General
                 float scale = filter.transform.lossyScale.y;
                 foreach (var support in BranchMesh.Supports(mesh))
                 {
-                    if (!BranchSurface.Perchable(support.Thick, support.Over, scale)) continue;
+                    if (!BranchSurface.Perchable(support.Thick, support.Over, scale)) { branchRejects[0]++; continue; }
                     var foot = filter.transform.TransformPoint(support.Foot);
                     float relativeHeight = (foot.y - bounds.min.y) / bounds.size.y;
-                    if (relativeHeight < .3f || relativeHeight > .85f || foot.y - bounds.min.y < 3f) continue;
+                    if (relativeHeight < .3f || relativeHeight > .85f || foot.y - bounds.min.y < 3f) { branchRejects[1]++; continue; }
                     var horizontal = foot - model.position;
                     horizontal.y = 0;
-                    if (horizontal.sqrMagnitude < .8f * .8f) continue;
+                    if (horizontal.sqrMagnitude < .8f * .8f) { branchRejects[2]++; continue; }
                     var at = foot + Origin.position + Vector3.up * .05f;
                     float score = restore.HasValue ? Vector3.Distance(restore.Value, at) : Mathf.Abs(relativeHeight - .65f);
                     if (score >= best || restore.HasValue && score > .65f) continue;
                     var cell = CellOf(at);
-                    if (avoid.HasValue && avoid.Value.Equals(cell) || !FlightPath.Flyable(voxels, cell) || !restore.HasValue && Visible(world, at)) continue;
-                    if (!ClearAbove(foot, ignore)) continue;
+                    if (avoid.HasValue && avoid.Value.Equals(cell) || !FlightPath.Flyable(voxels, cell)) { branchRejects[3]++; continue; }
+                    if (!restore.HasValue && Visible(world, at)) { branchRejects[4]++; continue; }
+                    if (!ClearAbove(foot, ignore)) { branchRejects[5]++; continue; }
                     best = score;
                     result = at;
                 }
