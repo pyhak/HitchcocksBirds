@@ -134,6 +134,7 @@ namespace HitchcocksBirds.General
                 if (result != Allocation.Kept || state.Bird == null) Persist.MarkDirty();
                 state.Bird = EntityClass.list[chosen].entityClassName;
                 position = Surface(cell);
+                if (result != Allocation.Kept) Arrive.Prepare(world, slot, cell, ref position);
                 Log.Out(Tag + "replace slot=" + slot + " original=" + selected.entityClassName + " alloc=" + result +
                         " perch=" + cell + " bird=" + state.Bird);
                 return chosen;
@@ -168,7 +169,7 @@ namespace HitchcocksBirds.General
         }
 
         // Bird stands on the collider top inside the support cell (slabs, roof shapes).
-        static Vector3 Surface(Cell c)
+        internal static Vector3 Surface(Cell c)
         {
             var top = new Vector3(c.X + .5f, c.Y + .9f, c.Z + .5f);
             RaycastHit hit;
@@ -179,7 +180,7 @@ namespace HitchcocksBirds.General
         }
 
         // Conservative: a perch counts as visible unless world geometry hides it from every nearby player.
-        static bool Visible(World world, Cell c)
+        internal static bool Visible(World world, Cell c)
         {
             var point = new Vector3(c.X + .5f, c.Y, c.Z + .5f);
             foreach (var player in world.Players.list)
@@ -224,6 +225,7 @@ namespace HitchcocksBirds.General
                         Log.Warning(Tag + "violation duplicate slot=" + slot + " live=" + old + " new=" + __1.entityId);
                 }
                 Poi.Registry.Associate(__1.entityId, slot);
+                Arrive.Added(__1, slot);
                 Log.Out(Tag + "added id=" + __1.entityId + " slot=" + slot);
             }
             catch (Exception e) { Log.Warning(Tag + "added failed " + e); }

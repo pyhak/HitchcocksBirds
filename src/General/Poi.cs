@@ -53,6 +53,7 @@ namespace HitchcocksBirds.General
                 Guidance.Install(harmony);
                 Perceive.Install(harmony);
                 Alarm.Install(harmony);
+                Arrive.Install(harmony);
                 harmony.Patch(AccessTools.Method(typeof(World), "UnloadWorld"),
                     prefix: new HarmonyMethod(typeof(Poi), nameof(Unload)));
             }
