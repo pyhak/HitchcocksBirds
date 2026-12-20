@@ -50,7 +50,8 @@ namespace HitchcocksBirds.General
         {
             EntityPlayer player;
             if (!targets.TryGetValue(bird.entityId, out player) || player == null || player.IsDead() || player.IsSpectator ||
-                player.world != bird.world || !Entry.BloodMoon(bird.world)) return null;
+                player.world != bird.world || !Entry.BloodMoon(bird.world) ||
+                !ReferenceEquals(bird.world.GetEntity(player.entityId), player)) return null;   // disconnected player
             return player;
         }
 

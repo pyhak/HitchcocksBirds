@@ -63,5 +63,14 @@ namespace HitchcocksBirds.Core
         {
             return s == Support.Tree ? heightAboveGround >= 4 : s == Support.Post && heightAboveGround >= 1;
         }
+
+        // A tree perch is lost only when its chunk is loaded and no tree stands at the root any more
+        // (decoration store, chunk block and block entity all agree it is gone: felled or destroyed).
+        // A missing or re-created model transform is not evidence: on a listen host, decoration models exist
+        // only near the host's camera, so birds near a guest or behind the host must stay perched.
+        internal static bool TreeSupportLost(bool rootLoaded, bool treeAtRoot)
+        {
+            return rootLoaded && !treeAtRoot;
+        }
     }
 }

@@ -23,6 +23,25 @@ namespace HitchcocksBirds.General
             return entity != null ? entity.transform : null;
         }
 
+        // Whether a tree still stands at root, without needing its model transform (which on a listen host
+        // exists only near the host's camera). loaded=false: the chunk is not loaded, so nothing is known.
+        static readonly List<SBlockPosValue> standingScratch = new List<SBlockPosValue>();
+        internal static bool Standing(World world, Vector3i root, out bool loaded)
+        {
+            var chunk = world.GetChunkFromWorldPos(root.x, root.z) as Chunk;
+            loaded = chunk != null;
+            if (!loaded) return false;
+            var block = world.GetBlock(root);
+            if (IsTree(block.Block)) return true;
+            if (chunk.GetBlockEntity(root) != null) return true;
+            var deco = DecoManager.Instance;
+            if (deco == null) return true;          // no decoration store to ask: keep the bird
+            deco.GetDecorationsOnChunk(World.toChunkXZ(root.x), World.toChunkXZ(root.z), standingScratch);
+            foreach (var d in standingScratch)
+                if (d.blockPos == root && IsTree(d.blockValue.Block)) return true;
+            return false;
+        }
+
         internal static bool Find(World world, WorldVoxels voxels, Vector3 centre, float min, float max, Cell? avoid,
             out Vector3 at, out Vector3i root, Vector3? restore = null, EntityAlive ignore = null)
         {

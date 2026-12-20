@@ -13,6 +13,9 @@ namespace HitchcocksBirds.General
         static bool touching;
         static readonly HashSet<int> calmed = new HashSet<int>();
 
+        // World unload: entity IDs restart per world.
+        internal static void ClearWorld() { calmed.Clear(); }
+
         internal static void Install(Harmony harmony)
         {
             harmony.Patch(AccessTools.Method(typeof(SleeperVolume), "Touch"),

@@ -154,6 +154,9 @@ namespace HitchcocksBirds.General
             catch (Exception e) { Log.Warning(Tag + "remove failed " + e); }
         }
 
+        // World unload: objectives of the old world must not be kept or driven.
+        internal static void ClearWorld() { maps.Clear(); }
+
         // Follow moving birds: remove the old point and add the new one through vanilla's own handlers.
         internal static void Update(double now)
         {
@@ -161,6 +164,12 @@ namespace HitchcocksBirds.General
             next = now + Interval;
             foreach (var pair in new List<KeyValuePair<ObjectiveClearSleepers, GuidanceMap>>(maps))
             {
+                var quest = pair.Key.OwnerQuest;
+                if (quest == null || quest.CurrentState != Quest.QuestState.InProgress || pair.Key.Complete)
+                {
+                    maps.Remove(pair.Key);   // finished, failed or abandoned quest: stop following
+                    continue;
+                }
                 try
                 {
                     foreach (var move in pair.Value.Moves(c => BirdAt(c, pair.Key)))

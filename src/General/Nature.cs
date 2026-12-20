@@ -266,7 +266,9 @@ namespace HitchcocksBirds.General
             if (n.TreeRoot.HasValue && now >= n.NextSupportCheck)
             {
                 n.NextSupportCheck = now + 2;
-                if (n.TreeModel == null || TreePerches.Model(w, n.TreeRoot.Value) != n.TreeModel)
+                bool loaded;
+                bool standing = TreePerches.Standing(w, n.TreeRoot.Value, out loaded);
+                if (NaturePolicy.TreeSupportLost(loaded, standing))
                 {
                     b.IsSleeperPassive = false;
                     b.ConditionalTriggerSleeperWakeUp();
@@ -329,7 +331,12 @@ namespace HitchcocksBirds.General
                 var model = root.HasValue ? TreePerches.Model(w, root.Value) : null;
                 Arrive.Begin(b, null, path, "hop", bird =>
                 {
-                    if (root.HasValue && (model == null || TreePerches.Model(w, root.Value) != model)) return;
+                    if (root.HasValue)
+                    {
+                        bool loaded;
+                        bool standing = TreePerches.Standing(w, root.Value, out loaded);
+                        if (NaturePolicy.TreeSupportLost(loaded, standing)) return;
+                    }
                     Perch(bird, at);
                     Bird n;
                     if (birds.TryGetValue(bird.entityId, out n)) { n.Rest = at; n.TreeRoot = root; n.TreeModel = model; }

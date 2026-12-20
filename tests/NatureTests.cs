@@ -30,6 +30,14 @@ static class NatureTests
         T.True(Math.Abs(tree / (double)n - .35) < .02, "tree share with random rolls");
     }
 
+    static void TreeSupportLostOnlyWhenTheLoadedRootIsNoLongerATree()
+    {
+        T.False(NaturePolicy.TreeSupportLost(false, false), "unloaded root (model far from host camera) keeps the bird");
+        T.False(NaturePolicy.TreeSupportLost(false, true), "unloaded, tree recorded");
+        T.False(NaturePolicy.TreeSupportLost(true, true), "tree still standing");
+        T.True(NaturePolicy.TreeSupportLost(true, false), "felled tree");
+    }
+
     static void FallbackOrder()
     {
         T.Eq(Support.Tree, NaturePolicy.Order(NatureKind.Tree)[0], "tree first");

@@ -101,6 +101,9 @@ namespace HitchcocksBirds.General
             {
                 PoiKey key;
                 int volume;
+                // Only the host owns POI bird state and its save file; a remote client must not write one.
+                var world = GameManager.Instance != null ? GameManager.Instance.World : null;
+                if (world == null || world.IsRemote()) return;
                 if (!Volume(__instance, out key, out volume)) return;
                 Persist.EnsureLoaded(Time.realtimeSinceStartupAsDouble);
                 int g = Registry.Reset(key, volume, Time.realtimeSinceStartupAsDouble);
@@ -112,7 +115,8 @@ namespace HitchcocksBirds.General
 
         static void Unload()
         {
-            Persist.Unload(Time.realtimeSinceStartupAsDouble);
+            var world = GameManager.Instance != null ? GameManager.Instance.World : null;
+            if (world == null || !world.IsRemote()) Persist.Unload(Time.realtimeSinceStartupAsDouble);
             int n = Registry.Count;
             Registry.ClearWorld(WorldScope());
             var scope = WorldScope();
@@ -126,6 +130,8 @@ namespace HitchcocksBirds.General
             Sources.NativeWaveBirds.Clear();
             Nature.ClearWorld();
             Census.ClearWorld();
+            Guidance.ClearWorld();
+            Perceive.ClearWorld();
             Log.Out(Tag + "unload contexts=" + n + "->" + Registry.Count);
         }
     }
