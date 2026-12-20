@@ -140,6 +140,7 @@ namespace HitchcocksBirds.General
             tickFrame = Time.frameCount;
             Perches.Tick();
             Persist.Tick(now);
+            LootProfile.Tick(now);
         }
 
         static int Choose(int original, SleeperVolume v, World world, int index, ref Vector3 position)
@@ -177,6 +178,7 @@ namespace HitchcocksBirds.General
                 var name = Tiers.Choose(state.Bird, selected.entityClassName, IsBird);
                 int chosen = name == null ? bird.Id : EntityClass.FromString(name);
                 state.BirdClass = chosen;
+                LootProfile.Expect(chosen, selected.entityClassName);
                 if (result != Allocation.Kept || state.Bird == null) Persist.MarkDirty();
                 state.Bird = EntityClass.list[chosen].entityClassName;
                 position = Surface(cell);

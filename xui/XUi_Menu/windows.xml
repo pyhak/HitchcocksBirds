@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- E10.2 main menu: the approved black-and-white Hitchcock and vultures picture replaces the menu video.
+     Client-side XUi patch; no game file is changed. The picture is 1672x941 (16:9), shown centred
+     with its aspect kept and the vanilla black fill around it; the vanilla buttons stay on top. -->
+<configs>
+	<remove xpath="/windows/window[@name='menuBackground']/video[@name='videoTexture']" />
+	<set xpath="/windows/window[@name='menuBackground']/texture[@name='bgTexture']/@texture">@modfolder:Textures/HitchcocksBirds-menu.png</set>
+	<set xpath="/windows/window[@name='menuBackground']/texture[@name='bgTexture']/@anchor_left">#cam,0.5,-924</set>
+	<set xpath="/windows/window[@name='menuBackground']/texture[@name='bgTexture']/@anchor_right">#cam,0.5,924</set>
+	<set xpath="/windows/window[@name='menuBackground']/texture[@name='bgTexture']/@anchor_bottom">#cam,0.5,-520</set>
+	<set xpath="/windows/window[@name='menuBackground']/texture[@name='bgTexture']/@anchor_top">#cam,0.5,520</set>
+</configs>

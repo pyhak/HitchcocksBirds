@@ -73,7 +73,8 @@ namespace HitchcocksBirds.General
             Optional("waves", Config.Current.NeedWaves, Flocks.Install);
             Optional("bloodmoonraid", Config.Current.UseBloodMoon, BloodMoonRaid.Install);
             Optional("attacklog", Config.Current.UseBloodMoon, AttackLog.Install);
-            Optional("census", true, Census.Install);   // logging only: new non-bird enemies per route, profile tooltip
+            Optional("census", true, Census.Install);
+            Optional("loot", true, LootProfile.Install);   // E5.5: converted birds keep the original enemy's loot bag rules   // logging only: new non-bird enemies per route, profile tooltip
         }
 
         internal const string OptionalPrefix = "pyhak.hitchcocksbirds.general.";
@@ -130,6 +131,7 @@ namespace HitchcocksBirds.General
             Sources.NativeWaveBirds.Clear();
             Nature.ClearWorld();
             Census.ClearWorld();
+            LootProfile.Unload(Time.realtimeSinceStartupAsDouble);
             Guidance.ClearWorld();
             Perceive.ClearWorld();
             Log.Out(Tag + "unload contexts=" + n + "->" + Registry.Count);

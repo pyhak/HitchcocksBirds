@@ -94,6 +94,7 @@ namespace HitchcocksBirds.General
                 var e = EntityFactory.CreateEntity(EntityClass.FromString("animalZombieVultureRadiated"), pos) as EntityAlive;
                 if (e == null) return false;
                 w.SpawnEntityInWorld(e);
+                LootProfile.AssignFromGameStage(e, "ScoutGSList", NearestPlayer(w, targetPos));
                 scout = new Scout { Id = e.entityId, Start = now, Target = targetPos };
                 Log.Out(Tag + "scout id=" + e.entityId + " target=" + targetPos.ToString("0") + " warn=" + ScoutCall.WarnTime + "s");
                 ScoutCry(e);
@@ -188,6 +189,7 @@ namespace HitchcocksBirds.General
                 var e = EntityFactory.CreateEntity(cls, pos) as EntityAlive;
                 if (e == null) continue;
                 w.SpawnEntityInWorld(e);
+                LootProfile.AssignFromGameStage(e, "WanderingHorde", player);
                 nw.Birds.Add(e.entityId);
                 member[e.entityId] = nw;
             }
@@ -274,6 +276,19 @@ namespace HitchcocksBirds.General
                 return false;
             }
             catch (Exception e) { member.Remove(b.entityId); Log.Warning(Tag + "steer failed " + e); return true; }
+        }
+
+        static EntityPlayer NearestPlayer(World w, Vector3 at)
+        {
+            EntityPlayer best = null;
+            float d = float.MaxValue;
+            foreach (var p in w.Players.list)
+            {
+                if (p == null || p.IsDead()) continue;
+                float x = (p.position - at).sqrMagnitude;
+                if (x < d) { d = x; best = p; }
+            }
+            return best;
         }
     }
 }

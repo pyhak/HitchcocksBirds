@@ -44,6 +44,7 @@ while (( $# )); do
         --bloodmoon) bloodmoon=1; shift ;;
         --production) production=1; shift ;;
         --perf) perf=1; shift ;;
+        --loot-force) lootforce=1; shift ;;   # E5.5 trial only: a converted bird with a bag profile always rolls a bag
         --cfg) cfgfile=$(realpath -e -- "${2:?Pass a cfg file, e.g. profiles/all-birds-test.cfg}"); shift 2 ;;
         --force-spawn) force=${2:?air or defer}; shift 2 ;;
         --uninstalled) uninstalled=1; shift ;;
@@ -100,7 +101,7 @@ done
 unsafe=$(find "$game" "$pkg" \( -type l -o -type f -links +1 \) -print -quit)
 [[ -z $unsafe ]]
 [[ $(ls -A "$game/Mods" | LC_ALL=C sort) == $'0_TFP_Harmony\nHitchcocksBirds' ]]
-[[ $(find "$pkg" -mindepth 1 -printf '%P\n' | LC_ALL=C sort) == Config$'\n'Config/entityclasses.xml$'\n'Config/items.xml$'\n'HitchcocksBirds.cfg$'\n'"$dll"$'\n'ModInfo.xml$'\n'profiles$'\n'profiles/all-birds-test.cfg$'\n'profiles/conservative.cfg ]]
+[[ $(find "$pkg" -mindepth 1 -printf '%P\n' | LC_ALL=C sort) == Config$'\n'Config/XUi_Menu$'\n'Config/XUi_Menu/windows.xml$'\n'Config/entityclasses.xml$'\n'Config/items.xml$'\n'HitchcocksBirds.cfg$'\n'"$dll"$'\n'ModInfo.xml$'\n'Textures$'\n'Textures/HitchcocksBirds-menu.png$'\n'profiles$'\n'profiles/all-birds-test.cfg$'\n'profiles/conservative.cfg ]]
 cmp ModInfo.xml "$pkg/ModInfo.xml"
 cmp "$original/7DaysToDie.x86_64" "$game/7DaysToDie.x86_64"
 cmp "$original/UnityPlayer.so" "$game/UnityPlayer.so"
@@ -178,6 +179,7 @@ modules=(--setenv HB_GENERAL "$general" --setenv HB_ARRIVAL "$arrival" --setenv 
 if (( production )); then modules=(); fi
 if [[ -n $hbconfig ]]; then modules+=(--setenv HB_CONFIG "$hbconfig"); fi
 if (( perf )); then modules+=(--setenv HB_PERF 1); fi
+if (( ${lootforce:-0} )); then modules+=(--setenv HB_LOOT_FORCE 1); fi
 if [[ -n $force ]]; then modules+=(--setenv HB_FORCE_SPAWN "$force"); fi
 resolver=()
 if [[ $(readlink /etc/resolv.conf || :) == ../run/systemd/resolve/stub-resolv.conf ]]; then

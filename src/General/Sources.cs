@@ -130,6 +130,7 @@ namespace HitchcocksBirds.General
                 var name = Tiers.Choose(null, ec.entityClassName, Spawner.IsBird);
                 if (name == null) { Log.Warning(Tag + "no bird class for " + ec.entityClassName); return; }
                 _et = EntityClass.FromString(name);
+                LootProfile.Expect(_et, ec.entityClassName);
                 Count(route, action, ec.entityClassName, name);
                 if (route == SpawnRoute.BloodMoon) Count(route, action, ec.entityClassName, name, true);
             }
@@ -179,6 +180,7 @@ namespace HitchcocksBirds.General
                 var name = Tiers.Choose(null, ec.entityClassName, Spawner.IsBird);
                 if (name == null) { Count(route, SpawnAction.Suppress, ec.entityClassName, null); __result = 0; return; }
                 __result = EntityClass.FromString(name);
+                LootProfile.Expect(__result, ec.entityClassName);
                 Count(route, action, ec.entityClassName, name);
             }
             catch (Exception e) { Log.Warning(Tag + "biome pick failed " + e); }
