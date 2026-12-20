@@ -22,6 +22,7 @@ flocks=0
 scouts=0
 bloodmoon=0
 production=0
+hbconfig=
 while (( $# )); do
     case $1 in
         --resume) resume=${2:?Pass existing run path}; shift 2 ;;
@@ -37,6 +38,7 @@ while (( $# )); do
         --scouts) scouts=1; shift ;;
         --bloodmoon) bloodmoon=1; shift ;;
         --production) production=1; shift ;;
+        --config) hbconfig=${2:?Pass key=value;...}; shift 2 ;;
         *) break ;;
     esac
 done
@@ -143,6 +145,7 @@ ulimit -c 0
 modules=(--setenv HB_GENERAL "$general" --setenv HB_ARRIVAL "$arrival" --setenv HB_ENTRY "$entry" --setenv HB_SOURCES "$sources"
     --setenv HB_FLOCKS "$flocks" --setenv HB_SCOUTS "$scouts" --setenv HB_BLOODMOON "$bloodmoon")
 if (( production )); then modules=(); fi
+if [[ -n $hbconfig ]]; then modules+=(--setenv HB_CONFIG "$hbconfig"); fi
 resolver=()
 if [[ $(readlink /etc/resolv.conf || :) == ../run/systemd/resolve/stub-resolv.conf ]]; then
     resolver=(--ro-bind /etc/resolv.conf /run/systemd/resolve/stub-resolv.conf)

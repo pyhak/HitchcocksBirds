@@ -94,6 +94,7 @@ namespace HitchcocksBirds.General
                 scout.Called = true;
                 int size;
                 var wait = scheduler.Force(member.Count, out size);
+                if (wait == FlockWait.Due && Blocked(w, size, "scout")) wait = FlockWait.Capped;
                 if (wait == FlockWait.Due)
                 {
                     scheduler.Started();
@@ -127,10 +128,23 @@ namespace HitchcocksBirds.General
                 var state = scheduler.Poll(now, member.Count, out size);
                 if (state == FlockWait.Capped) Log.Out(Tag + "capped live=" + member.Count);
                 if (state != FlockWait.Due) return;
+                if (Blocked(w, size, "timed")) { scheduler.Failed(now); return; }
                 scheduler.Started();
                 if (!Spawn(w, size, now)) scheduler.Failed(now);
             }
             catch (Exception e) { Log.Warning(Tag + "tick failed " + e); scheduler?.Failed(Time.timeAsDouble); }
+        }
+
+        static double blockLogged;
+
+        // R4: Blood Moon, a live native wave, or the mod's own budget postpone a new custom wave.
+        static bool Blocked(World w, int size, string kind)
+        {
+            var why = WaveGate.Check(Entry.BloodMoon(w), Sources.NativeAlive(w), member.Count, size, Tuning.Default);
+            if (why == WaveBlock.None) return false;
+            double now = Time.timeAsDouble;
+            if (now - blockLogged >= 60) { blockLogged = now; Log.Out(Tag + kind + " wave postponed reason=" + why + " custom=" + member.Count); }
+            return true;
         }
 
         static bool Spawn(World w, int size, double now)

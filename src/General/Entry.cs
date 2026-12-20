@@ -16,7 +16,7 @@ namespace HitchcocksBirds.General
         internal static bool Enabled { get { return (Config.Current.UseEntry || Config.Current.UseBloodMoon) && Arrive.Installed; } }
         const float VanillaVultureHealth = 30f;   // animalZombieVulture HealthMax (b16 entityclasses.xml)
 
-        static bool BloodMoon(World w)
+        internal static bool BloodMoon(World w)
         {
             var d = w.aiDirector;
             return d != null && d.BloodMoonComponent != null && d.BloodMoonComponent.BloodMoonActive;

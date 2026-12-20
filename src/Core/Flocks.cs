@@ -113,4 +113,20 @@ namespace HitchcocksBirds.Core
 
         internal void Summoned(double now) { cooldownUntil = now + Cooldown; }
     }
+
+    internal enum WaveBlock { None, BloodMoon, NativeWave, Budget }
+
+    // R4: a new custom wave (timed or scout-summoned) may start only outside Blood Moon, while no native
+    // wandering/scout horde (converted birds) is alive, and within the mod's own budget (FlockEntityCap,
+    // counted over custom wave birds). Live fighting birds are never removed by this gate.
+    internal static class WaveGate
+    {
+        internal static WaveBlock Check(bool bloodMoon, int nativeWaveBirds, int customBirds, int size, Tuning t)
+        {
+            if (bloodMoon) return WaveBlock.BloodMoon;
+            if (nativeWaveBirds > 0) return WaveBlock.NativeWave;
+            if (customBirds + size > t.FlockEntityCap) return WaveBlock.Budget;
+            return WaveBlock.None;
+        }
+    }
 }

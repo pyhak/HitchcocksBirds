@@ -75,4 +75,13 @@ static class FlockTests
         T.False(FlockSpawn.Pick(new Seq(0.5, 0.5), t, 0, 0, 0, (x, z) => 10, (x, z) => true, new Sky(), out at), "all over POI");
         T.False(FlockSpawn.Pick(new Seq(0.5, 0.5), t, 0, 0, 0, (x, z) => 10, (x, z) => false, new Sky { Wall = -1000 }, out at), "no open air");
     }
+
+    static void WaveGateOrder()
+    {
+        var t = new Tuning();
+        T.Eq(WaveBlock.BloodMoon, WaveGate.Check(true, 0, 0, 10, t), "postpone during Blood Moon");
+        T.Eq(WaveBlock.NativeWave, WaveGate.Check(false, 3, 0, 10, t), "no double flock with a native horde");
+        T.Eq(WaveBlock.Budget, WaveGate.Check(false, 0, 35, 10, t), "own budget");
+        T.Eq(WaveBlock.None, WaveGate.Check(false, 0, 20, 20, t), "inclusive budget");
+    }
 }

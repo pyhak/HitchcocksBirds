@@ -138,6 +138,14 @@ namespace HitchcocksBirds.General
 
         // E7.3: remember converted Blood Moon birds (base attack AI applies to them).
         internal static readonly HashSet<int> BloodMoonBirds = new HashSet<int>();
+        // R4: converted native wandering/scout horde birds (a custom wave waits while any is alive).
+        internal static readonly HashSet<int> NativeWaveBirds = new HashSet<int>();
+
+        internal static int NativeAlive(World w)
+        {
+            NativeWaveBirds.RemoveWhere(id => { var e = w.GetEntity(id) as EntityAlive; return e == null || e.IsDead(); });
+            return NativeWaveBirds.Count;
+        }
         [ThreadStatic] static bool converted;
 
         static void Created(Entity __result)
@@ -146,6 +154,7 @@ namespace HitchcocksBirds.General
             if (!converted || __result == null || !Current(out route)) return;
             converted = false;
             if (route == SpawnRoute.BloodMoon) BloodMoonBirds.Add(__result.entityId);
+            if (route == SpawnRoute.WanderingHorde || route == SpawnRoute.ScoutHorde) NativeWaveBirds.Add(__result.entityId);
         }
 
         static void Picked(ref int __result)

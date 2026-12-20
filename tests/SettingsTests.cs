@@ -91,4 +91,13 @@ static class SettingsTests
         T.True(s.UseSources && !s.UseBloodMoon, "independent");
         T.True(s.Summary().Contains("off=") && s.Summary().Contains("bloodmoon"), "summary lists bloodmoon off");
     }
+
+    static void TrialConfigOverride()
+    {
+        var env = new Dictionary<string, string> { { "HB_CONFIG", "FlockIntervalMin=60; FlockIntervalMax=90;enabled=off" } };
+        var s = Settings.Load(new[] { "general = on" }, k => env.ContainsKey(k) ? env[k] : null);
+        T.True(s.Tuning.FlockIntervalMin == 60 && s.Tuning.FlockIntervalMax == 90, "tuning");
+        T.False(s.Enabled, "off");
+        T.Eq(0, s.Errors.Count, "clean");
+    }
 }

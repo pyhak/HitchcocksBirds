@@ -54,6 +54,18 @@ namespace HitchcocksBirds.Core
                     if (s.Source == "default") s.Source = "env";
                     else if (!s.Source.EndsWith("+env", StringComparison.Ordinal)) s.Source += "+env";
                 }
+            // Trial only: HB_CONFIG = "key=value;key=value" (any cfg key), applied last.
+            var extra = env == null ? null : env("HB_CONFIG");
+            if (!string.IsNullOrEmpty(extra))
+            {
+                foreach (var part in extra.Split(';'))
+                {
+                    int eq = part.IndexOf('=');
+                    if (eq <= 0) { if (part.Trim().Length > 0) s.Errors.Add("HB_CONFIG: expected key=value"); continue; }
+                    s.Set(part.Substring(0, eq).Trim(), part.Substring(eq + 1).Trim(), "HB_CONFIG");
+                }
+                if (!s.Source.EndsWith("+env", StringComparison.Ordinal)) s.Source += "+env";
+            }
             var problem = s.Tuning.Validate();
             if (problem != null)
             {
