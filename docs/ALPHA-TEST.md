@@ -21,10 +21,12 @@ The profile files are in the repo and in the ZIP (`HitchcocksBirds/profiles/`). 
 - To remove the mod: delete `Mods/HitchcocksBirds/`. Saves still load; this was tested.
 
 ## Known risks in the all-birds profile
-- **Wandering zombies and hordes:** not yet fully converted. Single humanoid zombies and a natural night horde can still appear; this is the next task. Note the time, place and zombie type.
+- **Which profile runs:** about 20 s after you spawn, a tooltip shows "Hitchcock's Birds: profile …". With `conservative` (the shipped cfg) zombies from biomes and hordes stay vanilla humanoids; use `all-birds` for a bird world.
+- **Wandering zombies and hordes:** with `all-birds`, a native horde becomes birds and lone biome zombies are removed (not yet replaced by perched birds: next task). If a humanoid zombie still appears, note the time and place; the log line `[HB.SRC] enemy new … humanoid=True route=…` tells where it came from.
+- **Towns:** many birds already sit on the houses near you; they count as enemies, so vanilla hordes rarely start inside a town.
 - **Peaceful glass entry** (`entry`): the shared opening code is verified only during Blood Moon. Outside Blood Moon, a bird going through a window has not been seen yet.
 - **Blood Moon ranged birds:** radiated, charged and infernal birds shoot vanilla vomit projectiles (shots seen in the log). Melee hits on blocks are verified; the damage of the vomit on blocks is not yet.
-- **Quest marker:** when few birds are left, the marker can stay on a fixed point instead of following a moving bird (fix in this build, not yet confirmed in game).
+- **Raw eggs:** each raw egg eaten has a 75% dysentery risk (boiled eggs and egg dishes unchanged).
 - **Flock birds count as vanilla enemies:** while a flock is alive, biome spawns can be fewer. Flocks wait during Blood Moon and while a native horde is alive.
 - **Performance:**
   - With about 80 birds on a town tile, the p95 frame time rises by about 4 ms.
@@ -46,7 +48,7 @@ The profile files are in the repo and in the ZIP (`HitchcocksBirds/profiles/`). 
 
 **Free play (all-birds profile):**
 - [ ] A flock of 10–20 birds passes over the countryside and leaves.
-- [ ] Heat (forge or noise): a scout bird warns, then one flock comes.
+- [ ] Heat (forge or noise): a scout bird gives one screamer cry (note the direction), then one flock comes.
 - [ ] Blood Moon (player level 2 or higher): birds come in waves and break boarded or glass openings to reach you. After the night they leave.
 - [ ] Save, quit and continue: the birds are on the same perches.
 

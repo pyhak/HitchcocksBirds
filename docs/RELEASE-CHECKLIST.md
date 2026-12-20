@@ -9,17 +9,19 @@ Status per item: PASS / FAIL / BLOCKED / PENDING. No publishing or tagging witho
 | Offline gate (`tools/check.sh`) | PASS | C# 118/118 (incl. 256-combination module matrix), Python tests, build |
 | Gate A – POI identity, perches, persistence (E2.7) | PASS | reports/E2.7.md |
 | E3 quest lifecycle (early, rally, Clear) | PASS (partial) | reports/E3.4-E4.5-gate.md, reports/R5-R6-runtime.md; trader-issued quest + reward NOT TESTED (owner playtest) |
-| E3.3 last-bird marker following | BLOCKED (3 more attempts) | reports/A4-A5-runtime.md: vanilla point ≠ volume centre; quest-POI-first fix in code, runtime pending |
+| E3.3 last-bird marker following | PASS | reports/A6-wandering-E6.6-eggs.md: marker on the live bird, 59 follow moves |
 | Gate B – perception, alarm, arrival, return | PASS (partial) | reports/E3.4-E4.5-gate.md; peaceful glass entry PENDING (structure entry PASS) |
 | E5 sources: biome suppression | PASS | reports/gate-E5-E7-pass1.md |
-| E5 sources: wandering/quest/event conversion | BLOCKED | `spawnwandering` produced no horde ×2 (CanSpawn allowed); module stays off |
+| E5 sources: wandering horde conversion | PASS | reports/A6-wandering-E6.6-eggs.md: `spawnwandering h`, 4 horde zombies → birds, 0 humanoid; quest/event/territorial not triggered |
 | E5.4 normal start from cfg | PASS | reports/gate-E5.4-E8.4-pass1.md |
 | Gate C – scouts → flock, cleanup | PASS (partial) | reports/gate-E5-E7-pass1.md |
 | Gate D – Blood Moon conversion and base attack | PASS | reports/R3-R4-runtime.md: cause was player level ≤1; GS2/35/247 converted; real block HP; wave-end despawn |
 | Blood Moon ranged birds | PARTIAL | reports/A4-A5-runtime.md: `ammoProjectileVultureVomit` shots logged; impact on blocks/player not proven |
 | Clear with active quest from outside (0–12 blocks) | PASS | reports/A4-A5-runtime.md: 7 roof birds shot from outside, ClearSleepers=True |
 | All-birds test profile in package | PASS | profiles/all-birds-test.cfg, 4 new worlds, config errors=0 |
-| Natural wandering horde as birds | PENDING (alpha priority) | WORK.md 20.12.2026; owner saw humanoid zombies |
+| Natural wandering horde as birds | PASS (console-started native horde) | reports/A6-wandering-E6.6-eggs.md; owner saw humanoids most likely with the conservative cfg (sources off) |
+| E6.6 scout cry | PASS (direction by ear = owner) | reports/A6-wandering-E6.6-eggs.md |
+| Raw eggs 75% dysentery | PASS | reports/A6-wandering-E6.6-eggs.md |
 | E8.2 dedicated server | BLOCKED | no server install; needs owner OK + second client |
 | E8.3 profiling baseline vs mod | PASS (with note) | reports/R5-R6-runtime.md: p95 14.2 → 17.5–18.5 ms, load differs (+70 early birds) |
 | E8.4 abrupt exit / restart | PASS | 61/61 Kept; before flush 45 Kept + 2 New; corrupted main → backup, `.corrupt` kept |

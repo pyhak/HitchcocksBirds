@@ -73,24 +73,24 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | 2 R1 last resort | PASS: checked column top → outside cell → vanilla-false defer; runtime Air 9, defer 0 created, resume 6 New | [report](reports/A2-R1-last-resort.md) | (this commit) |
 | 3 Performance | PASS: per-volume EarlyRadius (default 80); p95 80→19 ms, 50→16–17 ms, vanilla 14 ms, vanilla+85 awake zombies 37–41 ms; 50 not default until a visual check | [report](reports/A3-perf.md) | 71ce383 |
 | 4 R5 + hordes | PARTIAL: Clear at 0–12 blocks with an active quest PASS (7 roof birds shot from outside, `ClearSleepers=True ReturnToNPC=True`); Blood Moon vomit **shots** logged, vomit impact not seen; maxAlive 77–84 vs 8–17 actual spawns; E3.3 marker BLOCKED ×3 (point ≠ volume centre, fix in code); glass entry at normal time and natural wandering horde NOT RUN | [report](reports/A4-A5-runtime.md) | (this commit) |
+| Alpha priority: wandering zombies | PASS: profile in log + tooltip; `[HB.SRC]` census; real native horde converted (4 birds, 0 humanoid); biome day/night + street 0 humanoid; `spawnwandering` needs `h`; town Zom ≥ 64 blocks vanilla hordes | [report](reports/A6-wandering-E6.6-eggs.md) | (this commit) |
+| E3.3 marker | PASS: marker on the live bird, 59 follow moves | [report](reports/A6-wandering-E6.6-eggs.md) | (this commit) |
+| E6.6 scout cry | PASS: one cry, no vanilla screamer, flock 16; direction by ear = owner | [report](reports/A6-wandering-E6.6-eggs.md) | 96f26ae |
+| Raw eggs | PASS: Dysentery 75% on the card, dysentery after 4 eggs | [report](reports/A6-wandering-E6.6-eggs.md) | 96f26ae |
 | 5 Test profile | PASS: `profiles/all-birds-test.cfg` (all 7 modules) and `profiles/conservative.cfg` (= shipped) in the ZIP; `trial.sh --cfg`; combined run in 4 new worlds, 0 config errors; owner sheet `docs/ALPHA-TEST.md` | [report](reports/A4-A5-runtime.md) | (this commit) |
 
 ## Next
 
-Alpha steps 1–5 done (see the table). Next, from WORK.md 20.12.2026 in this order:
-
-1. **Alpha priority – wandering zombies** (owner saw humanoid zombies with the bird profile):
-   - Log the loaded profile and every new non-bird enemy (class, source, new vs from save).
-   - Check day/night biome singles, streets outside POIs, territorial spawns and a real natural wandering horde.
-   - Fix leaks at creation time. Acceptance: a real horde, bird replacement with no double flock, 0 new humanoid zombies from checked sources.
-2. **E3.3 marker:** runtime check of the quest-POI-first fix (in the same combined run).
-3. **E6.5 nature birds:** biome singles 1:1 as birds (35% tree, 30% pole/fence/wreck/rock, 25% circling, 10% hopping).
-4. **E6.6 Screamer sound** for the scout (if simple), **raw eggs** 75% dysentery.
-5. Peaceful glass entry with real glass at normal time; Blood Moon vomit impact path.
-6. **Owner:** trader Clear and Fetch+Clear with reward (`docs/ALPHA-TEST.md`).
-7. **Later (R7):** dedicated server, animal fights.
+1. **E6.5 nature birds:** biome singles 1:1 as birds instead of suppression (35% tree, 30% pole/fence/wreck/rock, 25% circling,
+   10% hopping); support, clearance, no visible pop-in, no extra spawns.
+2. Peaceful glass entry with real glass at normal time; Blood Moon vomit impact path; territorial and quest/event sources.
+3. Gameplay effect to decide: early-population birds keep a town tile at EnemyCount ≥ 64, so vanilla wandering hordes and biome spawns
+   do not start there (reports/A6-wandering-E6.6-eggs.md).
+4. **Owner:** trader Clear and Fetch+Clear with reward, scout cry direction by ear (`docs/ALPHA-TEST.md`).
+5. **Later (R7):** dedicated server, animal fights. E10 after the SP base checks.
 
 **Runbook additions:**
+- Wandering horde: `spawnwandering h` (without `h` it only prints help); outside a town tile (EnemyCount < 64).
 - Blood Moon: `giveselfxp 20000` first; vanilla does not target a level-1 player.
 - `--perf` logs `[HB.PERF]` frame percentiles.
 - `--config "key=value;…"` overrides cfg keys.
