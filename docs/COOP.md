@@ -5,7 +5,7 @@ Ainult sõpradele mõeldud, mängija hostitud privaatne maailm. Omanik hostib ja
 ## Pakett (kõigile sama)
 
 - `build/HitchcocksBirds-0.1.0-alpha.2-coop.zip`. Ehitamiseks: `bash tools/package.sh --coop 0.1.0-alpha.2`.
-- SHA-256: `0dba66926d4354436034021bfae93d9e7212fabc7159ec082bf168714cca2ee9` (ka [PROGRESS.md](PROGRESS.md) MP real). Kontroll Linuxis: `sha256sum <zip>`. Kontroll Windowsis: `certutil -hashfile <zip> SHA256`.
+- SHA-256: `21007a977c8f5ebe10ed4e3b8e2950aa76efdae97b3c4c2c6225ec476d849fe1` (ka [PROGRESS.md](PROGRESS.md) MP real). Kontroll Linuxis: `sha256sum <zip>`. Kontroll Windowsis: `certutil -hashfile <zip> SHA256`.
 - ZIP-is olev `HitchcocksBirds.cfg` lülitab kõik 7 linnumoodulit sisse. Cfg-d ei pea käsitsi vahetama. Kõigil peab olema sama ZIP; kui ühel mängijal on muu cfg või DLL, võib hostil ja kliendil olla erinev käitumine.
 
 ## Paigaldamine
@@ -60,6 +60,7 @@ Kui `Loaded Mod` rida puudub, on mäng käivitatud EAC-iga või ZIP on vales kau
 - **Clear-ülesande viimase linnu marker:** külalise (mitte-hosti) ekraanil võib kollane marker jääda POI keskele või tuppa, sest lindude register on ainult hostil. Ülesanne ise ja tapmiste arvestus töötavad hosti otsustusel. Kui marker on vales kohas, otsige viimast lindu katustelt.
 - Puudel istuvate lindude asend on viimistlemata: mõni lind võib paista okstes "hõljuvat". Lähedale minnes ärkab lind ja ründab.
 - Blood Moon: ühe mängija kohta kuni 8 samaaegset ründajat (vanilla `BloodMoonEnemyCount`); rohkem mängijaid tähendab suuremat parve.
+- Taevas on alati tugevalt pilves (ainult pilvisus, vihm ja udu on vanilla). Uue maailma esimestel minutitel võib taevas veel selge olla, kuni ilm vahetub.
 - Toores muna annab söömisel 75% tõenäosusega düsenteeria.
 - Dedicated server ei ole toetatud.
 

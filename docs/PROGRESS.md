@@ -91,7 +91,7 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 
 ## Co-op alpha (WORK.md 20.12.2026, MP1–MP4 + E5.5 + E10.2)
 
-ZIP: `build/HitchcocksBirds-0.1.0-alpha.2-coop.zip`, SHA-256 `0dba66926d4354436034021bfae93d9e7212fabc7159ec082bf168714cca2ee9` (identical over two builds; `bash tools/package.sh --coop 0.1.0-alpha.2`). Normal alpha.2 ZIP unchanged (`cd00dd36…`). Guide: [COOP.md](COOP.md).
+ZIP: `build/HitchcocksBirds-0.1.0-alpha.2-coop.zip`, SHA-256 `21007a977c8f5ebe10ed4e3b8e2950aa76efdae97b3c4c2c6225ec476d849fe1` (identical over two builds; `bash tools/package.sh --coop 0.1.0-alpha.2`). Normal alpha.2 ZIP unchanged (`cd00dd36…`). Guide: [COOP.md](COOP.md).
 
 | Item | Status | Evidence |
 |---|---|---|
@@ -102,6 +102,7 @@ ZIP: `build/HitchcocksBirds-0.1.0-alpha.2-coop.zip`, SHA-256 `0dba66926d43544360
 | E10.2 main menu | PASS (host) | screenshots: first main menu and return from world show the picture, buttons readable, also on Play Game sub-pages; friend's client PENDING |
 | E6.6 scout cry | PASS (SP, earlier) | `scout cry … sound=zombiefemalescoutalert`; host→guest audibility PENDING |
 | E5.5 loot bags | PASS (forced roll, host) | `death id=185 original=zombieBusinessMan baseProb=0.04` → `bag=EntityLootContainerRegular`; 4/4 forced bags (Burnt, SteveCrawler, Janitor); snake-origin POI bird baseProb 0; profile file reloaded (`load profiles=74`). Not forced: natural 4% roll, saved-entity death after reload, guest-kill bag visibility PENDING |
+| Overcast sky (owner request) | PASS (host) | `Config/biomes.xml`: all 54 biome weathers CloudThickness 85–100, rest vanilla; screenshots day 2 12:21 and day 3 09:10 fully overcast; first minutes of a new world still clear while vanilla weather blends |
 | E6.5 tree polish | ON HOLD | scale-aware branch filter + settle retry committed (b70baf6); reject counters (db0bc23) |
 
 ## Next

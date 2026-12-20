@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hitchcock mood (owner request 20.12.2026): every biome weather is heavily overcast. Only cloud thickness
+     changes (0-100 scale, vanilla storms 98-100); rain, fog, temperature, wind and their odds stay vanilla. -->
+<configs>
+	<remove xpath="/worldgeneration/biomes/biome/weather/CloudThickness" />
+	<append xpath="/worldgeneration/biomes/biome/weather">
+		<CloudThickness range="85,100"/>
+	</append>
+</configs>
