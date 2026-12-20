@@ -23,7 +23,19 @@ k(){ active && ydotool key "$1:1" "$1:0" >/dev/null; sleep .3; }
 t(){ active && ydotool type "$1" >/dev/null; }
 shot(){ import -window "$w" -resize 960x "$HB_OUT/${1:-shot}.png" 2>/dev/null; echo "$HB_OUT/${1:-shot}.png"; }
 # Console (F1 = key 59). Estonian layout: '-' is key 53, '_' is Shift+53. tp needs integer coordinates.
-con(){ k 59; sleep .6; local s; for s in "$@"; do hb_type "$s"; k 28; sleep .5; done; k 59; sleep .5; }
+# Each command is confirmed by the game log ("Executing command"); without focus nothing is typed.
+# If the console did not open, a typed "t" opens the chat instead: Esc closes it and the command is retried.
+con(){ local s L n i ok=0; L=$(hb_log)
+    for s in "$@"; do ok=0
+        for i in 1 2 3; do
+            active || { sleep 1; hb_window; active || continue; }
+            n=$(grep -c "Executing command '$s'" "$L")
+            k 59; sleep .6; hb_type "$s"; k 28; sleep .8
+            if (( $(grep -c "Executing command '$s'" "$L") > n )); then ok=1; k 59; sleep .4; break; fi
+            k 1; sleep .6                         # Esc: closes chat (or toggles the pause menu; next try fixes it)
+        done
+        (( ok )) || { echo "console command failed: $s" >&2; return 1; }
+    done; }
 hb_type(){ local s=$1 part; while [[ $s == *[-_]* ]]; do part=${s%%[-_]*}; [[ $part ]] && t "$part"
         if [[ ${s:${#part}:1} == - ]]; then k 53; else ydotool key 42:1 53:1 53:0 42:0 >/dev/null; fi
         s=${s:${#part}+1}; done; [[ $s ]] && t "$s"; true; }

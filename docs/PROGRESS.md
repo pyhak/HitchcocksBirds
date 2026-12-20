@@ -18,16 +18,17 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | ID | Status | Evidence | Commit |
 |---|---|---|---|
 | E2.1 | PASS | check.sh: syntax OK, Python 22/22, build OK, C# 2/2 | 15e1966 |
-| E2.2 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.2.md); C# 11/11 | 8a1c030 |
-| E2.3 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.3.md); C# 25/25 | 149f596 |
-| E2.4 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.4.md); C# 34/34 | 192292b |
-| E2.5 | PASS (offline + 1 targeted game run), gate A pending | [report](reports/E2.5.md); C# 35/35 | 89a1863 |
-| E2.6 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.6.md); C# 40/40 | (this commit) |
+| E2.2 | PASS (gate A) | [report](reports/E2.2.md); C# 11/11 | 8a1c030 |
+| E2.3 | PASS (gate A; support damage pending) | [report](reports/E2.3.md); C# 25/25 | 149f596 |
+| E2.4 | PASS (gate A; tuning open) | [report](reports/E2.4.md); C# 34/34 | 192292b |
+| E2.5 | PASS (gate A) | [report](reports/E2.5.md); C# 35/35 | 89a1863 |
+| E2.6 | PASS (gate A) | [report](reports/E2.6.md); C# 40/40; reload + restart in game | 27dbbd1 |
+| E2.7 | PASS | [report](reports/E2.7.md); 7 POIs, restart/reload/reset/kill; negative class id bug fixed (76ec92f) | (this commit) |
 
 ## Next
 
-E2.7 – Runtime gate A.
+E3.1 – Quest lifecycle audit.
 
 ## Blockers
 
-None.
+None. Open: E2.3 support-damage runtime check (no automation for targeted block removal); low-perch tuning (E4.5).
