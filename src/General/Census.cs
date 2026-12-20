@@ -44,6 +44,7 @@ namespace HitchcocksBirds.General
         static int lines;
         static float minuteStart = -1;
         static string shownFor;
+        static float spawnedAt = -1;
 
         internal static void Install(Harmony harmony)
         {
@@ -149,7 +150,10 @@ namespace HitchcocksBirds.General
             var gm = GameManager.Instance;
             var w = gm != null ? gm.World : null;
             var p = w != null ? w.GetPrimaryPlayer() : null;
-            if (p == null || !p.Spawned) return;
+            if (p == null || !p.Spawned) { spawnedAt = -1; return; }
+            // 20 s after spawn: vanilla's own first tooltips (e.g. the starter note) would replace ours.
+            if (spawnedAt < 0) spawnedAt = Time.realtimeSinceStartup;
+            if (Time.realtimeSinceStartup - spawnedAt < 20f) return;
             var key = gm.GetDynamicPrefabDecorator() != null ? w.Seed + ":" + GamePrefs.GetString(EnumGamePrefs.GameName) : null;
             if (key == null || key == shownFor) return;
             shownFor = key;

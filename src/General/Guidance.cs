@@ -35,21 +35,29 @@ namespace HitchcocksBirds.General
         // nearest to the point (XZ, within MatchRange of the box).
         // The marker point can lie on or just outside the POI bounds (seen: no prefab at the point), so the
         // objective's quest POI position decides the prefab when the point alone does not.
+        // The quest's own POI: the smallest prefab with sleeper volumes whose box holds the quest POI position
+        // (else the marker point). The vanilla lookups proved unusable here: GetPrefabFromWorldPos matches only the
+        // exact box corner, and ...Inside returned an overlapping prefab with one volume 88 m away.
         static PrefabInstance PrefabOf(P3 point, ObjectiveClearSleepers o)
         {
             var deco = GameManager.Instance.GetDynamicPrefabDecorator();
-            if (deco == null) return null;
-            // The quest's own POI first: at the marker point another prefab can win (seen: a neighbour with one
-            // volume 88 m away). GetPrefabFromWorldPos matches the exact bounding-box corner only; ...Inside tests
-            // containment.
-            Vector3 poi;
+            if (deco == null || deco.allPrefabs == null) return null;
+            Vector3 poi = Vector3.zero;
             var q = o != null ? o.OwnerQuest : null;
-            if (q != null && q.GetPositionData(out poi, Quest.PositionDataTypes.POIPosition))
+            bool hasPoi = q != null && q.GetPositionData(out poi, Quest.PositionDataTypes.POIPosition);
+            if (!hasPoi) poi = V(point);
+            PrefabInstance best = null;
+            long bestArea = long.MaxValue;
+            foreach (var p in deco.allPrefabs)
             {
-                var own = deco.GetPrefabFromWorldPosInside(Mathf.FloorToInt(poi.x) + 1, Mathf.FloorToInt(poi.z) + 1);
-                if (own != null && own.sleeperVolumes != null && own.sleeperVolumes.Count > 0) return own;
+                if (p == null || p.sleeperVolumes == null || p.sleeperVolumes.Count == 0) continue;
+                var b = p.boundingBoxPosition;
+                var z = p.boundingBoxSize;
+                if (poi.x < b.x - 1 || poi.x > b.x + z.x + 1 || poi.z < b.z - 1 || poi.z > b.z + z.z + 1) continue;
+                long area = (long)z.x * z.z;
+                if (area < bestArea) { bestArea = area; best = p; }
             }
-            return deco.GetPrefabFromWorldPosInside(Mathf.FloorToInt(point.X), Mathf.FloorToInt(point.Z));
+            return best;
         }
 
         static P3? BirdAt(P3 point, ObjectiveClearSleepers o)
@@ -90,7 +98,7 @@ namespace HitchcocksBirds.General
             var w = GameManager.Instance.World;
             var p = PrefabOf(point, o);
             if (w == null || p == null || p.sleeperVolumes == null) return "volumes=none";
-            var sb = new System.Text.StringBuilder("volumes=");
+            var sb = new System.Text.StringBuilder("poi=" + (p.prefab != null ? p.prefab.PrefabName : p.name) + " volumes=");
             for (int i = 0; i < p.sleeperVolumes.Count; i++)
             {
                 var v = p.sleeperVolumes[i];
