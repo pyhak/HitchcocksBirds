@@ -56,7 +56,19 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 
 ## Next
 
-E5 runtime gate when the desktop is unlocked; Runtime backlog (needs unlocked desktop; see RELEASE-CHECKLIST.md): E8.3 profiling, E8.4 kill/restart + disable/enable, Blood Moon at higher GS, wandering, E3.3 follow, E4.4/E7.3 entry, E5.4 normal start + uninstall. Gates C/D batched with E5 gate. Gate C (E6.4) batched with the E5 gate. E5 gate items: (E3.3 follow, E4.4 entry, E5.2 tiers, E5.3 samples). Runtime pass 2 for E3.3/E3.4/E4.4 open items is batched at the E5 gate. Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
+All offline work packages up to E9.3 are done. What remains is runtime work (unlocked desktop, trial profile) and owner decisions:
+
+1. Runtime backlog, one session at a time, from `docs/RELEASE-CHECKLIST.md`:
+   - E3.3 marker on a live last bird: leave one bird alive on a fresh quest POI.
+   - E4.4/E7.3 entry: put the player behind a 2-high window, then use a closed hut during Blood Moon.
+   - Blood Moon at a higher GS without an active flock: `settime 7 21 58`, compare with `stage_mix.py`.
+   - `spawnwandering` or quest conversions.
+   - E8.3 baseline vs mod with the same seed.
+   - `enabled = off` and clean uninstall.
+2. Finding to measure (E9.2): wild-flock birds count as zombies in the vanilla caps (`Zom:`), which may hold back Blood Moon or biome spawns while a flock is alive.
+3. Owner: E8.2 dedicated server install (Steam app 294420) and a second client; the final mod name/version in ModInfo; release/tag approval; whether to do the optional E9.1.
+
+Runbook: `bash tools/gui/newgame.sh --production` (shipped cfg) or `--general [--arrival --entry --sources --flocks --scouts --bloodmoon]`. Commands: `spawnscouts`, `spawnwandering`, `settime 7 21 58`. Use `debuff god` and `dm` off when director spawns are needed.
 
 ## Blockers
 
