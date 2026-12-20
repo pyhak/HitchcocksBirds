@@ -2,6 +2,8 @@
 
 ## 20.12.2026 – SP alpha proovipakett pärast 09050e5 (aktiivne)
 
+**Toored munad.** Iga söödud toores muna annab 75% tõenäosuse haigestuda düsenteeriasse. Kasuta mängu olemasolevat düsenteeriaefekti ja üht loosimist muna kohta. Ära liida 75 protsendipunkti olemasolevale riskile. Keedetud munad ja munaga valmistatud toidud jäävad muutmata. Kontrolli efekti ja kuvatavat riski ning veendu, et muna kasutamine retseptis haigust ei põhjusta.
+
 Jätka feat/hb-roadmap värskeimast seisust. Allpool on ülevaataja tehnilised valikud kohaliku proovipaketi jaoks. Eelmine R1–R6 järjekord on taustaks. Proovipaketi saab teha enne kaupleja käsitsi katset, sest seda paketti vajataksegi testiks. Avaldamist, tag'i ega main-i merge'i ei tehta.
 
 1. **Nimi ja pakend.** Kasuta Hitchcock's Birds, ID HitchcocksBirds, ModInfo 0.1.0, kohalik ZIP HitchcocksBirds-0.1.0-alpha.1.zip. Uuenda kausta, skripte, kirjeldust, README-d ja vanale ID-le viitavaid kontrolle. Hoia cfg ja salvestuse nimi ning vorming alles. Väldi vana ja uue modi korraga laadimist. Käivita pärast muudatusi tools/check.sh, kontrolli ZIP-i sisu, SHA-256 ja täpselt selle paketi laadimist eraldatud profiilis.
