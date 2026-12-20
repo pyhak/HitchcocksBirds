@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using HitchcocksBirds.Core;
 
 namespace HitchcocksBirds.General
 {
@@ -18,17 +19,7 @@ namespace HitchcocksBirds.General
 
             internal bool Height(Vector3 p, out float y)
             {
-                y = 0;
-                var ab = B - A;
-                var ac = C - A;
-                var ap = p - A;
-                float det = ab.x * ac.z - ab.z * ac.x;
-                if (Mathf.Abs(det) < .00001f) return false;
-                float u = (ap.x * ac.z - ap.z * ac.x) / det;
-                float v = (ab.x * ap.z - ab.z * ap.x) / det;
-                if (u < -.001f || v < -.001f || u + v > 1.001f) return false;
-                y = A.y + u * ab.y + v * ac.y;
-                return true;
+                return BranchSurface.Height(P(A), P(B), P(C), P(p), out y);
             }
         }
 
@@ -90,7 +81,7 @@ namespace HitchcocksBirds.General
                     if (!other.Height(foot, out y)) continue;
                     float depth = foot.y - y;
                     // A leaf card has coincident front/back faces. A branch has actual thickness.
-                    if (other.Component == face.Component && other.Normal.y < -.35f && depth >= .12f && depth <= 1.2f)
+                    if (BranchSurface.Underside(other.Component == face.Component, other.Normal.y, depth))
                         solid = true;
                     if (depth < -.06f && depth > -.75f) { obstructed = true; break; }
                 }
@@ -99,6 +90,8 @@ namespace HitchcocksBirds.General
             Log.Out("[HB.E6.5] mesh supports " + mesh.name + " count=" + result.Count + " faces=" + faces.Count);
             return result;
         }
+
+        static P3 P(Vector3 v) { return new P3(v.x, v.y, v.z); }
 
         static int Bin(float value) { return Mathf.FloorToInt(value / BinSize); }
 

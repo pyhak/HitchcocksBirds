@@ -27,7 +27,7 @@ namespace HitchcocksBirds.General
         sealed class Bird
         {
             internal NatureKind Kind;
-            internal bool Circling;
+            internal bool Circling, RestoreSupport;
             internal Vector3 Centre;
             internal Vector3i? TreeRoot;
             internal Transform TreeModel;
@@ -92,7 +92,16 @@ namespace HitchcocksBirds.General
         {
             var w = b.world;
             int ground = w.GetHeight(Mathf.FloorToInt(b.position.x), Mathf.FloorToInt(b.position.z));
-            if (b.IsSleeping || b.position.y - ground < 6f) return;   // on a perch or on the ground: vanilla keeps it
+            if (b.IsSleeping)
+            {
+                // Saved biome sleepers were placed by the nature module. Wait for decoration models
+                // to load before validating their saved support, and keep the same entity.
+                double now = Time.timeAsDouble;
+                birds[b.entityId] = new Bird { Kind = NatureKind.Post, Rest = b.position, RestoreSupport = true,
+                    NextSupportCheck = now + 5, NextHop = now + 90, NextSound = now + 30, Last = now };
+                return;
+            }
+            if (b.position.y - ground < 6f) return;
             StartCircle(b, new Vector3(b.position.x, ground, b.position.z), "restored");
         }
 
@@ -232,6 +241,28 @@ namespace HitchcocksBirds.General
             // The passive flag suppresses vanilla perception, so allow its sleeper perception
             // near a player. A hit or native wake releases the same entity to hostile AI.
             if (!b.IsSleeping) { birds.Remove(b.entityId); return true; }
+            if (n.RestoreSupport && now >= n.NextSupportCheck)
+            {
+                n.RestoreSupport = false;
+                Vector3 at;
+                Vector3i root;
+                // The old record may be a post or a tree. A saved crown-height estimate from an
+                // older build must have a nearby measured branch or it cannot remain suspended.
+                if (TreePerches.Find(w, new WorldVoxels(w), n.Rest, 0, SearchMax, null, out at, out root, n.Rest, b))
+                {
+                    n.TreeRoot = root;
+                    n.TreeModel = TreePerches.Model(w, root);
+                    n.Rest = at;
+                    n.Kind = NatureKind.Tree;
+                    Perch(b, at);
+                }
+                else if (!PostUnder(w, n.Rest))
+                {
+                    b.ConditionalTriggerSleeperWakeUp();
+                    StartCircle(b, n.Rest, "saved-support-missing");
+                    return false;
+                }
+            }
             if (n.TreeRoot.HasValue && now >= n.NextSupportCheck)
             {
                 n.NextSupportCheck = now + 2;
@@ -266,6 +297,19 @@ namespace HitchcocksBirds.General
                 Hop(b);
             }
             return true;
+        }
+
+        static bool PostUnder(World w, Vector3 at)
+        {
+            foreach (var hit in Physics.RaycastAll(at - Origin.position + Vector3.up * .2f, Vector3.down, .55f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.GetComponentInParent<Entity>() != null) continue;
+                var below = hit.point + Origin.position - Vector3.up * .05f;
+                var block = w.GetBlock(Mathf.FloorToInt(below.x), Mathf.FloorToInt(below.y), Mathf.FloorToInt(below.z));
+                if (!block.isair && NaturePolicy.Classify(block.Block.GetBlockName()) == Support.Post) return true;
+            }
+            return false;
         }
 
         static void Hop(EntityVulture b)

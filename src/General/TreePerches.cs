@@ -24,7 +24,7 @@ namespace HitchcocksBirds.General
         }
 
         internal static bool Find(World world, WorldVoxels voxels, Vector3 centre, float min, float max, Cell? avoid,
-            out Vector3 at, out Vector3i root)
+            out Vector3 at, out Vector3i root, Vector3? restore = null, EntityAlive ignore = null)
         {
             at = Vector3.zero;
             root = default(Vector3i);
@@ -65,7 +65,7 @@ namespace HitchcocksBirds.General
                 var model = Model(world, p);
                 examined++;
                 if (model == null) { withoutModel++; continue; }
-                if (!Branch(world, voxels, model, avoid, out at)) { withoutBranch++; continue; }
+                if (!Branch(world, voxels, model, avoid, restore, ignore, out at)) { withoutBranch++; continue; }
                 root = p;
                 Log.Out(Tag + "tree branch model=" + model.name + " block=" + c.blockValue.Block.GetBlockName() +
                     " root=" + root + " at=" + at.ToString("0.00") + " examined=" + examined + " noModel=" + withoutModel + " noBranch=" + withoutBranch);
@@ -83,14 +83,21 @@ namespace HitchcocksBirds.General
             return x * x + z * z;
         }
 
-        static bool Branch(World world, WorldVoxels voxels, Transform model, Cell? avoid, out Vector3 result)
+        static bool Branch(World world, WorldVoxels voxels, Transform model, Cell? avoid, Vector3? restore, EntityAlive ignore, out Vector3 result)
         {
             result = Vector3.zero;
             var meshes = model.GetComponentsInChildren<MeshFilter>();
+            var lod0 = new HashSet<Renderer>();
+            foreach (var lod in model.GetComponentsInChildren<LODGroup>())
+            {
+                var levels = lod.GetLODs();
+                if (levels.Length > 0) foreach (var r in levels[0].renderers) lod0.Add(r);
+            }
             Bounds bounds = default(Bounds);
             bool hasBounds = false;
             foreach (var r in model.GetComponentsInChildren<MeshRenderer>())
             {
+                if (lod0.Count > 0 && !lod0.Contains(r)) continue;
                 if (!hasBounds) { bounds = r.bounds; hasBounds = true; }
                 else bounds.Encapsulate(r.bounds);
             }
@@ -109,12 +116,6 @@ namespace HitchcocksBirds.General
             }
             // The highest-detail mesh represents the branch geometry. Lower LODs and billboard
             // impostors may have surfaces at positions where the real tree has no branch.
-            var lod0 = new HashSet<Renderer>();
-            foreach (var lod in model.GetComponentsInChildren<LODGroup>())
-            {
-                var levels = lod.GetLODs();
-                if (levels.Length > 0) foreach (var r in levels[0].renderers) lod0.Add(r);
-            }
             float best = float.MaxValue;
             foreach (var filter in meshes)
             {
@@ -130,18 +131,30 @@ namespace HitchcocksBirds.General
                     var horizontal = foot - model.position;
                     horizontal.y = 0;
                     if (horizontal.sqrMagnitude < .8f * .8f) continue;
-                    float score = Mathf.Abs(relativeHeight - .65f);
-                    if (score >= best) continue;
                     var at = foot + Origin.position + Vector3.up * .05f;
+                    float score = restore.HasValue ? Vector3.Distance(restore.Value, at) : Mathf.Abs(relativeHeight - .65f);
+                    if (score >= best || restore.HasValue && score > .65f) continue;
                     var cell = CellOf(at);
-                    if (avoid.HasValue && avoid.Value.Equals(cell) || !FlightPath.Flyable(voxels, cell) || Visible(world, at)) continue;
-                    if (Physics.CheckSphere(foot + Vector3.up * .45f, .22f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
-                    if (Physics.Linecast(foot + Vector3.up * .45f, foot + Vector3.up * 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                    if (avoid.HasValue && avoid.Value.Equals(cell) || !FlightPath.Flyable(voxels, cell) || !restore.HasValue && Visible(world, at)) continue;
+                    if (!ClearAbove(foot, ignore)) continue;
                     best = score;
                     result = at;
                 }
             }
             return best < float.MaxValue;
+        }
+
+        static bool ClearAbove(Vector3 foot, EntityAlive ignore)
+        {
+            var body = foot + Vector3.up * .45f;
+            if (ignore == null)
+                return !Physics.CheckSphere(body, .22f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                    !Physics.Linecast(body, foot + Vector3.up * 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            foreach (var collider in Physics.OverlapSphere(body, .22f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (collider.GetComponentInParent<Entity>() != ignore) return false;
+            foreach (var hit in Physics.RaycastAll(body, Vector3.up, 1.55f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (hit.collider.GetComponentInParent<Entity>() != ignore) return false;
+            return true;
         }
 
         static bool Visible(World world, Vector3 at)
