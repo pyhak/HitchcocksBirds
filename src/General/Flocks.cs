@@ -60,6 +60,24 @@ namespace HitchcocksBirds.General
             scout = null;
         }
 
+        // E6.6: the vanilla screamer's alert sound, once, on the scout bird at the start of the warning. Sound only:
+        // its own try, so a sound failure can never reach SpawnScouts' catch (which would let the vanilla screamer
+        // spawn). Ordinary birds never use it.
+        const string ScoutSound = "zombiefemalescoutalert";
+
+        static void ScoutCry(EntityAlive e)
+        {
+            try
+            {
+                // Reflection: the signature has a UnityEngine.AnimationEvent parameter (an assembly we do not reference).
+                var play = AccessTools.Method(typeof(Entity), "PlayOneShot");
+                if (play == null || play.GetParameters().Length != 6) throw new MissingMethodException("Entity.PlayOneShot(6)");
+                play.Invoke(e, new object[] { ScoutSound, false, false, false, null, 1f });
+                Log.Out(Tag + "scout cry id=" + e.entityId + " sound=" + ScoutSound + " at=" + e.position.ToString("0"));
+            }
+            catch (Exception x) { Log.Warning(Tag + "scout cry failed (spawn kept) " + x.Message); }
+        }
+
         // Vanilla heat reached its threshold: one scout bird instead of the screamer horde.
         static bool SpawnScouts(Vector3 targetPos)
         {
@@ -78,6 +96,7 @@ namespace HitchcocksBirds.General
                 w.SpawnEntityInWorld(e);
                 scout = new Scout { Id = e.entityId, Start = now, Target = targetPos };
                 Log.Out(Tag + "scout id=" + e.entityId + " target=" + targetPos.ToString("0") + " warn=" + ScoutCall.WarnTime + "s");
+                ScoutCry(e);
                 return false;
             }
             catch (Exception e) { Log.Warning(Tag + "scout failed " + e); return true; }

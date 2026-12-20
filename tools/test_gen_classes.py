@@ -73,6 +73,18 @@ class AttackTests(unittest.TestCase):
         self.assertEqual(t, {})
         self.assertTrue(notes)
 
+    def test_raw_egg_patch(self):
+        xml = g.render_items({}, True)
+        root = ET.fromstring(xml.split("\n", 1)[1])
+        appends = [a.get("xpath") for a in root.iter("append")]
+        self.assertIn("/items/item[@name='foodEgg']/effect_group[@name='Food Tier 0']", appends)
+        roll = [e for e in root.iter("triggered_effect") if e.get("cvar") == ".DiseaseRoll"]
+        self.assertEqual([("set", "75")], [(e.get("operation"), e.get("value")) for e in roll])
+        self.assertFalse(any(e.get("cvar") == ".DiseaseRoll" and e.get("operation") == "add" for e in root.iter("triggered_effect")))
+        req = [r for r in root.iter("requirement") if r.get("name") == "RandomRoll"]
+        self.assertEqual(1, len(req))
+        self.assertNotIn("foodEgg", g.render_items({}, False))
+
     def test_hand_items_and_class_reference(self):
         t, _ = self.table(ITEMS)
         items = ET.fromstring(g.render_items(t).split("\n", 1)[1])
