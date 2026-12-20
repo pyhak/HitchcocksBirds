@@ -81,8 +81,14 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 
 ## Next
 
-1. **E6.5 nature birds:** biome singles 1:1 as birds instead of suppression (35% tree, 30% pole/fence/wreck/rock, 25% circling,
-   10% hopping); support, clearance, no visible pop-in, no extra spawns.
+1. **E6.5 nature birds (in progress, code in `src/Core/Nature.cs`, `src/General/Nature.cs`):**
+   - Done: biome undead → bird 1:1 in `Sources.Picked` (`Biome:Convert`); weights 35/30/25/10 (`NaturePolicy`, tests);
+     circling (orbit until a player is within 18 m, then vanilla AI dives; 15% bounded POI alarm); hop via `Arrive.Begin`;
+     occasional `SoundRandom`; saved airborne birds circle again; `[HB.E6.5] summary … rejects unloaded/bare/other/low/blocked/visible`.
+   - Runtime so far (wilderness 1100,-100): conversion and circling work, p95 14 ms with 11 birds; **perch search found no
+     tree yet** – trees are `ModelTree` terrain decorations; the search now walks down to the terrain and up to the first
+     named support and logs `[HB.E6.5] seen <block>` names. Next: read those names, fix the tree/post detection, then
+     check perched birds visually (tree crown, pole, rock), support destruction, night, open field, road side, performance.
 2. Peaceful glass entry with real glass at normal time; Blood Moon vomit impact path; territorial and quest/event sources.
 3. Gameplay effect to decide: early-population birds keep a town tile at EnemyCount ≥ 64, so vanilla wandering hordes and biome spawns
    do not start there (reports/A6-wandering-E6.6-eggs.md).
