@@ -22,7 +22,9 @@ namespace HitchcocksBirds.Core
         internal const float DistanceWeight = 0.5f;  // per block horizontal distance to the original spawn
         internal const float CoveredPenalty = 1f;
         internal const float EdgeBonus = 1f;
-        internal const float VisiblePenalty = 1000f; // soft: visible perches only when nothing hidden is free
+        internal const int MinClearance = 3;          // perches lower above terrain look like ground
+        internal const float LowPenalty = 10f;        // per block below MinClearance
+        internal const int MaxVisibilityChecks = 48;  // bounded line-of-sight work per allocation
 
         internal static Allocation Allocate(PoiContext<SlotState> poi, SlotKey slot, Cell original,
             IList<Candidate> candidates, Func<Cell, bool> visible, out Cell perch)
@@ -39,20 +41,16 @@ namespace HitchcocksBirds.Core
             foreach (var pair in poi.Slots) if (!pair.Key.Equals(slot)) taken.Add(pair.Value.Perch);
             for (int pass = 0; pass < 2; pass++)
             {
-                bool found = false;
-                float best = float.MaxValue;
+                var free = new List<KeyValuePair<float, Cell>>();
                 foreach (var c in candidates)
-                {
-                    if (Blocked(c.Stand, taken, pass == 0)) continue;
-                    float score = Score(c, original) + (visible != null && visible(c.Stand) ? VisiblePenalty : 0f);
-                    if (!found || score < best || (score == best && Before(c.Stand, perch)))
-                    {
-                        best = score;
-                        perch = c.Stand;
-                        found = true;
-                    }
-                }
-                if (!found) continue;
+                    if (!Blocked(c.Stand, taken, pass == 0)) free.Add(new KeyValuePair<float, Cell>(Score(c, original), c.Stand));
+                if (free.Count == 0) continue;
+                free.Sort((x, y) => x.Key != y.Key ? x.Key.CompareTo(y.Key) : Before(x.Value, y.Value) ? -1 : Before(y.Value, x.Value) ? 1 : 0);
+                // Best hidden cell among the best MaxVisibilityChecks; else the best overall (visible).
+                perch = free[0].Value;
+                if (visible != null)
+                    for (int i = 0; i < free.Count && i < MaxVisibilityChecks; i++)
+                        if (!visible(free[i].Value)) { perch = free[i].Value; break; }
                 if (state == null) poi.Slots[slot] = state = new SlotState();
                 state.Perch = perch;
                 return pass == 0 ? Allocation.New : Allocation.Crowded;
@@ -67,7 +65,8 @@ namespace HitchcocksBirds.Core
             float dx = c.Stand.X - original.X, dz = c.Stand.Z - original.Z;
             return ElevationWeight * Math.Abs(c.Stand.Y - original.Y) +
                    DistanceWeight * (float)Math.Sqrt(dx * dx + dz * dz) +
-                   (c.Exposure == Exposure.Covered ? CoveredPenalty : 0f) - (c.Edge ? EdgeBonus : 0f);
+                   (c.Exposure == Exposure.Covered ? CoveredPenalty : 0f) - (c.Edge ? EdgeBonus : 0f) +
+                   (c.Clearance < MinClearance ? LowPenalty * (MinClearance - c.Clearance) : 0f);
         }
 
         // Spaced: no other bird in the 3x3 cells around on the same level (|dy| < 2).

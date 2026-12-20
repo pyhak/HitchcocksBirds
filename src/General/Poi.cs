@@ -38,6 +38,12 @@ namespace HitchcocksBirds.General
         internal static void Install(Harmony harmony)
         {
             if (!Enabled) return;
+            if (Environment.GetEnvironmentVariable("HB_E1B") == "1")
+            {
+                Log.Warning(Tag + "general path off: E1 fixture (HB_E1B) is active");
+                return;
+            }
+            if (!Spawner.Install(harmony)) return;
             harmony.Patch(AccessTools.Method(typeof(SleeperVolume), "Reset"),
                 postfix: new HarmonyMethod(typeof(Poi), nameof(Reset)));
             Perches.Install(harmony);

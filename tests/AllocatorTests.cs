@@ -12,7 +12,7 @@ static class AllocatorTests
         var list = new List<Candidate>();
         for (int x = 0; x < n; x++)
             for (int z = 0; z < n; z++)
-                list.Add(new Candidate { Stand = new Cell(x, y, z), Support = Vox.Solid, Exposure = Exposure.Open, Edge = edge });
+                list.Add(new Candidate { Stand = new Cell(x, y, z), Support = Vox.Solid, Exposure = Exposure.Open, Edge = edge, Clearance = 99 });
         return list;
     }
 
@@ -56,7 +56,7 @@ static class AllocatorTests
     {
         var c = new PoiRegistry<SlotState>().Get(Key(1), 0);
         var cand = new List<Candidate> {
-            new Candidate { Stand = new Cell(0, 2, 0) }, new Candidate { Stand = new Cell(0, 8, 0) } };
+            new Candidate { Stand = new Cell(0, 2, 0), Clearance = 99 }, new Candidate { Stand = new Cell(0, 8, 0), Clearance = 99 } };
         Cell a, b;
         T.Eq(Allocation.New, Alloc(c, 0, 0, new Cell(0, 2, 0), cand, out a), "low");
         T.Eq(Allocation.New, Alloc(c, 1, 0, new Cell(0, 8, 0), cand, out b), "high");
@@ -135,5 +135,18 @@ static class AllocatorTests
         T.Eq(Allocation.New, Alloc(c, 0, 1, new Cell(0, 5, 0), cand, out p), "after release");
         r.Reset(Key(1), 0, 1);
         T.Eq(Allocation.New, Alloc(c, 0, 0, new Cell(0, 5, 0), cand, out p), "after reset (new generation)");
+    }
+
+    static void GroundLevelPerchOnlyWhenNothingHigherIsFree()
+    {
+        var c = new PoiRegistry<SlotState>().Get(Key(1), 0);
+        var cand = new List<Candidate> {
+            new Candidate { Stand = new Cell(0, 39, 0), Clearance = 1 },     // porch floor next to the door
+            new Candidate { Stand = new Cell(0, 44, 3), Clearance = 6 } };   // porch roof
+        Cell p;
+        Alloc(c, 0, 0, new Cell(0, 38, 0), cand, out p);
+        T.Eq(44, p.Y, "porch roof beats the step for a ground floor sleeper");
+        Alloc(c, 0, 1, new Cell(0, 38, 0), cand, out p);
+        T.Eq(39, p.Y, "low perch still used when higher ones are taken");
     }
 }

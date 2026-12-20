@@ -11,7 +11,7 @@ con "dm" "buff god" "giveself gunHandgunPistolAdmin 6 1 true false" "giveself am
 tp 247 39 -900                             # integer coordinates only
 bash tools/gui/fire.sh 200                 # aim and shoot bird id 200 (needs [HB.E1d.6] aim line)
 shot name                                  # screenshot to $HB_OUT/name.png (outside the repo)
-pkill -f '^\./7DaysToDie.x86_64'            # stop the client started by trial.sh
+pkill -f '^\./7DaysToDie.x86_64'            # stop the client started by trial.sh (in menus SIGTERM can be ignored: kill -9 that PID)
 ```
 
 - Menu points (960x540): Esc menu Exit (75,80); Play (88,270); Continue tab (591,19); Start (583,511); Spawn (480,222); news continue (478,451).

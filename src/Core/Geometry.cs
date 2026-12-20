@@ -32,6 +32,7 @@ namespace HitchcocksBirds.Core
         internal Exposure Exposure; // Open: sky above; Covered: roof above but next to open sky
         internal bool Edge;         // a horizontal neighbour drops off (roof edge, ledge, railing top)
         internal int Height;        // Stand.Y - POI base Y
+        internal int Clearance;     // Stand.Y - (highest terrain cell in the column + 1); 99 if none
     }
 
     // POI-local <-> world mapping for a prefab of local size (sx, sz) rotated by rot*90° clockwise and
@@ -80,6 +81,7 @@ namespace HitchcocksBirds.Core
         readonly byte[] cells;      // Vox per cell
         readonly bool[] outside;    // exterior air
         readonly int[] top;         // highest blocking y per column (local), -1 if none
+        readonly int[] ground;      // highest terrain y per column (local), -1 if none
         readonly Queue<int> queue = new Queue<int>();
         int cursor;
         internal State Phase { get; private set; }
@@ -100,6 +102,7 @@ namespace HitchcocksBirds.Core
             cells = new byte[sx * sy * sz];
             outside = new bool[cells.Length];
             top = new int[sx * sz];
+            ground = new int[sx * sz];
             Phase = State.Copy;
         }
 
@@ -126,14 +129,16 @@ namespace HitchcocksBirds.Core
         {
             int x = cursor % sx, z = cursor / sx;
             if (!world.Loaded(x0 + x, z0 + z)) { Phase = State.Incomplete; return 1; }
-            int high = -1;
+            int high = -1, terrain = -1;
             for (int y = 0; y < sy; y++)
             {
                 var v = (byte)world.Get(x0 + x, y0 + y, z0 + z);
                 cells[I(x, y, z)] = v;
                 if (Blocks(v)) high = y;
+                if (v == (byte)Vox.Terrain) terrain = y;
             }
             top[z * sx + x] = high;
+            ground[z * sx + x] = terrain;
             Work += sy;
             if (++cursor == sx * sz) { cursor = 0; SeedFlood(); Phase = State.Flood; }
             return sy;
@@ -207,6 +212,7 @@ namespace HitchcocksBirds.Core
                 Exposure = exposure,
                 Edge = Drop(x - 1, y, z) || Drop(x + 1, y, z) || Drop(x, y, z - 1) || Drop(x, y, z + 1),
                 Height = y0 + y + 1 - baseY,
+                Clearance = ground[z * sx + x] < 0 ? 99 : y - ground[z * sx + x],
             });
         }
 

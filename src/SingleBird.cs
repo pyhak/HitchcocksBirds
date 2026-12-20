@@ -22,10 +22,7 @@ namespace HitchcocksBirds
             }
             try
             {
-                var spawn = typeof(SleeperVolume).GetMethod("Spawn", new[] {
-                    typeof(World), typeof(int), typeof(int), typeof(BlockSleeper) });
-                if (spawn == null || spawn.ReturnType != typeof(bool) || spawn.IsStatic)
-                    throw new MissingMethodException();
+                var spawn = SpawnIL.Target();
                 new Harmony("pyhak.hitchcocksbirds.e1b").Patch(spawn,
                     transpiler: new HarmonyMethod(typeof(SingleBird), nameof(Rewrite)));
                 Log.Out(Tag + "prototype");
@@ -34,30 +31,9 @@ namespace HitchcocksBirds
             catch (Exception ex) { Log.Out(Tag + "disabled reason=" + ex.GetType().Name); }
         }
 
-        // At IL_00f2 the original class check (including walk type) has succeeded.
-        // Leave the selected ID on the stack, then replace it and the captured
-        // position together. The callback reads that same field after async creation.
         static IEnumerable<CodeInstruction> Rewrite(IEnumerable<CodeInstruction> instructions)
         {
-            var code = new List<CodeInstruction>(instructions);
-            var factory = typeof(EntityFactory).GetMethod("SetupEntityCreationData",
-                new[] { typeof(int), typeof(Vector3), typeof(Vector3) });
-            int call = code.FindIndex(i => i.Calls(factory));
-            int start = call - 8;
-            if (start < 0 || code.FindLastIndex(i => i.Calls(factory)) != call ||
-                code[start].opcode != OpCodes.Ldarg_2 || code[start+1].opcode != OpCodes.Ldloc_0 ||
-                code[start+2].opcode != OpCodes.Ldfld)
-                throw new InvalidOperationException("Unexpected Spawn IL");
-            var field = (FieldInfo)code[start+2].operand;
-            if (field.Name != "spawnPos" || field.FieldType != typeof(Vector3) ||
-                field.DeclaringType.DeclaringType != typeof(SleeperVolume))
-                throw new InvalidOperationException("Unexpected closure");
-            code.InsertRange(start+1, new[] {
-                new CodeInstruction(OpCodes.Ldarg_0), new CodeInstruction(OpCodes.Ldarg_1),
-                new CodeInstruction(OpCodes.Ldarg_3), new CodeInstruction(OpCodes.Ldloc_0),
-                new CodeInstruction(OpCodes.Ldflda, field),
-                CodeInstruction.Call(typeof(SingleBird), nameof(Choose)) });
-            return code;
+            return SpawnIL.Insert(instructions, AccessTools.Method(typeof(SingleBird), nameof(Choose)));
         }
 
         static int Keep(int id, string reason)

@@ -60,6 +60,7 @@ static class GeometryTests
         T.True(roof.All(k => k.Exposure == Exposure.Open), "roof open");
         T.Eq(20, roof.Count(k => k.Edge), "roof perimeter edges");
         T.Eq(5, roof[0].Height, "height above base");
+        T.Eq(5, roof[0].Clearance, "clearance: stand y6 - (terrain top y0 + 1)");
     }
 
     static void ClosedRoomHasNoCandidates()

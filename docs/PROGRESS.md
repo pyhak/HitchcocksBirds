@@ -9,7 +9,7 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 - Game: 7 Days To Die V3.5.0 (b16), Linux native client, Unity Mono, HarmonyX (`Mods/0_TFP_Harmony`). EAC off in trial profile.
 - Build: `bash tools/build.sh` (Wine-Mono `mcs.exe` run in the game's Mono via `tools/mono.py`; defaults in `tools/env.sh`, override `GAME_DIR`/`MCS_EXE`). Output: temporary `build/package.*` with `ModInfo.xml` + `HitchcocksBirds.Diagnostics.dll`.
 - Offline gate: `bash tools/check.sh` = shell syntax, Python log tests, mod build, C# unit tests (`tests/*.cs` + `src/Core/**`, runner `tests/T.cs`; filter: `bash tools/check.sh --fast Name`). Pure logic goes to `src/Core` (no UnityEngine/game types) so it is testable offline.
-- Runtime: `bash tools/trial.sh prototype [--early|--quest] [--flock] [--resume RUN]` in the isolated stage (`docs/E1a.md`). GUI automation and runbook: `tools/gui/README.md`. Stop only the client you started: `pkill -f '^\./7DaysToDie.x86_64'` and your own `ydotoold` PID.
+- Runtime: `bash tools/trial.sh prototype [--early|--quest] [--flock] [--resume RUN]` in the isolated stage (`docs/E1a.md`). GUI automation and runbook: `tools/gui/README.md`. Stop only the client you started: `pkill -f '^\./7DaysToDie.x86_64'` (in menus use `kill -9` on that PID; a leftover client makes the next trial fail with 'Startup unverified') and your own `ydotoold` PID.
 - General path: opt-in `HB_GENERAL=1` (`trial.sh prototype --general`), code in `src/General`, pure logic in `src/Core`.
 - E1 fixture (house_burnt_01, flags `--early/--quest/--flock`) is preserved unchanged as regression path.
 
@@ -20,11 +20,12 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E2.1 | PASS | check.sh: syntax OK, Python 22/22, build OK, C# 2/2 | 15e1966 |
 | E2.2 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.2.md); C# 11/11 | 8a1c030 |
 | E2.3 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.3.md); C# 25/25 | 149f596 |
-| E2.4 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.4.md); C# 34/34 | (this commit) |
+| E2.4 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.4.md); C# 34/34 | 192292b |
+| E2.5 | PASS (offline + 1 targeted game run), gate A pending | [report](reports/E2.5.md); C# 35/35 | (this commit) |
 
 ## Next
 
-E2.5 – Vanilla spawn integration.
+E2.6 – Per-save persistence.
 
 ## Blockers
 
