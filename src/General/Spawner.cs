@@ -56,6 +56,8 @@ namespace HitchcocksBirds.General
 
         internal static bool Active { get { return Bird(); } }
 
+        internal static void ClearWorld() { deferredSince.Clear(); waitLogged.Clear(); }
+
         // Entity classes load after InitMod: resolve and validate on first use. Missing class = feature off.
         static bool Bird()
         {

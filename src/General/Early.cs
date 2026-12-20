@@ -52,6 +52,9 @@ namespace HitchcocksBirds.General
         // An in-progress quest of any player targets this POI and its rally objective is not complete.
         static readonly Dictionary<SleeperVolume, EarlyDecision> lastDecision = new Dictionary<SleeperVolume, EarlyDecision>();
 
+        // World unload: per-volume state must not keep old SleeperVolume objects alive.
+        internal static void ClearWorld() { next.Clear(); lastDecision.Clear(); questPending.Clear(); }
+
         static bool QuestBeforeRally(World w, PrefabInstance p, double now)
         {
             KeyValuePair<double, bool> cached;

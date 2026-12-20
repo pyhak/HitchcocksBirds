@@ -67,19 +67,27 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 
 ## Next
 
-All offline work packages up to E9.3 are done. What remains is runtime work (unlocked desktop, trial profile) and owner decisions:
+R1–R6 are done as far as possible without the owner (see the table above and `docs/RELEASE-CHECKLIST.md`). Still open:
 
-1. Runtime backlog, one session at a time, from `docs/RELEASE-CHECKLIST.md`:
-   - E3.3 marker on a live last bird: leave one bird alive on a fresh quest POI.
-   - E4.4/E7.3 entry: put the player behind a 2-high window, then use a closed hut during Blood Moon.
-   - Blood Moon at a higher GS without an active flock: `settime 7 21 58`, compare with `stage_mix.py`.
-   - `spawnwandering` or quest conversions.
-   - E8.3 baseline vs mod with the same seed.
-   - `enabled = off` and clean uninstall.
-2. Finding to measure (E9.2): wild-flock birds count as zombies in the vanilla caps (`Zom:`), which may hold back Blood Moon or biome spawns while a flock is alive.
-3. Owner: E8.2 dedicated server install (Steam app 294420) and a second client; the final mod name/version in ModInfo; release/tag approval; whether to do the optional E9.1.
+1. **E3.3 marker, 3rd attempt with the corrected runbook:**
+   - Run `newgame.sh --general --quest --arrival --entry`.
+   - `givequest tier1_clear`, then `tp 246 39 -857`. Mouse moves `140 215`, `0 250`, `130 0`, `-95 -90`, `277 187`, `-60 -30`, `-200 -150`, then `k 18`.
+   - **Stay within the POI**: use the side yard `262 39 -876` and the backyard `247 39 -845`. Do not use `-900`/`-920`, which fail stay-within.
+   - Kill all birds except one and look for `[HB.E3.3] reveal`.
+2. **Peaceful glass entry:** `--entry` only, with the player behind a 2-high glass window (a staged hut).
+3. **Native wandering:** a natural night horde (the wandering schedule) instead of `spawnwandering`.
+4. **Owner:**
+   - Trader-issued Clear and Fetch+Clear with the reward (playtest).
+   - Alpha name and version: suggested `Hitchcock's Birds` / ID `HitchcocksBirds` / `0.1.0` (package `0.1.0-alpha.1`). The folder rename affects `trial.sh`, `package.sh` and the README, but not the save file (`HitchcocksBirds-perches.txt`) or the cfg (read from the mod folder).
+   - Whether early population is narrowed (p95 +3.5–4 ms with 70 birds on a town tile).
+5. **Later (R7):** dedicated server, animal fights.
 
-Runbook: `bash tools/gui/newgame.sh --production` (shipped cfg) or `--general [--arrival --entry --sources --flocks --scouts --bloodmoon]`. Commands: `spawnscouts`, `spawnwandering`, `settime 7 21 58`. Use `debuff god` and `dm` off when director spawns are needed.
+**Runbook additions:**
+- Blood Moon: `giveselfxp 20000` first; vanilla does not target a level-1 player.
+- `--perf` logs `[HB.PERF]` frame percentiles.
+- `--config "key=value;…"` overrides cfg keys.
+- `--resume RUN --uninstalled` tests removal.
+- If `resume.sh` stops at the main menu, click Play/Continue/Start manually: `c 88 270`, `c 591 19`, `c 583 511`, then `c 480 222`.
 
 ## Blockers
 

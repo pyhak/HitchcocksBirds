@@ -113,6 +113,10 @@ namespace HitchcocksBirds.General
             Registry.ClearWorld(WorldScope());
             var scope = WorldScope();
             Perches.Forget(k => k.World == scope);
+            Early.ClearWorld();
+            Spawner.ClearWorld();
+            Sources.BloodMoonBirds.Clear();
+            Sources.NativeWaveBirds.Clear();
             Log.Out(Tag + "unload contexts=" + n + "->" + Registry.Count);
         }
     }
