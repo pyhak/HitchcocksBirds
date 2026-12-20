@@ -53,6 +53,8 @@ namespace HitchcocksBirds.General
             }
         }
 
+        internal static bool Active { get { return Bird(); } }
+
         // Entity classes load after InitMod: resolve and validate on first use. Missing class = feature off.
         static bool Bird()
         {

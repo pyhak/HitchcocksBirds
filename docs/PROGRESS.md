@@ -24,11 +24,12 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E2.5 | PASS (gate A) | [report](reports/E2.5.md); C# 35/35 | 89a1863 |
 | E2.6 | PASS (gate A) | [report](reports/E2.6.md); C# 40/40; reload + restart in game | 27dbbd1 |
 | E2.7 | PASS | [report](reports/E2.7.md); 7 POIs, restart/reload/reset/kill; negative class id bug fixed (76ec92f) | 3e84f8a |
-| E3.1 | PASS (static) | [report](reports/E3.1.md); event/authority matrix | (this commit) |
+| E3.1 | PASS (static) | [report](reports/E3.1.md); event/authority matrix | 0d71be1 |
+| E3.2 | PASS (offline), PENDING-RUNTIME | [report](reports/E3.2.md); C# 50/50 | (this commit) |
 
 ## Next
 
-E3.2 – General quest early spawn.
+E3.3 – Last enemy guidance; then one E3 runtime batch (E3.2–E3.4).
 
 ## Blockers
 

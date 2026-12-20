@@ -49,6 +49,7 @@ namespace HitchcocksBirds.General
                 harmony.Patch(AccessTools.Method(typeof(SleeperVolume), "Reset"),
                     postfix: new HarmonyMethod(typeof(Poi), nameof(Reset)));
                 Perches.Install(harmony);
+                Early.Install(harmony);
                 harmony.Patch(AccessTools.Method(typeof(World), "UnloadWorld"),
                     prefix: new HarmonyMethod(typeof(Poi), nameof(Unload)));
             }
