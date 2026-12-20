@@ -49,11 +49,14 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E8.2 | BLOCKED | no dedicated server installed (Steam app 294420); installing/downloading needs owner OK; plus a second client | – |
 | E8.3 | PENDING-RUNTIME | profiling needs a game session (baseline vs mod, same seed) | – |
 | E8.4 | PASS (offline); kill -9 restart PASS | [report](reports/E8.4.md), [runtime](reports/gate-E5.4-E8.4-pass1.md) | 48ede29 |
-| E5.4 runtime | PASS normal start (`--production`); regression in E3.2 scan gate fixed | [report](reports/gate-E5.4-E8.4-pass1.md) | (this commit) |
+| E5.4 runtime | PASS normal start (`--production`); regression in E3.2 scan gate fixed | [report](reports/gate-E5.4-E8.4-pass1.md) | 1bcd97d |
+| E9.1 | DEFERRED (optional bonus) | animal conflicts; start only after the core gates pass | – |
+| E9.2 | PENDING-RUNTIME | balance playtest needs the runtime backlog first | – |
+| E9.3 | RC docs PASS; checklist has PENDING/BLOCKED items | README, [checklist](RELEASE-CHECKLIST.md), `tools/package.sh` (deterministic SHA-256) | (this commit) |
 
 ## Next
 
-E5 runtime gate when the desktop is unlocked; E9.1 offline parts; runtime backlog: E8.3 profiling, E8.4 kill/restart + disable/enable, Blood Moon at higher GS, wandering, E3.3 follow, E4.4/E7.3 entry, E5.4 normal start + uninstall. Gates C/D batched with E5 gate. Gate C (E6.4) batched with the E5 gate. E5 gate items: (E3.3 follow, E4.4 entry, E5.2 tiers, E5.3 samples). Runtime pass 2 for E3.3/E3.4/E4.4 open items is batched at the E5 gate. Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
+E5 runtime gate when the desktop is unlocked; Runtime backlog (needs unlocked desktop; see RELEASE-CHECKLIST.md): E8.3 profiling, E8.4 kill/restart + disable/enable, Blood Moon at higher GS, wandering, E3.3 follow, E4.4/E7.3 entry, E5.4 normal start + uninstall. Gates C/D batched with E5 gate. Gate C (E6.4) batched with the E5 gate. E5 gate items: (E3.3 follow, E4.4 entry, E5.2 tiers, E5.3 samples). Runtime pass 2 for E3.3/E3.4/E4.4 open items is batched at the E5 gate. Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
 
 ## Blockers
 
