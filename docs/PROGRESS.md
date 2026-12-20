@@ -38,11 +38,12 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E5.3 | PASS (offline), BLOCKED-RUNTIME (desktop locked), opt-in `--sources` | [report](reports/E5.3.md) | adcac61 |
 | E5.4 | PASS (offline), PENDING-RUNTIME | [report](reports/E5.4.md); `HitchcocksBirds.cfg`, C# 86/86 | eddc10b |
 | E6.1 | PASS (offline, pure) | [report](reports/E6.1.md); scheduler + spawn point, C# 90/90 | 7bdef0e |
-| E6.2 | PASS (offline), PENDING-RUNTIME, opt-in `flocks` | [report](reports/E6.2.md); C# 94/94 | (this commit) |
+| E6.2 | PASS (offline), PENDING-RUNTIME, opt-in `flocks` | [report](reports/E6.2.md); C# 94/94 | ee3dbea |
+| E6.3 | PASS (offline), PENDING-RUNTIME, opt-in `scouts` | [report](reports/E6.3.md); C# 98/98 | (this commit) |
 
 ## Next
 
-E5 runtime gate when the desktop is unlocked; otherwise E6.3 (scouts/screamers). E5 gate items: (E3.3 follow, E4.4 entry, E5.2 tiers, E5.3 samples). Runtime pass 2 for E3.3/E3.4/E4.4 open items is batched at the E5 gate. Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
+E5 runtime gate when the desktop is unlocked; otherwise E7.1 (Blood Moon wave integration, offline parts). Gate C (E6.4) batched with the E5 gate. E5 gate items: (E3.3 follow, E4.4 entry, E5.2 tiers, E5.3 samples). Runtime pass 2 for E3.3/E3.4/E4.4 open items is batched at the E5 gate. Retry E3.4 runtime batch when the desktop is unlocked: `bash tools/gui/newgame.sh --general --quest`, then the plan in docs/reports/E3.4-plan.md.
 
 ## Blockers
 

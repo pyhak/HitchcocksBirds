@@ -42,6 +42,18 @@ namespace HitchcocksBirds.Core
             return FlockWait.Due;
         }
 
+        // E6.3 summon by a scout: same size range, cap and one-event rule, ignores the timer.
+        internal FlockWait Force(int liveBirds, out int size)
+        {
+            size = 0;
+            if (EventActive) return FlockWait.Active;
+            int n = t.FlockMin + (int)Math.Floor(rng.Next() * (t.FlockMax - t.FlockMin + 1));
+            if (n > t.FlockMax) n = t.FlockMax;
+            if (liveBirds + n > t.FlockEntityCap) return FlockWait.Capped;
+            size = n;
+            return FlockWait.Due;
+        }
+
         internal void Started() { EventActive = true; }
 
         // Event over (birds gone/left), or the spawn failed: schedule the next irregular interval.
@@ -78,5 +90,27 @@ namespace HitchcocksBirds.Core
             }
             return false;
         }
+    }
+
+    internal enum ScoutState { Warning, Called, Killed, Expired }
+
+    // E6.3: a scout bird replaces the vanilla screamer. It circles the heat target and warns for WarnTime;
+    // alive at the end -> it calls one flock (if the global cooldown and scheduler allow), killed first ->
+    // no call. Never spawns recursively: one scout per vanilla SpawnScouts, summons go through the scheduler.
+    internal sealed class ScoutCall
+    {
+        internal const double WarnTime = 20, Cooldown = 600, Lifetime = 90;
+        double cooldownUntil = -1;
+
+        internal bool Allowed(double now) { return now >= cooldownUntil; }
+
+        internal ScoutState Step(double now, double started, bool alive, bool called)
+        {
+            if (!alive) return called ? ScoutState.Expired : ScoutState.Killed;
+            if (called) return now - started >= Lifetime ? ScoutState.Expired : ScoutState.Called;
+            return now - started >= WarnTime ? ScoutState.Called : ScoutState.Warning;
+        }
+
+        internal void Summoned(double now) { cooldownUntil = now + Cooldown; }
     }
 }

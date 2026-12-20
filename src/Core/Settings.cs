@@ -17,11 +17,12 @@ namespace HitchcocksBirds.Core
         internal bool Entry;             // E4.4 not exercised in game
         internal bool Sources;           // E5.3 not exercised in game
         internal bool Flocks;            // E6 wild flocks, not exercised in game
+        internal bool Scouts;            // E6.3 scout bird replaces screamers (needs flocks)
         internal readonly Tuning Tuning = new Tuning();
         internal string Source = "default";
         internal readonly List<string> Errors = new List<string>();
 
-        static readonly string[,] Env = { { "HB_GENERAL", "general" }, { "HB_ARRIVAL", "arrival" }, { "HB_ENTRY", "entry" }, { "HB_SOURCES", "sources" }, { "HB_FLOCKS", "flocks" } };
+        static readonly string[,] Env = { { "HB_GENERAL", "general" }, { "HB_ARRIVAL", "arrival" }, { "HB_ENTRY", "entry" }, { "HB_SOURCES", "sources" }, { "HB_FLOCKS", "flocks" }, { "HB_SCOUTS", "scouts" } };
 
         internal static Settings Load(IEnumerable<string> lines, Func<string, string> env)
         {
@@ -71,6 +72,7 @@ namespace HitchcocksBirds.Core
                 case "entry": Flag(ref Entry, value, key, where); return;
                 case "sources": Flag(ref Sources, value, key, where); return;
                 case "flocks": Flag(ref Flocks, value, key, where); return;
+                case "scouts": Flag(ref Scouts, value, key, where); return;
             }
             var f = typeof(Tuning).GetField(key, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.IgnoreCase);
             if (f == null || f.IsInitOnly) { Errors.Add(where + ": unknown key " + key); return; }
@@ -110,9 +112,10 @@ namespace HitchcocksBirds.Core
             (General && Entry ? on : off).Add("entry");
             (General && Sources ? on : off).Add("sources");
             (General && Flocks ? on : off).Add("flocks");
+            (General && Flocks && Scouts ? on : off).Add("scouts");
             return "source=" + Source + " enabled=on modules=" + string.Join(",", on.ToArray()) +
                    " off=" + string.Join(",", off.ToArray()) +
-                   " unsupported=scouts(E6.3),blood-moon(E7),multiplayer-clients(E8) errors=" + Errors.Count;
+                   " unsupported=blood-moon(E7),multiplayer-clients(E8) errors=" + Errors.Count;
         }
     }
 }

@@ -27,12 +27,20 @@ namespace HitchcocksBirds.General
         static World bound;
 
         internal static bool Enabled { get { return Config.Current.Flocks; } }
+        static bool Scouts { get { return Config.Current.Flocks && Config.Current.Scouts; } }
+
+        sealed class Scout { internal int Id; internal double Start; internal Vector3 Target; internal bool Called; }
+        static readonly ScoutCall call = new ScoutCall();
+        static Scout scout;
 
         internal static void Install(Harmony harmony)
         {
             if (!Enabled) return;
             harmony.Patch(AccessTools.Method(typeof(AIDirector), "Tick"), postfix: new HarmonyMethod(typeof(Flocks), nameof(Tick)));
             harmony.Patch(AccessTools.Method(typeof(EntityVulture), "updateTasks"), prefix: new HarmonyMethod(typeof(Flocks), nameof(Tasks)));
+            if (Scouts)
+                harmony.Patch(AccessTools.Method(typeof(AIDirectorChunkEventComponent), "SpawnScouts"),
+                    prefix: new HarmonyMethod(typeof(Flocks), nameof(SpawnScouts)));
             Log.Out(Tag + "ready size=" + Tuning.Default.FlockMin + ".." + Tuning.Default.FlockMax + " interval=" +
                     Tuning.Default.FlockIntervalMin + ".." + Tuning.Default.FlockIntervalMax + " cap=" + Tuning.Default.FlockEntityCap);
         }
@@ -48,6 +56,57 @@ namespace HitchcocksBirds.General
             scheduler = new FlockScheduler(rng, Tuning.Default);
             member.Clear();
             wave = null;
+            scout = null;
+        }
+
+        // Vanilla heat reached its threshold: one scout bird instead of the screamer horde.
+        static bool SpawnScouts(Vector3 targetPos)
+        {
+            try
+            {
+                var w = GameManager.Instance.World;
+                if (w == null || w.IsRemote()) return true;
+                Bind(w);
+                double now = Time.timeAsDouble;
+                if (scout != null || !call.Allowed(now)) { Log.Out(Tag + "scout skipped busy-or-cooldown target=" + targetPos.ToString("0")); return false; }
+                double a = rng.Next() * Math.PI * 2;
+                var pos = targetPos + new Vector3((float)Math.Sin(a) * 40f, 0, (float)Math.Cos(a) * 40f);
+                pos.y = w.GetHeight((int)pos.x, (int)pos.z) + Tuning.Default.FlockAltitude;
+                var e = EntityFactory.CreateEntity(EntityClass.FromString("animalZombieVultureRadiated"), pos) as EntityAlive;
+                if (e == null) return false;
+                w.SpawnEntityInWorld(e);
+                scout = new Scout { Id = e.entityId, Start = now, Target = targetPos };
+                Log.Out(Tag + "scout id=" + e.entityId + " target=" + targetPos.ToString("0") + " warn=" + ScoutCall.WarnTime + "s");
+                return false;
+            }
+            catch (Exception e) { Log.Warning(Tag + "scout failed " + e); return true; }
+        }
+
+        static void ScoutTick(World w, double now)
+        {
+            if (scout == null) return;
+            var e = w.GetEntity(scout.Id) as EntityAlive;
+            var state = call.Step(now, scout.Start, e != null && !e.IsDead(), scout.Called);
+            if (state == ScoutState.Killed) { Log.Out(Tag + "scout killed before call id=" + scout.Id); scout = null; return; }
+            if (state == ScoutState.Called && !scout.Called)
+            {
+                scout.Called = true;
+                int size;
+                var wait = scheduler.Force(member.Count, out size);
+                if (wait == FlockWait.Due)
+                {
+                    scheduler.Started();
+                    if (Spawn(w, size, now)) { call.Summoned(now); Log.Out(Tag + "scout called flock size=" + size); }
+                    else scheduler.Failed(now);
+                }
+                else Log.Out(Tag + "scout call denied " + wait);
+                return;
+            }
+            if (state == ScoutState.Expired && (e == null || !Visible(w, e.position)))
+            {
+                if (e != null && !e.IsDead() && e.GetAttackTarget() == null) w.RemoveEntity(scout.Id, EnumRemoveEntityReason.Despawned);
+                scout = null;
+            }
         }
 
         static void Tick()
@@ -61,6 +120,7 @@ namespace HitchcocksBirds.General
                 if (now < nextPoll) return;
                 nextPoll = now + Poll;
                 Cleanup(w, now);
+                ScoutTick(w, now);
                 int size;
                 var state = scheduler.Poll(now, member.Count, out size);
                 if (state == FlockWait.Capped) Log.Out(Tag + "capped live=" + member.Count);
@@ -134,6 +194,18 @@ namespace HitchcocksBirds.General
 
         static bool Tasks(EntityVulture __instance)
         {
+            if (scout != null && __instance.entityId == scout.Id && !scout.Called && __instance.GetAttackTarget() == null)
+            {
+                // Warning: circle the heat source high and visibly.
+                var sb = __instance;
+                double t = Time.timeAsDouble * .4;
+                var circle = scout.Target + new Vector3((float)Math.Sin(t) * 20f, Tuning.Default.FlockAltitude, (float)Math.Cos(t) * 20f);
+                var move = Vector3.ClampMagnitude(circle - sb.position, Tuning.Default.ArrivalSpeed * Mathf.Min(Time.deltaTime, .1f));
+                if (move.sqrMagnitude > 1e-4f) sb.SetRotation(new Vector3(0, Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg, 0));
+                sb.motion = Vector3.zero;
+                sb.SetPosition(sb.position + move);
+                return false;
+            }
             Wave wv;
             if (member.Count == 0 || !member.TryGetValue(__instance.entityId, out wv)) return true;
             var b = __instance;
