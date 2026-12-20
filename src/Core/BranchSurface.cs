@@ -25,5 +25,16 @@ namespace HitchcocksBirds.Core
         {
             return sameComponent && normalY < -.35f && depth >= .12f && depth <= 1.2f;
         }
+
+        // Mesh measurements are in model-local units; the placed tree is scaled (often 1.5-3x).
+        // thick: distance from the top face down to the nearest connected underside (local units).
+        // over: distance up to the nearest overhanging face of the same solid part (local units),
+        // float.MaxValue if none. Thin needle/leaf cards of other components never block a perch.
+        internal static bool Perchable(float thick, float over, float scale)
+        {
+            if (scale <= 0 || float.IsInfinity(scale) || float.IsNaN(scale)) return false;
+            float t = thick * scale, o = over * scale;
+            return t >= .12f && t <= 1.2f && !(o > .06f && o < .75f);
+        }
     }
 }

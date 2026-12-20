@@ -9,7 +9,10 @@ namespace HitchcocksBirds.General
     // is only read; nothing is added to the scene or to the collision/block world.
     internal static class BranchMesh
     {
-        static readonly Dictionary<Mesh, List<Vector3>> cache = new Dictionary<Mesh, List<Vector3>>();
+        // Local measurements per top face; the instance scale is applied by the caller (BranchSurface.Perchable).
+        internal struct Support { internal Vector3 Foot; internal float Thick, Over; }
+
+        static readonly Dictionary<Mesh, List<Support>> cache = new Dictionary<Mesh, List<Support>>();
         const float BinSize = 1f;
 
         struct Face
@@ -25,11 +28,11 @@ namespace HitchcocksBirds.General
 
         internal static void Clear() { cache.Clear(); }
 
-        internal static List<Vector3> Supports(Mesh mesh)
+        internal static List<Support> Supports(Mesh mesh)
         {
-            List<Vector3> result;
+            List<Support> result;
             if (cache.TryGetValue(mesh, out result)) return result;
-            result = new List<Vector3>();
+            result = new List<Support>();
             cache[mesh] = result;
             if (!mesh.isReadable) return result;
             var vertices = mesh.vertices;
@@ -74,18 +77,19 @@ namespace HitchcocksBirds.General
                 var foot = (face.A + face.B + face.C) / 3f;
                 List<Face> nearby;
                 if (!bins.TryGetValue(new Vector2Int(Bin(foot.x), Bin(foot.z)), out nearby)) continue;
-                bool solid = false, obstructed = false;
+                float thick = float.MaxValue, over = float.MaxValue;
                 foreach (var other in nearby)
                 {
                     float y;
-                    if (!other.Height(foot, out y)) continue;
+                    if (other.Component != face.Component || !other.Height(foot, out y)) continue;
                     float depth = foot.y - y;
-                    // A leaf card has coincident front/back faces. A branch has actual thickness.
-                    if (BranchSurface.Underside(other.Component == face.Component, other.Normal.y, depth))
-                        solid = true;
-                    if (depth < -.06f && depth > -.75f) { obstructed = true; break; }
+                    // A leaf card has coincident front/back faces (depth ~0). A branch has actual thickness.
+                    if (other.Normal.y < -.35f && depth > .01f && depth < thick) thick = depth;
+                    // Only the same solid part can overhang; separate needle/leaf cards are passable.
+                    if (depth < -.01f && -depth < over) over = -depth;
                 }
-                if (solid && !obstructed) result.Add(foot);
+                // Keep anything plausible at some model scale (0.5x-4x); the caller applies the real scale.
+                if (thick < 2.4f) result.Add(new Support { Foot = foot, Thick = thick, Over = over });
             }
             Log.Out("[HB.E6.5] mesh supports " + mesh.name + " count=" + result.Count + " faces=" + faces.Count);
             return result;

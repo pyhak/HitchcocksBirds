@@ -22,4 +22,14 @@ static class BranchSurfaceTests
         T.False(BranchSurface.Underside(true, .8f, .25f), "upper face below");
         T.False(BranchSurface.Underside(true, -.8f, 2), "distant face");
     }
+
+    static void ModelScaleIsAppliedToThicknessAndOverhang()
+    {
+        T.False(BranchSurface.Perchable(.08f, float.MaxValue, 1f), "8 cm twig at scale 1");
+        T.True(BranchSurface.Perchable(.08f, float.MaxValue, 2f), "same twig on a 2x tree is 16 cm");
+        T.False(BranchSurface.Perchable(.7f, float.MaxValue, 2f), "1.4 m is a trunk, not a branch");
+        T.False(BranchSurface.Perchable(.2f, .2f, 2f), "solid overhang 40 cm above");
+        T.True(BranchSurface.Perchable(.2f, .5f, 2f), "overhang 1 m above leaves room");
+        T.False(BranchSurface.Perchable(.2f, float.MaxValue, 0f), "invalid scale");
+    }
 }

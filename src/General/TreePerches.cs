@@ -142,9 +142,11 @@ namespace HitchcocksBirds.General
                 var renderer = filter.GetComponent<MeshRenderer>();
                 if (mesh == null || renderer == null || !renderer.enabled) continue;
                 if (lod0.Count > 0 && !lod0.Contains(renderer)) continue;
-                foreach (var local in BranchMesh.Supports(mesh))
+                float scale = filter.transform.lossyScale.y;
+                foreach (var support in BranchMesh.Supports(mesh))
                 {
-                    var foot = filter.transform.TransformPoint(local);
+                    if (!BranchSurface.Perchable(support.Thick, support.Over, scale)) continue;
+                    var foot = filter.transform.TransformPoint(support.Foot);
                     float relativeHeight = (foot.y - bounds.min.y) / bounds.size.y;
                     if (relativeHeight < .3f || relativeHeight > .85f || foot.y - bounds.min.y < 3f) continue;
                     var horizontal = foot - model.position;

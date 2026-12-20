@@ -22,7 +22,7 @@ namespace HitchcocksBirds.General
         const int Samples = 400;
         const float CircleRadius = 12f, CircleHeight = 16f, CircleSpeed = 4f;
         const float WakeRange = 18f, HopRange = 20f, SoundRange = 30f;
-        const double AlarmChance = .15, SoundChance = .3;
+        const double AlarmChance = .15, SoundChance = .3, SettleDelay = 45;
 
         sealed class Bird
         {
@@ -35,6 +35,9 @@ namespace HitchcocksBirds.General
             internal double NextSupportCheck;
             internal float Angle, Height, Radius;
             internal double NextHop, NextSound, Last;
+            // Circling bird that wanted a perch but found none: search again later (Circle = never).
+            internal NatureKind Settle = NatureKind.Circle;
+            internal double NextSettle;
         }
 
         static readonly Dictionary<int, Bird> birds = new Dictionary<int, Bird>();
@@ -126,14 +129,15 @@ namespace HitchcocksBirds.General
                 return;
             }
             var ground = b.position;
-            StartCircle(b, ground, kind == NatureKind.Circle ? "chosen" : "no-" + kind.ToString().ToLowerInvariant() + "-support");
+            StartCircle(b, ground, kind == NatureKind.Circle ? "chosen" : "no-" + kind.ToString().ToLowerInvariant() + "-support", kind);
             Count(kind + ":Circle");
         }
 
-        static void StartCircle(EntityVulture b, Vector3 ground, string why)
+        static void StartCircle(EntityVulture b, Vector3 ground, string why, NatureKind settle = NatureKind.Circle)
         {
             var c = new Bird
             {
+                Settle = settle, NextSettle = Time.timeAsDouble + SettleDelay + rng.NextDouble() * SettleDelay,
                 Kind = NatureKind.Circle, Circling = true, Centre = ground, Angle = (float)(rng.NextDouble() * Math.PI * 2),
                 Height = CircleHeight + (float)rng.NextDouble() * 6f, Radius = CircleRadius + (float)rng.NextDouble() * 6f,
                 Last = Time.timeAsDouble,
@@ -228,6 +232,11 @@ namespace HitchcocksBirds.General
                     if (rng.NextDouble() < AlarmChance) Alarm.Call(b);
                     return true;
                 }
+                if (n.Settle != NatureKind.Circle && now >= n.NextSettle && Arrive.Installed && (player == null || dist > SoundRange))
+                {
+                    n.NextSettle = now + SettleDelay + rng.NextDouble() * SettleDelay * 2;
+                    if (Settle(b, n)) return false;
+                }
                 float dt = Mathf.Min((float)(now - n.Last), .1f);
                 n.Last = now;
                 n.Angle += dt * CircleSpeed / n.Radius;
@@ -272,7 +281,7 @@ namespace HitchcocksBirds.General
                 {
                     b.IsSleeperPassive = false;
                     b.ConditionalTriggerSleeperWakeUp();
-                    StartCircle(b, n.Rest, "tree-lost");
+                    StartCircle(b, n.Rest, "tree-lost", NatureKind.Tree);
                     return false;
                 }
             }
@@ -344,6 +353,41 @@ namespace HitchcocksBirds.General
                 });
                 return;
             }
+        }
+
+        // A circling bird retries its wanted perch kind around its circle centre and flies there.
+        static bool Settle(EntityVulture b, Bird n)
+        {
+            var w = b.world;
+            var voxels = new WorldVoxels(w);
+            var here = new Cell(Mathf.FloorToInt(b.position.x), Mathf.FloorToInt(b.position.y + .2f), Mathf.FloorToInt(b.position.z));
+            foreach (var s in NaturePolicy.Order(n.Settle))
+            {
+                Vector3 at;
+                Vector3i? root;
+                if (!FindSpot(w, voxels, n.Centre, s, null, out at, out root)) continue;
+                var path = FlightPath.Find(voxels, here, TreePerches.CellOf(at));
+                if (path == null) continue;
+                var kind = n.Settle;
+                Log.Out(Tag + "settle id=" + b.entityId + " to=" + at.ToString("0.00") + " support=" + s + " legs=" + path.Count);
+                Arrive.Begin(b, null, path, "settle", bird =>
+                {
+                    if (root.HasValue)
+                    {
+                        bool loaded;
+                        bool standing = TreePerches.Standing(w, root.Value, out loaded);
+                        if (NaturePolicy.TreeSupportLost(loaded, standing)) return;
+                    }
+                    Perch(bird, at);
+                    double t = Time.timeAsDouble;
+                    birds[bird.entityId] = new Bird { Kind = kind, Rest = at, TreeRoot = root, NextHop = t + 60 + rng.NextDouble() * 120,
+                        NextSound = t + 20 + rng.NextDouble() * 60, Last = t };
+                    Count(kind + ":settled-" + s);
+                    Log.Out(Tag + "settled id=" + bird.entityId + " at=" + at.ToString("0.00") + " support=" + s);
+                });
+                return true;
+            }
+            return false;
         }
 
         static void Sound(EntityAlive b)
