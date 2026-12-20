@@ -166,7 +166,7 @@ namespace HitchcocksBirds.General
                     s = k;
                     baseY = bv.ischild ? y + bv.parenty : y;
                     var parent = bv.ischild ? w.GetBlock(x + bv.parentx, baseY, z + bv.parentz) : bv;
-                    int dim = parent.Block != null && parent.Block.isMultiBlock && parent.Block.multiBlockPos != null ? parent.Block.multiBlockPos.dim.y : 1;
+                    int dim = Height(parent.Block);
                     standY = Mathf.Max(baseY + dim, top + 1);
                     break;
                 }
@@ -186,6 +186,27 @@ namespace HitchcocksBirds.General
                 return true;
             }
             return false;
+        }
+
+        // Model trees are often not runtime multi-blocks (seen: treePlainsTree multi=False); their crown height is the
+        // MultiBlockDim property ("1,7,1"). Cached per block type.
+        static readonly Dictionary<int, int> heights = new Dictionary<int, int>();
+
+        static int Height(Block block)
+        {
+            if (block == null) return 1;
+            int h;
+            if (heights.TryGetValue(block.blockID, out h)) return h;
+            h = 1;
+            if (block.isMultiBlock && block.multiBlockPos != null) h = block.multiBlockPos.dim.y;
+            else if (block.Properties != null && block.Properties.Values.ContainsKey("MultiBlockDim"))
+            {
+                var parts = block.Properties.Values["MultiBlockDim"].Split(',');
+                int y;
+                if (parts.Length == 3 && int.TryParse(parts[1].Trim(), out y) && y > 0) h = y;
+            }
+            heights[block.blockID] = h;
+            return h;
         }
 
         static void Perch(EntityAlive b, Cell stand, Support support)
