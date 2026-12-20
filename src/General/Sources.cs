@@ -15,7 +15,10 @@ namespace HitchcocksBirds.General
     internal static class Sources
     {
         const string Tag = "[HB.E5.3] ";
-        internal static bool Enabled { get { return Config.Current.Sources; } }
+        internal static bool Enabled { get { return Config.Current.Sources || Config.Current.BloodMoon; } }
+
+        // E7.1: Blood Moon may be enabled alone; every other route needs `sources`.
+        static bool RouteOn(SpawnRoute r) { return r == SpawnRoute.BloodMoon ? Config.Current.BloodMoon || Config.Current.Sources : Config.Current.Sources; }
         [ThreadStatic] static Stack<SpawnRoute> scope;
         static readonly Dictionary<string, int> counts = new Dictionary<string, int>();
         static double nextSummary;
@@ -92,13 +95,14 @@ namespace HitchcocksBirds.General
             return new ClassInfo { Enemy = ec.bIsEnemyEntity, Undead = undead, Vulture = vulture, Npc = npc };
         }
 
-        static void Count(SpawnRoute route, SpawnAction action, string from, string to)
+        // byBird: Blood Moon composition per bird class (summary only).
+        static void Count(SpawnRoute route, SpawnAction action, string from, string to, bool byBird = false)
         {
-            string key = route + " " + action;
+            string key = route + " " + action + (byBird ? " " + to : "");
             int n;
             counts.TryGetValue(key, out n);
             counts[key] = ++n;
-            if (n <= 5) Log.Out(Tag + key.ToLowerInvariant() + " class=" + from + (to != null ? " bird=" + to : ""));
+            if (n <= 5 && !byBird) Log.Out(Tag + key.ToLowerInvariant() + " class=" + from + (to != null ? " bird=" + to : ""));
             double now = UnityEngine.Time.realtimeSinceStartupAsDouble;
             if (now < nextSummary) return;
             nextSummary = now + 60;
@@ -113,13 +117,14 @@ namespace HitchcocksBirds.General
             {
                 SpawnRoute route;
                 EntityClass ec;
-                if (!Current(out route) || !EntityClass.list.TryGetValue(_et, out ec)) return;
+                if (!Current(out route) || !RouteOn(route) || !EntityClass.list.TryGetValue(_et, out ec)) return;
                 var action = SourceMatrix.Decide(route, Info(ec));
                 if (action != SpawnAction.Convert) return;
                 var name = Tiers.Choose(null, ec.entityClassName, Spawner.IsBird);
                 if (name == null) { Log.Warning(Tag + "no bird class for " + ec.entityClassName); return; }
                 _et = EntityClass.FromString(name);
                 Count(route, action, ec.entityClassName, name);
+                if (route == SpawnRoute.BloodMoon) Count(route, action, ec.entityClassName, name, true);
             }
             catch (Exception e) { Log.Warning(Tag + "convert failed " + e); }
         }
@@ -130,7 +135,7 @@ namespace HitchcocksBirds.General
             {
                 SpawnRoute route;
                 EntityClass ec;
-                if (__result == 0 || !Current(out route) || route != SpawnRoute.Biome ||
+                if (__result == 0 || !Current(out route) || route != SpawnRoute.Biome || !RouteOn(route) ||
                     !EntityClass.list.TryGetValue(__result, out ec)) return;
                 if (SourceMatrix.Decide(route, Info(ec)) != SpawnAction.Suppress) return;
                 Count(route, SpawnAction.Suppress, ec.entityClassName, null);

@@ -18,11 +18,12 @@ namespace HitchcocksBirds.Core
         internal bool Sources;           // E5.3 not exercised in game
         internal bool Flocks;            // E6 wild flocks, not exercised in game
         internal bool Scouts;            // E6.3 scout bird replaces screamers (needs flocks)
+        internal bool BloodMoon;         // E7 Blood Moon waves become birds
         internal readonly Tuning Tuning = new Tuning();
         internal string Source = "default";
         internal readonly List<string> Errors = new List<string>();
 
-        static readonly string[,] Env = { { "HB_GENERAL", "general" }, { "HB_ARRIVAL", "arrival" }, { "HB_ENTRY", "entry" }, { "HB_SOURCES", "sources" }, { "HB_FLOCKS", "flocks" }, { "HB_SCOUTS", "scouts" } };
+        static readonly string[,] Env = { { "HB_GENERAL", "general" }, { "HB_ARRIVAL", "arrival" }, { "HB_ENTRY", "entry" }, { "HB_SOURCES", "sources" }, { "HB_FLOCKS", "flocks" }, { "HB_SCOUTS", "scouts" }, { "HB_BLOODMOON", "bloodmoon" } };
 
         internal static Settings Load(IEnumerable<string> lines, Func<string, string> env)
         {
@@ -73,6 +74,7 @@ namespace HitchcocksBirds.Core
                 case "sources": Flag(ref Sources, value, key, where); return;
                 case "flocks": Flag(ref Flocks, value, key, where); return;
                 case "scouts": Flag(ref Scouts, value, key, where); return;
+                case "bloodmoon": Flag(ref BloodMoon, value, key, where); return;
             }
             var f = typeof(Tuning).GetField(key, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.IgnoreCase);
             if (f == null || f.IsInitOnly) { Errors.Add(where + ": unknown key " + key); return; }
@@ -113,9 +115,10 @@ namespace HitchcocksBirds.Core
             (General && Sources ? on : off).Add("sources");
             (General && Flocks ? on : off).Add("flocks");
             (General && Flocks && Scouts ? on : off).Add("scouts");
+            (General && (BloodMoon || Sources) ? on : off).Add("bloodmoon");
             return "source=" + Source + " enabled=on modules=" + string.Join(",", on.ToArray()) +
                    " off=" + string.Join(",", off.ToArray()) +
-                   " unsupported=blood-moon(E7),multiplayer-clients(E8) errors=" + Errors.Count;
+                   " unsupported=base-attack(E7.3),multiplayer-clients(E8) errors=" + Errors.Count;
         }
     }
 }
