@@ -85,6 +85,8 @@ namespace HitchcocksBirds.Core
             if (generation > Generation(volume)) generations[volume] = generation;
         }
 
+        internal IEnumerable<int> Volumes { get { return generations.Keys; } }
+
         internal SlotKey Slot(int volume, int index) { return new SlotKey(Key, volume, index, Generation(volume)); }
 
         // Vanilla SleeperVolume.Reset: a new population. Drops that volume's slots of older generations.

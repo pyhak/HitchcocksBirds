@@ -8,6 +8,7 @@ namespace HitchcocksBirds.Core
     {
         internal Cell Perch;
         internal int BirdClass = -1;
+        internal string Bird;            // selected bird class name, persisted (E2.6)
     }
 
     internal enum Allocation { Kept, New, Crowded, NoSpace }

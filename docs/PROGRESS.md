@@ -21,11 +21,12 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E2.2 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.2.md); C# 11/11 | 8a1c030 |
 | E2.3 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.3.md); C# 25/25 | 149f596 |
 | E2.4 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.4.md); C# 34/34 | 192292b |
-| E2.5 | PASS (offline + 1 targeted game run), gate A pending | [report](reports/E2.5.md); C# 35/35 | (this commit) |
+| E2.5 | PASS (offline + 1 targeted game run), gate A pending | [report](reports/E2.5.md); C# 35/35 | 89a1863 |
+| E2.6 | PASS (offline), PENDING-RUNTIME | [report](reports/E2.6.md); C# 40/40 | (this commit) |
 
 ## Next
 
-E2.6 – Per-save persistence.
+E2.7 – Runtime gate A.
 
 ## Blockers
 

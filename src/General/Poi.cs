@@ -59,7 +59,9 @@ namespace HitchcocksBirds.General
                 PoiKey key;
                 int volume;
                 if (!Volume(__instance, out key, out volume)) return;
+                Persist.EnsureLoaded(Time.realtimeSinceStartupAsDouble);
                 int g = Registry.Reset(key, volume, Time.realtimeSinceStartupAsDouble);
+                Persist.MarkDirty();
                 Log.Out(Tag + "reset poi=" + key + " volume=" + volume + " generation=" + g);
             }
             catch (Exception e) { Log.Warning(Tag + "reset failed " + e.GetType().Name); }
@@ -67,6 +69,7 @@ namespace HitchcocksBirds.General
 
         static void Unload()
         {
+            Persist.Unload(Time.realtimeSinceStartupAsDouble);
             int n = Registry.Count;
             Registry.ClearWorld(WorldScope());
             var scope = WorldScope();

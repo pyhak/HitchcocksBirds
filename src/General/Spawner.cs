@@ -85,7 +85,8 @@ namespace HitchcocksBirds.General
             {
                 if (!Applies(v, __0)) return true;
                 double now = Now();
-                if (Time.frameCount != tickFrame) { tickFrame = Time.frameCount; Perches.Tick(); }
+                Persist.EnsureLoaded(now);
+                if (Time.frameCount != tickFrame) { tickFrame = Time.frameCount; Perches.Tick(); Persist.Tick(now); }
                 if (Perches.Get(__0, v.prefabInstance, now) != null) { deferredSince.Remove(v); return true; }
                 double since;
                 if (!deferredSince.TryGetValue(v, out since))
@@ -125,16 +126,29 @@ namespace HitchcocksBirds.General
                     PerchAllocator.Allocate(poi, slot, new Cell(spot.x, spot.y, spot.z), candidates, c => Visible(world, c), out cell);
                 if (result == Allocation.NoSpace)
                     return Fallback(original, v, candidates == null ? "scan" : "nospace");
-                poi.Slots[slot].BirdClass = birdClass;
+                var state = poi.Slots[slot];
+                int bird = Restored(state.Bird);
+                state.BirdClass = bird;
+                if (result != Allocation.Kept || state.Bird == null) Persist.MarkDirty();
+                state.Bird = EntityClass.list[bird].entityClassName;
                 position = Surface(cell);
                 Log.Out(Tag + "replace slot=" + slot + " original=" + selected.entityClassName + " alloc=" + result +
-                        " perch=" + cell);
-                return birdClass;
+                        " perch=" + cell + " bird=" + state.Bird);
+                return bird;
             }
             catch (Exception e)
             {
                 return Fallback(original, v, e.GetType().Name);
             }
+        }
+
+        // Same bird class after reload (E2.6); a missing or non-vulture class falls back to the default.
+        static int Restored(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return birdClass;
+            int id = EntityClass.FromString(name);
+            EntityClass c;
+            return EntityClass.list.TryGetValue(id, out c) && c.classname == typeof(EntityVulture) ? id : birdClass;
         }
 
         // Last resort: still a bird (never the original humanoid), at the vanilla spawn point.
@@ -195,6 +209,7 @@ namespace HitchcocksBirds.General
             Poi.Registry.Forget(__0.entityId);
             var poi = Poi.Registry.Find(slot.Poi);
             if (poi != null) PerchAllocator.Release(poi, slot);
+            Persist.MarkDirty();
             Log.Out(Tag + "died id=" + __0.entityId + " slot=" + slot);
         }
     }
