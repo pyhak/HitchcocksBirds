@@ -124,6 +124,7 @@ namespace HitchcocksBirds.General
                 Bind(b.world);
                 Flight f;
                 if (flights.TryGetValue(b.entityId, out f)) return Step(f);
+                if (!Nature.Tick(b)) return false;
                 if (!Entry.Tick(b)) return false;
                 Rest(b);
                 return true;

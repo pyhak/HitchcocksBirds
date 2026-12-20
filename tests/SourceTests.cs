@@ -19,9 +19,9 @@ static class SourceTests
         }
     }
 
-    static void BiomeZombiesSuppressedAnimalsKept()
+    static void BiomeZombiesBecomeNatureBirdsAnimalsKept()
     {
-        T.Eq(SpawnAction.Suppress, SourceMatrix.Decide(SpawnRoute.Biome, Zombie), "stationary wilderness zombie");
+        T.Eq(SpawnAction.Convert, SourceMatrix.Decide(SpawnRoute.Biome, Zombie), "lone biome zombie -> nature bird (E6.5)");
         T.Eq(SpawnAction.Unchanged, SourceMatrix.Decide(SpawnRoute.Biome, Wolf), "hostile animal stays");
         T.Eq(SpawnAction.Unchanged, SourceMatrix.Decide(SpawnRoute.Biome, Stag), "game animal stays");
         T.Eq(SpawnAction.Unchanged, SourceMatrix.Decide(SpawnRoute.Biome, Vulture), "vanilla vulture not duplicated");

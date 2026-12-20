@@ -119,6 +119,8 @@ namespace HitchcocksBirds.General
             Spawner.ClearWorld();
             Sources.BloodMoonBirds.Clear();
             Sources.NativeWaveBirds.Clear();
+            Nature.ClearWorld();
+            Census.ClearWorld();
             Log.Out(Tag + "unload contexts=" + n + "->" + Registry.Count);
         }
     }

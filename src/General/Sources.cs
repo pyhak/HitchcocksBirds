@@ -64,6 +64,7 @@ namespace HitchcocksBirds.General
             harmony.Patch(AccessTools.Method(typeof(EntityGroups), "GetRandomFromGroup"),
                 postfix: new HarmonyMethod(typeof(Sources), nameof(Picked)));
             Log.Out(Tag + "ready routes=" + Routes.Length + " creators=" + creators);
+            if (Config.Current.UseSources) Nature.Install(harmony);
         }
 
         static void Push(SpawnRoute r) { (scope ?? (scope = new Stack<SpawnRoute>())).Push(r); }
@@ -157,6 +158,9 @@ namespace HitchcocksBirds.General
             if (route == SpawnRoute.WanderingHorde || route == SpawnRoute.ScoutHorde) NativeWaveBirds.Add(__result.entityId);
         }
 
+        // Biome spawns create asynchronously (Chunk.SpawnEntityAsync), outside the route scope, so the class is
+        // swapped where SpawnManagerBiomes picks it. E6.5: Convert -> a bird class (placed by Nature when added);
+        // Suppress -> vanilla's own "none" (0).
         static void Picked(ref int __result)
         {
             try
@@ -165,11 +169,20 @@ namespace HitchcocksBirds.General
                 EntityClass ec;
                 if (__result == 0 || !Current(out route) || route != SpawnRoute.Biome || !RouteOn(route) ||
                     !EntityClass.list.TryGetValue(__result, out ec)) return;
-                if (SourceMatrix.Decide(route, Info(ec)) != SpawnAction.Suppress) return;
-                Count(route, SpawnAction.Suppress, ec.entityClassName, null);
-                __result = 0;
+                var action = SourceMatrix.Decide(route, Info(ec));
+                if (action == SpawnAction.Suppress)
+                {
+                    Count(route, action, ec.entityClassName, null);
+                    __result = 0;
+                    return;
+                }
+                if (action != SpawnAction.Convert) return;
+                var name = Tiers.Choose(null, ec.entityClassName, Spawner.IsBird);
+                if (name == null) { Count(route, SpawnAction.Suppress, ec.entityClassName, null); __result = 0; return; }
+                __result = EntityClass.FromString(name);
+                Count(route, action, ec.entityClassName, name);
             }
-            catch (Exception e) { Log.Warning(Tag + "suppress failed " + e); }
+            catch (Exception e) { Log.Warning(Tag + "biome pick failed " + e); }
         }
     }
 }

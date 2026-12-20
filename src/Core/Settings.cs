@@ -126,7 +126,7 @@ namespace HitchcocksBirds.Core
         internal bool UseBloodMoon { get { return Base && BloodMoon; } }  // Blood Moon route + base attack
         internal bool UseFlocks { get { return Base && Flocks; } }        // timed roaming waves
         internal bool UseScouts { get { return Base && Scouts; } }        // heat scout + its one summoned wave
-        internal bool NeedFlight { get { return UseArrival || UseEntry || UseBloodMoon; } }
+        internal bool NeedFlight { get { return UseArrival || UseEntry || UseSources || UseBloodMoon; } }   // sources: E6.5 circling/hops
         internal bool NeedRoutes { get { return UseSources || UseBloodMoon; } }
         internal bool NeedWaves { get { return UseFlocks || UseScouts; } }
 

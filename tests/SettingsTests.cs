@@ -79,7 +79,7 @@ static class SettingsTests
             T.Eq(on(5), s.UseFlocks, "flocks" + m);
             T.Eq(on(6), s.UseScouts, "scouts" + m);
             T.Eq(on(7), s.UseBloodMoon, "bloodmoon" + m);
-            T.Eq(on(2) || on(3) || on(7), s.NeedFlight, "flight patches" + m);
+            T.Eq(on(2) || on(3) || on(4) || on(7), s.NeedFlight, "flight patches" + m);
             T.Eq(on(4) || on(7), s.NeedRoutes, "route patches" + m);
             T.Eq(on(5) || on(6), s.NeedWaves, "wave patches" + m);
         }

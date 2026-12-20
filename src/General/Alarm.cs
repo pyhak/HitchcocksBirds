@@ -79,6 +79,18 @@ namespace HitchcocksBirds.General
             catch (Exception e) { Log.Warning(Tag + "noise alarm failed " + e); }
         }
 
+        // E6.5: a diving nature bird may call the birds of a POI within 24 m (same bounded planner, BirdWoke source).
+        internal static void Call(EntityAlive bird)
+        {
+            try
+            {
+                PoiKey key;
+                var p = bird.position;
+                if (PoiAt((int)p.x, (int)p.z, out key, 24)) Raise(AlarmSource.BirdWoke, key, bird.getChestPosition(), bird.entityId);
+            }
+            catch (Exception e) { Log.Warning(Tag + "nature call failed " + e); }
+        }
+
         static bool PoiAt(int x, int z, out PoiKey key, int margin = 0)
         {
             key = default(PoiKey);

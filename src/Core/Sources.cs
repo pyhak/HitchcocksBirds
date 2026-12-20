@@ -30,14 +30,15 @@ namespace HitchcocksBirds.Core
     internal static class SourceMatrix
     {
         // Design (ROADMAP): only undead enemies become vultures; animals, traders, friendly entities and
-        // existing vultures stay; wilderness has no stationary zombies (roaming flocks come from E6).
+        // existing vultures stay. E6.5 (20.12.2026): lone biome zombies become nature birds (perched or circling)
+        // instead of being suppressed; Suppress stays in the enum for routes that may need it.
         internal static SpawnAction Decide(SpawnRoute route, ClassInfo c)
         {
             if (route == SpawnRoute.Debug || route == SpawnRoute.Other) return SpawnAction.Unchanged;
             if (c.Npc || !c.Enemy || !c.Undead || c.Vulture) return SpawnAction.Unchanged;
             switch (route)
             {
-                case SpawnRoute.Biome: return SpawnAction.Suppress;   // stationary wilderness/biome zombies
+                case SpawnRoute.Biome: return SpawnAction.Convert;    // E6.5: lone biome zombie -> nature bird, 1:1
                 case SpawnRoute.PrefabEntities: return SpawnAction.Unchanged; // prefab-baked entities: none seen with zombies, leave
                 default: return SpawnAction.Convert;                  // keeps count, stage selection and ownership
             }

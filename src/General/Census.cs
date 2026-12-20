@@ -82,6 +82,11 @@ namespace HitchcocksBirds.General
             return __exception;
         }
 
+        // Not consumed: Nature reads it in its own postfix of the same call.
+        internal static bool FromSave(int id) { lock (savedLock) return savedIds.Contains(id); }
+
+        internal static void ClearWorld() { lock (savedLock) savedIds.Clear(); }
+
         static string Route() { return scope != null && scope.Count > 0 ? scope.Peek() : null; }
 
         static void Async(EntityCreationData _ecd)
@@ -101,7 +106,7 @@ namespace HitchcocksBirds.General
                 var e = _entity as EntityAlive;
                 if (e == null || e is EntityVulture || e is EntityPlayer || !(e is EntityEnemy)) return;
                 bool saved;
-                lock (savedLock) saved = savedIds.Remove(e.entityId);
+                lock (savedLock) saved = savedIds.Contains(e.entityId);
                 var route = Route() ?? "async:" + e.GetSpawnerSource();
                 var cls = EntityClass.list.ContainsKey(e.entityClass) ? EntityClass.list[e.entityClass].entityClassName : "?";
                 Count((saved ? "save:" : "new:") + route + ":" + cls);
