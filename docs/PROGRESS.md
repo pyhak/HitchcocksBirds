@@ -23,11 +23,12 @@ Branch `feat/hb-roadmap` from main 7660bec. Plan and acceptance criteria: [ROADM
 | E2.4 | PASS (gate A; tuning open) | [report](reports/E2.4.md); C# 34/34 | 192292b |
 | E2.5 | PASS (gate A) | [report](reports/E2.5.md); C# 35/35 | 89a1863 |
 | E2.6 | PASS (gate A) | [report](reports/E2.6.md); C# 40/40; reload + restart in game | 27dbbd1 |
-| E2.7 | PASS | [report](reports/E2.7.md); 7 POIs, restart/reload/reset/kill; negative class id bug fixed (76ec92f) | (this commit) |
+| E2.7 | PASS | [report](reports/E2.7.md); 7 POIs, restart/reload/reset/kill; negative class id bug fixed (76ec92f) | 3e84f8a |
+| E3.1 | PASS (static) | [report](reports/E3.1.md); event/authority matrix | (this commit) |
 
 ## Next
 
-E3.1 – Quest lifecycle audit.
+E3.2 – General quest early spawn.
 
 ## Blockers
 
