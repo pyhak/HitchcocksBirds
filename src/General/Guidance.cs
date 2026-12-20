@@ -13,6 +13,7 @@ namespace HitchcocksBirds.General
     {
         const string Tag = "[HB.E3.3] ";
         const double Interval = 1.0;
+        const float MatchRange = 6f;
         static readonly Dictionary<ObjectiveClearSleepers, GuidanceMap> maps = new Dictionary<ObjectiveClearSleepers, GuidanceMap>();
         static MethodInfo add, remove;
         static double next;
@@ -29,35 +30,94 @@ namespace HitchcocksBirds.General
         static P3 P(Vector3 v) { return new P3(v.x, v.y, v.z); }
         static Vector3 V(P3 p) { return new Vector3(p.X, p.Y, p.Z); }
 
-        static P3? BirdAt(P3 center)
+        // Vanilla's marker point is not SleeperVolume.Center (in game: (250.5,45.5,-862) for a volume whose
+        // centre lies elsewhere). Use the volume of this POI that holds a live slotted bird and whose box is
+        // nearest to the point (XZ, within MatchRange of the box).
+        // The marker point can lie on or just outside the POI bounds (seen: no prefab at the point), so the
+        // objective's quest POI position decides the prefab when the point alone does not.
+        static PrefabInstance PrefabOf(P3 point, ObjectiveClearSleepers o)
+        {
+            var deco = GameManager.Instance.GetDynamicPrefabDecorator();
+            if (deco == null) return null;
+            var p = deco.GetPrefabFromWorldPos(Mathf.FloorToInt(point.X), Mathf.FloorToInt(point.Z));
+            if (p != null && p.sleeperVolumes != null && p.sleeperVolumes.Count > 0) return p;
+            Vector3 poi;
+            var q = o != null ? o.OwnerQuest : null;
+            if (q == null || !q.GetPositionData(out poi, Quest.PositionDataTypes.POIPosition)) return p;
+            return deco.GetPrefabFromWorldPos(Mathf.FloorToInt(poi.x) + 1, Mathf.FloorToInt(poi.z) + 1) ?? p;
+        }
+
+        static P3? BirdAt(P3 point, ObjectiveClearSleepers o)
         {
             var w = GameManager.Instance.World;
             if (w == null) return null;
-            var p = GameManager.Instance.GetDynamicPrefabDecorator()?.GetPrefabFromWorldPos((int)center.X, (int)center.Z);
+            var p = PrefabOf(point, o);
             if (p == null || p.sleeperVolumes == null) return null;
+            EntityAlive best = null, only = null;
+            float bestD = MatchRange;
+            int volumesWithBird = 0;
             foreach (var v in p.sleeperVolumes)
             {
-                if (v == null || (v.Center - V(center)).sqrMagnitude > 0.01f) continue;
+                if (v == null) continue;
+                float dx = point.X - Mathf.Clamp(point.X, v.BoxMin.x, v.BoxMax.x);
+                float dz = point.Z - Mathf.Clamp(point.Z, v.BoxMin.z, v.BoxMax.z);
+                float d = Mathf.Sqrt(dx * dx + dz * dz);
+                EntityAlive live = null;
                 foreach (var id in v.respawnMap.Keys)
                 {
                     SlotKey slot;
                     if (!Poi.Registry.SlotOf(id, out slot)) continue;
                     var e = w.GetEntity(id) as EntityAlive;
-                    if (e != null && !e.IsDead()) return P(e.position + Vector3.up * 0.5f);
+                    if (e != null && !e.IsDead()) { live = e; break; }
                 }
+                if (live == null) continue;
+                volumesWithBird++;
+                only = live;
+                if (d <= bestD) { best = live; bestD = d; }
             }
-            return null;
+            // Vanilla reveals only the last few volumes: if exactly one volume still has a live bird, it is the one.
+            if (best == null && volumesWithBird == 1) best = only;
+            return best == null ? (P3?)null : P(best.position + Vector3.up * 0.5f);
         }
+
+        static string Volumes(P3 point, ObjectiveClearSleepers o)
+        {
+            var w = GameManager.Instance.World;
+            var p = PrefabOf(point, o);
+            if (w == null || p == null || p.sleeperVolumes == null) return "volumes=none";
+            var sb = new System.Text.StringBuilder("volumes=");
+            for (int i = 0; i < p.sleeperVolumes.Count; i++)
+            {
+                var v = p.sleeperVolumes[i];
+                if (v == null) continue;
+                float dx = point.X - Mathf.Clamp(point.X, v.BoxMin.x, v.BoxMax.x);
+                float dz = point.Z - Mathf.Clamp(point.Z, v.BoxMin.z, v.BoxMax.z);
+                int live = 0, slotted = 0;
+                foreach (var id in v.respawnMap.Keys)
+                {
+                    var e = w.GetEntity(id) as EntityAlive;
+                    if (e != null && !e.IsDead()) live++;
+                    SlotKey s;
+                    if (Poi.Registry.SlotOf(id, out s)) slotted++;
+                }
+                sb.Append(i).Append(':').Append(Mathf.Sqrt(dx * dx + dz * dz).ToString("0.0")).Append('/').Append(live).Append('/').Append(slotted).Append(' ');
+            }
+            return sb.ToString();
+        }
+
+        static bool following;   // our own remove/add calls in Update must pass through unchanged
 
         static void Adding(ObjectiveClearSleepers __instance, ref Vector3 __0)
         {
+            if (following) return;
             try
             {
                 GuidanceMap map;
                 if (!maps.TryGetValue(__instance, out map)) maps[__instance] = map = new GuidanceMap();
                 var center = P(__0);
-                var shown = map.OnAdd(center, BirdAt(center));
-                if (shown.Dist(center) > 0.05f) Log.Out(Tag + "reveal center=" + center + " bird=" + shown);
+                var bird = BirdAt(center, __instance);
+                var shown = map.OnAdd(center, bird);
+                Log.Out(Tag + "add point=" + center + (bird.HasValue ? " bird=" + shown : " no-live-bird " + Volumes(center, __instance)) + " following=" + map.Count);
                 __0 = V(shown);
             }
             catch (Exception e) { Log.Warning(Tag + "add failed " + e); }
@@ -65,6 +125,7 @@ namespace HitchcocksBirds.General
 
         static void Removing(ObjectiveClearSleepers __instance, ref Vector3 __0)
         {
+            if (following) return;
             try
             {
                 GuidanceMap map;
@@ -84,12 +145,18 @@ namespace HitchcocksBirds.General
             {
                 try
                 {
-                    foreach (var move in pair.Value.Moves(BirdAt))
+                    foreach (var move in pair.Value.Moves(c => BirdAt(c, pair.Key)))
                     {
                         var old = pair.Value.Shown(move.Key);
-                        remove.Invoke(pair.Key, new object[] { V(old) });
-                        pair.Value.Set(move.Key, move.Value);
-                        add.Invoke(pair.Key, new object[] { V(move.Value) });
+                        following = true;
+                        try
+                        {
+                            remove.Invoke(pair.Key, new object[] { V(old) });
+                            pair.Value.Set(move.Key, move.Value);
+                            add.Invoke(pair.Key, new object[] { V(move.Value) });
+                        }
+                        finally { following = false; }
+                        Log.Out(Tag + "follow to=" + move.Value);
                     }
                 }
                 catch (Exception e) { Log.Warning(Tag + "follow failed " + e); maps.Remove(pair.Key); }

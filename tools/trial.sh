@@ -27,6 +27,7 @@ perf=0
 uninstalled=0
 zip=
 force=
+cfgfile=
 while (( $# )); do
     case $1 in
         --resume) resume=${2:?Pass existing run path}; shift 2 ;;
@@ -43,6 +44,7 @@ while (( $# )); do
         --bloodmoon) bloodmoon=1; shift ;;
         --production) production=1; shift ;;
         --perf) perf=1; shift ;;
+        --cfg) cfgfile=$(realpath -e -- "${2:?Pass a cfg file, e.g. profiles/all-birds-test.cfg}"); shift 2 ;;
         --force-spawn) force=${2:?air or defer}; shift 2 ;;
         --uninstalled) uninstalled=1; shift ;;
         --zip) zip=$(realpath -e -- "${2:?Pass the alpha ZIP}"); shift 2 ;;
@@ -52,7 +54,7 @@ while (( $# )); do
 done
 if (( early && (!enabled || quest) )); then echo "Use prototype --early without --quest" >&2; exit 2; fi
 if (( general && (!enabled || early || flock || hold) )); then echo "Use prototype --general without --early/--flock/--hold-test" >&2; exit 2; fi
-if (( production && (!enabled || general || early || flock || hold || quest) )); then echo "Use prototype --production alone" >&2; exit 2; fi
+if (( production && (!enabled || general || early || flock || hold) )); then echo "Use prototype --production without module flags (--quest allowed)" >&2; exit 2; fi
 if (( flock && (!enabled || hold) )); then echo "Use prototype --flock without --hold-test" >&2; exit 2; fi
 if (( hold )) && { (( !enabled || !early || quest )) || [[ -n $resume || ${3:-graphic} != graphic ]]; }; then
     echo "Use prototype --early --hold-test with a fresh graphical profile" >&2
@@ -76,6 +78,8 @@ if (( $# == 0 )); then
     else
         package=$(bash tools/build.sh)
     fi
+    # Alpha profile test: the package's HitchcocksBirds.cfg becomes this file (as the owner would copy it).
+    if [[ -n $cfgfile ]]; then install -m644 "$cfgfile" "$package/HitchcocksBirds.cfg"; echo "CFG $(basename "$cfgfile")"; fi
     set -- "${roots[0]}" "$package"
 fi
 root=$(realpath -e -- "${1:?Pass stage root}")
@@ -96,7 +100,7 @@ done
 unsafe=$(find "$game" "$pkg" \( -type l -o -type f -links +1 \) -print -quit)
 [[ -z $unsafe ]]
 [[ $(ls -A "$game/Mods" | LC_ALL=C sort) == $'0_TFP_Harmony\nHitchcocksBirds' ]]
-[[ $(find "$pkg" -mindepth 1 -printf '%P\n' | LC_ALL=C sort) == Config$'\n'Config/entityclasses.xml$'\n'Config/items.xml$'\n'HitchcocksBirds.cfg$'\n'"$dll"$'\n'ModInfo.xml ]]
+[[ $(find "$pkg" -mindepth 1 -printf '%P\n' | LC_ALL=C sort) == Config$'\n'Config/entityclasses.xml$'\n'Config/items.xml$'\n'HitchcocksBirds.cfg$'\n'"$dll"$'\n'ModInfo.xml$'\n'profiles$'\n'profiles/all-birds-test.cfg$'\n'profiles/conservative.cfg ]]
 cmp ModInfo.xml "$pkg/ModInfo.xml"
 cmp "$original/7DaysToDie.x86_64" "$game/7DaysToDie.x86_64"
 cmp "$original/UnityPlayer.so" "$game/UnityPlayer.so"
