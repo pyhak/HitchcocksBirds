@@ -1,6 +1,6 @@
 # Hunter and Tactical • animated art sources
 
-The shipped alpha.5 Primitive is unchanged. Each folder has a packed Blender scene, FBX, sRGB base colour map (2048 px) and transparent icon (512 px). Keep the directories separate. Neither item is registered in the game yet.
+The shipped alpha.5 Primitive is unchanged. Each folder has a packed Blender scene, FBX, sRGB base colour map (2048 px) and transparent icon (512 px). Keep the directories separate. In the game since alpha.6: `hbKadaHunter` and `hbKadaTactical` ([KADA](../../../docs/KADA.md)).
 
 | Model | Triangles | HBK1 vertices | Height |
 | --- | ---: | ---: | ---: |

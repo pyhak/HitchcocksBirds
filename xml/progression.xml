@@ -1,14 +1,15 @@
 <!-- Bow crafting skill (bow magazines): Hunter at 21, with the Iron Crossbow and between the Hunting Bow (11) and the
-     Compound Bow (36); Tactical and its steel ball at 36, with the Compound Bow. -->
+     Compound Bow (36); Tactical and its steel ball at 36, with the Compound Bow. The skill page has room for the five
+     vanilla rows only, so the slingshots show among the unlocks of the row with the same level. -->
 <configs>
 	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingBows']/effect_group">
 		<passive_effect name="RecipeTagUnlocked" operation="base_set" level="21,100" value="1" tags="hbKadaHunter"/>
 		<passive_effect name="RecipeTagUnlocked" operation="base_set" level="36,100" value="1" tags="hbKadaTactical,hbAmmoSteelBall"/>
 	</append>
-	<insertBefore xpath="/progression/crafting_skills/crafting_skill[@name='craftingBows']/effect_group">
-		<display_entry item="hbKadaHunter" unlock_level="21"/>
-		<display_entry item="hbKadaTactical" unlock_level="36">
-			<unlock_entry item="hbAmmoSteelBall" unlock_tier="1"/>
-		</display_entry>
-	</insertBefore>
+	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingBows']/display_entry[@item='gunBowT1IronCrossbow']">
+		<unlock_entry item="hbKadaHunter" unlock_tier="1"/>
+	</append>
+	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingBows']/display_entry[@item='gunBowT3CompoundBow']">
+		<unlock_entry item="hbKadaTactical,hbAmmoSteelBall" unlock_tier="1"/>
+	</append>
 </configs>

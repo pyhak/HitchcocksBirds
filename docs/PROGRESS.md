@@ -112,6 +112,7 @@ ZIP: `build/HitchcocksBirds-0.1.0-alpha.2-coop.zip`, SHA-256 `21007a977c8f5ebe10
 | alpha.4 audit (P1–P6) | PASS (offline) | Target timer per (bird, target), gone target dropped, switch to a visible player, calm return interrupted by a visible player, defensive exclusion of wave/raid/quest/flock birds, per-bird state freed on RemoveEntity, one bird per perch across POI and nature, sight check ≤ 4/s, ≤ 2 path searches a frame. C# 145/145. Runtime PENDING; [report](reports/alpha4-audit.md) |
 | alpha.5 slingshot | PASS (host), guest play PENDING | Branch `feat/hb-kada`. Item, model, headshots, silent kill, cancel, recipe and starter items seen in the game; guest damage package processed twice gives one hit; [report](reports/kada-implementation.md), [KADA](KADA.md) |
 | alpha.5 backpack 63 | PASS (offline); 90-slot build of the same patches PASS (host) | 63 slots, 45 free, death bag 136; [BACKPACK](BACKPACK.md) |
+| alpha.6 Hunter, Tactical, iron and steel balls | PASS (host), guest play PENDING | Branch `feat/hb-kada-tiers`. Models, ammo wheel, damage, unlocks at bows 21 and 36, forged guest damage cut in the game; [report](reports/alpha6-kada.md), [KADA](KADA.md) |
 | E6.5 tree polish | ON HOLD | scale-aware branch filter + settle retry committed (b70baf6); reject counters (db0bc23) |
 
 ## Next

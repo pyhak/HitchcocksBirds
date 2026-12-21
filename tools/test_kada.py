@@ -185,8 +185,6 @@ class Crafting(unittest.TestCase):
         self.assertEqual(learnable, set(level))
         marked = {i.get("name") for i in ITEMS.iter("item") if i.find("property[@name='UnlockedBy']") is not None}
         self.assertEqual(marked, set(level))
-        self.assertEqual({d.get("item"): int(d.get("unlock_level")) for d in self.SKILL.iter("display_entry")},
-                         {"hbKadaHunter": 21, "hbKadaTactical": 36})
 
     def test_workbench_and_batches(self):
         self.assertEqual({n for n, r in self.RECIPES.items() if r.get("craft_area") == "workbench"},
@@ -200,8 +198,15 @@ class Crafting(unittest.TestCase):
         self.assertEqual(len(bows), 1)
         self.assertEqual(len(bows[0].findall("effect_group")), 1)
         self.assertGreaterEqual(int(bows[0].get("max_level")), 36)
+        shown = {}
         for patch in self.SKILL:
-            self.assertEqual(patch.get("xpath").split("/effect_group")[0], "/progression/crafting_skills/crafting_skill[@name='craftingBows']")
+            root, path = patch.get("xpath").split("[@name='craftingBows']/")
+            self.assertEqual(root, "/progression/crafting_skills/crafting_skill")
+            rows = bows[0].findall(path)
+            self.assertEqual(len(rows), 1)
+            for e in patch.iter("unlock_entry"):
+                shown.update({i: int(rows[0].get("unlock_level").split(",")[int(e.get("unlock_tier")) - 1]) for i in e.get("item").split(",")})
+        self.assertEqual(shown, {"hbKadaHunter": 21, "hbKadaTactical": 36, "hbAmmoSteelBall": 36})
         # A ball holds as much metal as a vanilla arrowhead of the same kind.
         units = {r.get("name"): int(r.find("ingredient[@name='unit_iron']").get("count")) for r in ET.parse(GAME / "recipes.xml").iter("recipe")
                  if r.find("ingredient[@name='unit_iron']") is not None}
