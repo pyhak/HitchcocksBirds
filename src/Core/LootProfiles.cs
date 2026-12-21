@@ -67,4 +67,28 @@ namespace HitchcocksBirds.Core
             return lines;
         }
     }
+
+    // alpha.3 (owner request): bird bags hold the vanilla bag loot plus at most one antibiotic.
+    // Vanilla DropBagServer sets bag.OverrideLootList to the dying entity's own list ("" for zombies and
+    // vultures), so a vanilla bag opens with its class LootList (zPack*). A bird bag gets the matching
+    // hbBird* container from xml/loot.xml instead. Yellow = the zpackPrefab bags, blue = Strong,
+    // red = Boss; Plague (gold) and anything else stays vanilla.
+    internal static class BirdBags
+    {
+        internal static string ListFor(string bagClass)
+        {
+            switch (bagClass)
+            {
+                case "EntityLootContainerRegular": return "hbBirdZPackReg";
+                case "EntityLootContainerNurse": return "hbBirdZPackNurse";
+                case "EntityLootContainerLab": return "hbBirdZPackLab";
+                case "EntityLootContainerUtility": return "hbBirdZPackUtility";
+                case "EntityLootContainerSoldier": return "hbBirdZPackSoldier";
+                case "EntityLootContainerThug": return "hbBirdZPackThug";
+                case "EntityLootContainerStrong": return "hbBirdZPackStrong";
+                case "EntityLootContainerBoss": return "hbBirdZPackBoss";
+                default: return null;
+            }
+        }
+    }
 }

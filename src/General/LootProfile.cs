@@ -92,9 +92,17 @@ namespace HitchcocksBirds.General
         {
             try
             {
-                if (lentTo != null && _entity is EntityLootContainer && dropClass != null)
-                    Log.Out(Tag + "bag original=" + dropClass.entityClassName + " bag=" + EntityClass.list[_entity.entityClass].entityClassName +
-                        " id=" + _entity.entityId + " at=" + _entity.position.ToString("0.0"));
+                var bag = _entity as EntityLootContainer;
+                if (lentTo != null && bag != null && dropClass != null)
+                {
+                    string bagClass = EntityClass.list[bag.entityClass].entityClassName;
+                    // Bird bag: same vanilla loot plus at most one antibiotic (see BirdBags).
+                    string list = BirdBags.ListFor(bagClass);
+                    if (list != null && string.IsNullOrEmpty(bag.OverrideLootList) && LootContainer.GetLootContainer(list, false) != null)
+                        bag.OverrideLootList = list;
+                    Log.Out(Tag + "bag original=" + dropClass.entityClassName + " bag=" + bagClass + " list=" + bag.GetLootList() +
+                        " id=" + bag.entityId + " at=" + bag.position.ToString("0.0"));
+                }
                 var bird = _entity as EntityVulture;
                 if (bird == null || !Host() || Census.FromSave(bird.entityId)) return;
                 string original;

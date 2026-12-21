@@ -1,0 +1,9 @@
+<!-- Hitchcock's Birds alpha.3 balance (owner request 21.12.2026): birds infect often, so honey is easier to find.
+     Tree stumps (treeStump, treeStumpPOI) run block_tree_stump_bees on destroy. V3.5 vanilla: the sequence
+     passes a 0..100 float roll <= 20; then always 1 foodHoney, and a nested roll <= 50 spawns the bee swarm
+     (+1 beeswax), i.e. honey 20 %, bees 10 %. Here: honey 65 %, nested roll 15.3846 so that bees stay
+     0.65 x 0.153846 = 10 %. Honey count, beeswax, buffHarvestHoney and trees are unchanged. -->
+<configs>
+	<set xpath="/gameevents/action_sequence[@name='block_tree_stump_bees']/requirement[@class='RandomRoll']/property[@name='value']/@value">65</set>
+	<set xpath="/gameevents/action_sequence[@name='block_tree_stump_bees']/decision[@class='If']/requirement[@class='RandomRoll']/property[@name='value']/@value">15.3846</set>
+</configs>

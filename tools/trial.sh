@@ -101,7 +101,7 @@ done
 unsafe=$(find "$game" "$pkg" \( -type l -o -type f -links +1 \) -print -quit)
 [[ -z $unsafe ]]
 [[ $(ls -A "$game/Mods" | LC_ALL=C sort) == $'0_TFP_Harmony\nHitchcocksBirds' ]]
-[[ $(find "$pkg" -mindepth 1 -printf '%P\n' | LC_ALL=C sort) == Config$'\n'Config/XUi_Menu$'\n'Config/XUi_Menu/windows.xml$'\n'Config/biomes.xml$'\n'Config/entityclasses.xml$'\n'Config/items.xml$'\n'HitchcocksBirds.cfg$'\n'"$dll"$'\n'ModInfo.xml$'\n'Textures$'\n'Textures/HitchcocksBirds-menu.png$'\n'profiles$'\n'profiles/all-birds-test.cfg$'\n'profiles/conservative.cfg ]]
+[[ $(find "$pkg" -mindepth 1 -printf '%P\n' | LC_ALL=C sort) == Config$'\n'Config/XUi_Menu$'\n'Config/XUi_Menu/windows.xml$'\n'Config/biomes.xml$'\n'Config/entityclasses.xml$'\n'Config/gameevents.xml$'\n'Config/items.xml$'\n'Config/loot.xml$'\n'HitchcocksBirds.cfg$'\n'"$dll"$'\n'ModInfo.xml$'\n'Textures$'\n'Textures/HitchcocksBirds-menu.png$'\n'profiles$'\n'profiles/all-birds-test.cfg$'\n'profiles/conservative.cfg ]]
 cmp ModInfo.xml "$pkg/ModInfo.xml"
 cmp "$original/7DaysToDie.x86_64" "$game/7DaysToDie.x86_64"
 cmp "$original/UnityPlayer.so" "$game/UnityPlayer.so"

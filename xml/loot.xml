@@ -1,0 +1,64 @@
+<!-- Hitchcock's Birds alpha.3 balance (owner request 21.12.2026): medicine cabinets give one foodHoney 40 %.
+     V3.5 LootContainer.SpawnLootItemsFromList: every count iteration ends after one spawned entry; a
+     force_prob entry rolls on its own; with unique_items a spawned entry is skipped afterwards. The
+     vanilla cabinet (count 1, one weighted pick from groupMedicineCabinet) would let a first forced entry
+     replace the normal pick, and a last one would never be reached. So: count 2 + unique_items + honey
+     first with p = 1 - sqrt(0.6) = 0.2254. Result: exactly one normal pick as before, and honey with
+     1 - (1 - p)^2 = 40 %. -->
+<configs>
+	<setattribute xpath="/lootcontainers/lootcontainer[@name='medicineCabinet']" name="count">2</setattribute>
+	<setattribute xpath="/lootcontainers/lootcontainer[@name='medicineCabinet']" name="unique_items">true</setattribute>
+	<insertBefore xpath="/lootcontainers/lootcontainer[@name='medicineCabinet']/item[1]">
+		<item name="foodHoney" count="1" prob="0.2254" force_prob="true"/>
+	</insertBefore>
+	<!-- Bird bags (owner request 21.12.2026): the vanilla zPack loot plus one extra roll, at most one antibiotic.
+	     yellow 15 % herbal / 5 % antibiotics, blue 20 / 10, red 20 / 20. Same count-2 + unique_items + first force_prob
+	     pattern as medicineCabinet: per-iteration roll q = 1 - sqrt(1 - total) gives the total once over the two
+	     iterations; the vanilla group is still picked exactly once. Used only by bird bags (LootProfile/BirdBags). -->
+	<append xpath="/lootcontainers">
+		<lootgroup name="hbBirdMedYellow" count="1">
+			<item name="drugHerbalAntibiotics" count="1" prob="15"/>
+			<item name="drugAntibiotics" count="1" prob="5"/>
+		</lootgroup>
+		<lootgroup name="hbBirdMedBlue" count="1">
+			<item name="drugHerbalAntibiotics" count="1" prob="20"/>
+			<item name="drugAntibiotics" count="1" prob="10"/>
+		</lootgroup>
+		<lootgroup name="hbBirdMedRed" count="1">
+			<item name="drugHerbalAntibiotics" count="1" prob="20"/>
+			<item name="drugAntibiotics" count="1" prob="20"/>
+		</lootgroup>
+		<lootcontainer name="hbBirdZPackReg" count="2" unique_items="true" size="6,3" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualBaseTemplate">
+			<item group="hbBirdMedYellow" prob="0.1056" force_prob="true"/>
+			<item group="groupZpackReg"/>
+		</lootcontainer>
+		<lootcontainer name="hbBirdZPackNurse" count="2" unique_items="true" size="6,3" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualBaseTemplate">
+			<item group="hbBirdMedYellow" prob="0.1056" force_prob="true"/>
+			<item group="groupZpackNurse"/>
+		</lootcontainer>
+		<lootcontainer name="hbBirdZPackLab" count="2" unique_items="true" size="6,3" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualBaseTemplate">
+			<item group="hbBirdMedYellow" prob="0.1056" force_prob="true"/>
+			<item group="groupZpackLab"/>
+		</lootcontainer>
+		<lootcontainer name="hbBirdZPackUtility" count="2" unique_items="true" size="6,3" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualBaseTemplate">
+			<item group="hbBirdMedYellow" prob="0.1056" force_prob="true"/>
+			<item group="groupZpackUtility"/>
+		</lootcontainer>
+		<lootcontainer name="hbBirdZPackSoldier" count="2" unique_items="true" size="6,3" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualBaseTemplate">
+			<item group="hbBirdMedYellow" prob="0.1056" force_prob="true"/>
+			<item group="groupZpackSoldier"/>
+		</lootcontainer>
+		<lootcontainer name="hbBirdZPackThug" count="2" unique_items="true" size="6,3" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualBaseTemplate">
+			<item group="hbBirdMedYellow" prob="0.1056" force_prob="true"/>
+			<item group="groupZpackThug"/>
+		</lootcontainer>
+		<lootcontainer name="hbBirdZPackStrong" count="2" unique_items="true" size="6,3" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="hbBirdMedBlue" prob="0.1633" force_prob="true"/>
+			<item group="groupZpackStrong"/>
+		</lootcontainer>
+		<lootcontainer name="hbBirdZPackBoss" count="2" unique_items="true" size="6,3" sound_open="UseActions/open_backpack" sound_close="UseActions/close_backpack" open_time="1" loot_quality_template="qualPlus1Template">
+			<item group="hbBirdMedRed" prob="0.2254" force_prob="true"/>
+			<item group="groupZpackBoss"/>
+		</lootcontainer>
+	</append>
+</configs>
