@@ -10,7 +10,8 @@ namespace HitchcocksBirds.General
     internal sealed class WorldVoxels : IVoxels
     {
         readonly World world;
-        internal WorldVoxels(World world) { this.world = world; }
+        readonly HashSet<Cell> poles;
+        internal WorldVoxels(World world, HashSet<Cell> poles = null) { this.world = world; this.poles = poles; }
 
         public bool Loaded(int x, int z) { return world.GetChunkFromWorldPos(x, z) != null; }
 
@@ -22,6 +23,8 @@ namespace HitchcocksBirds.General
             if (b.isair) return Vox.Air;
             var block = b.Block;
             if (block == null) return Vox.Solid;
+            if (poles != null && NaturePolicy.UtilityPole(block.GetBlockName()))
+                poles.Add(new Cell(x, y + 1, z));
             return BlockKinds.Kind(false, block.IsCollideMovement, block.shape != null && block.shape.IsTerrain(),
                 block.GetBlockName(), block.blockMaterial != null ? block.blockMaterial.id : null);
         }
@@ -37,6 +40,7 @@ namespace HitchcocksBirds.General
         sealed class Entry
         {
             internal PerchScan Scan;
+            internal HashSet<Cell> Poles;
             internal bool Dirty;
             internal double RetryAt;
         }
@@ -51,6 +55,12 @@ namespace HitchcocksBirds.General
                 postfix: new HarmonyMethod(typeof(Perches), nameof(Changed)));
         }
 
+        internal static HashSet<Cell> Poles(PoiKey key)
+        {
+            Entry e;
+            return cache.TryGetValue(key, out e) && !e.Dirty ? e.Poles : null;
+        }
+
         // Candidates when a complete, clean scan exists; otherwise queues a scan and returns null.
         internal static List<Candidate> Get(World world, PrefabInstance p, double now)
         {
@@ -61,9 +71,11 @@ namespace HitchcocksBirds.General
             if (e != null && now < e.RetryAt) return null;
             var b = p.boundingBoxPosition;
             var s = p.boundingBoxSize;
+            var poles = new HashSet<Cell>();
             cache[key] = new Entry
             {
-                Scan = new PerchScan(new WorldVoxels(world), new Cell(b.x, b.y, b.z), new Cell(s.x, s.y, s.z), b.y),
+                Poles = poles,
+                Scan = new PerchScan(new WorldVoxels(world, poles), new Cell(b.x, b.y, b.z), new Cell(s.x, s.y, s.z), b.y),
                 RetryAt = now + RetryIncomplete,
             };
             if (!work.Contains(key)) work.Enqueue(key);

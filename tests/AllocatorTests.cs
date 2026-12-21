@@ -22,6 +22,24 @@ static class AllocatorTests
         return PerchAllocator.Allocate(c, c.Slot(volume, index), original, cand, visible, out perch);
     }
 
+    static void NearbyPoleWinsButHiddenAndReservedStillMatter()
+    {
+        var c = new PoiRegistry<SlotState>().Get(Key(1), 0);
+        var roof = new Cell(0, 5, 0);
+        var pole = new Cell(8, 10, 0);
+        var cand = Grid(1, 5);
+        cand.Add(new Candidate { Stand = pole, Support = Vox.Solid, Exposure = Exposure.Open, Clearance = 9 });
+        var poles = new HashSet<Cell> { pole };
+        Cell p;
+        PerchAllocator.Allocate(c, c.Slot(0, 0), roof, cand, x => x.Equals(pole), out p, poles);
+        T.True(p.Equals(roof), "hidden roof beats visible pole");
+        PerchAllocator.Release(c, c.Slot(0, 0));
+        PerchAllocator.Allocate(c, c.Slot(0, 1), roof, cand, null, out p, poles);
+        T.True(p.Equals(pole), "prefer available pole");
+        PerchAllocator.Allocate(c, c.Slot(0, 2), roof, cand, null, out p, poles);
+        T.True(p.Equals(roof), "do not reuse pole");
+    }
+
     static void ManySlotsGetDistinctCellsUntilSpaceRunsOut()
     {
         var c = new PoiRegistry<SlotState>().Get(Key(1), 0);

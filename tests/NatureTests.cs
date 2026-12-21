@@ -40,10 +40,12 @@ static class NatureTests
 
     static void FallbackOrder()
     {
-        T.Eq(Support.Tree, NaturePolicy.Order(NatureKind.Tree)[0], "tree first");
-        T.Eq(Support.Post, NaturePolicy.Order(NatureKind.Tree)[1], "then post");
-        T.Eq(Support.Post, NaturePolicy.Order(NatureKind.Post)[0], "post first");
-        T.Eq(2, NaturePolicy.Order(NatureKind.Hop).Length, "hop needs a perch");
+        foreach (var k in new[] { NatureKind.Tree, NatureKind.Post, NatureKind.Hop })
+            T.Eq(Support.Utility, NaturePolicy.Order(k)[0], "prefer pole " + k);
+        T.Eq(Support.Tree, NaturePolicy.Order(NatureKind.Tree)[1], "tree first");
+        T.Eq(Support.Post, NaturePolicy.Order(NatureKind.Tree)[2], "then post");
+        T.Eq(Support.Post, NaturePolicy.Order(NatureKind.Post)[1], "post first");
+        T.Eq(3, NaturePolicy.Order(NatureKind.Hop).Length, "hop needs a perch");
         T.Eq(0, NaturePolicy.Order(NatureKind.Circle).Length, "circle needs none");
     }
 
@@ -57,6 +59,16 @@ static class NatureTests
             T.Eq(Support.Post, NaturePolicy.Classify(p), p);
         foreach (var x in new[] { "terrDirt", "grass", "cobblestoneShapes:cube", "", null })
             T.Eq(Support.None, NaturePolicy.Classify(x), x ?? "null");
+    }
+
+    static void UtilityPoles()
+    {
+        foreach (var p in new[] { "woodPoleUtilitySupport", "utilityPole01", "telephonePole", "PowerPole" })
+            T.True(NaturePolicy.UtilityPole(p), p);
+        foreach (var p in new[] { "chainlinkFencePole", "flagpole_01", "poleBarrier", "rock01", null })
+            T.False(NaturePolicy.UtilityPole(p), p ?? "null");
+        T.False(NaturePolicy.TallEnough(Support.Utility, 2), "short remnant");
+        T.True(NaturePolicy.TallEnough(Support.Utility, 3), "intact pole");
     }
 
     static void HeightRules()

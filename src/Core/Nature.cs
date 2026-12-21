@@ -4,7 +4,7 @@ namespace HitchcocksBirds.Core
 {
     // E6.5: lone biome zombies become nature birds 1:1 (same vanilla biome budget).
     internal enum NatureKind { Tree, Post, Circle, Hop }
-    internal enum Support { None, Tree, Post }
+    internal enum Support { None, Tree, Post, Utility }
 
     internal static class NaturePolicy
     {
@@ -21,8 +21,8 @@ namespace HitchcocksBirds.Core
         }
 
         // Supports to try, in order; an empty list (or none found) means circling.
-        static readonly Support[] TreeFirst = { Support.Tree, Support.Post };
-        static readonly Support[] PostFirst = { Support.Post, Support.Tree };
+        static readonly Support[] TreeFirst = { Support.Utility, Support.Tree, Support.Post };
+        static readonly Support[] PostFirst = { Support.Utility, Support.Post, Support.Tree };
         static readonly Support[] NoSupport = new Support[0];
 
         internal static Support[] Order(NatureKind k)
@@ -39,6 +39,15 @@ namespace HitchcocksBirds.Core
         static readonly string[] NotTree = { "grass", "shrub", "bush", "planted", "helper", "master", "plant", "cactus", "stump", "treehouse", "leaf" };
         static readonly string[] PostWords = { "pole", "fence", "rock", "boulder", "stump", "cactus", "post" };
         static readonly string[] NotPost = { "rockslide", "rocket", "flagpole_", "poleBarrier" };
+
+        internal static bool UtilityPole(string name)
+        {
+            return !string.IsNullOrEmpty(name) &&
+                (name.IndexOf("poleutility", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 name.IndexOf("utilitypole", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 name.IndexOf("telephonepole", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 name.IndexOf("powerpole", StringComparison.OrdinalIgnoreCase) >= 0);
+        }
 
         // Installed V3.5.0 names: trees are tree<Species>… multi-blocks (MultiBlockDim height 7–21); poles are
         // *PoleUtility*/utilityPole*/telephonePole*, fences *Fence*, rocks rock*/resourceRock*/boulder*, wrecks cnt<Car>….
@@ -61,6 +70,7 @@ namespace HitchcocksBirds.Core
         // A tree perch must be on a real crown, not a sapling; a post at least one block above the ground.
         internal static bool TallEnough(Support s, int heightAboveGround)
         {
+            if (s == Support.Utility) return heightAboveGround >= 3;
             return s == Support.Tree ? heightAboveGround >= 4 : s == Support.Post && heightAboveGround >= 1;
         }
 

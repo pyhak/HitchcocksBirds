@@ -28,7 +28,7 @@ namespace HitchcocksBirds.Core
         internal const int MaxVisibilityChecks = 48;  // bounded line-of-sight work per allocation
 
         internal static Allocation Allocate(PoiContext<SlotState> poi, SlotKey slot, Cell original,
-            IList<Candidate> candidates, Func<Cell, bool> visible, out Cell perch)
+            IList<Candidate> candidates, Func<Cell, bool> visible, out Cell perch, HashSet<Cell> poles = null)
         {
             perch = default(Cell);
             if (!slot.Poi.Equals(poi.Key)) throw new ArgumentException("slot of another POI");
@@ -44,7 +44,14 @@ namespace HitchcocksBirds.Core
             {
                 var free = new List<KeyValuePair<float, Cell>>();
                 foreach (var c in candidates)
-                    if (!Blocked(c.Stand, taken, pass == 0)) free.Add(new KeyValuePair<float, Cell>(Score(c, original), c.Stand));
+                {
+                    if (Blocked(c.Stand, taken, pass == 0)) continue;
+                    float score = Score(c, original);
+                    // Prefer a nearby pole, without pulling upper-storey slots down to street level.
+                    if (poles != null && poles.Contains(c.Stand) && c.Clearance >= MinClearance &&
+                        c.Exposure == Exposure.Open && Math.Abs(c.Stand.Y - original.Y) <= 10) score -= 24f;
+                    free.Add(new KeyValuePair<float, Cell>(score, c.Stand));
+                }
                 if (free.Count == 0) continue;
                 free.Sort((x, y) => x.Key != y.Key ? x.Key.CompareTo(y.Key) : Before(x.Value, y.Value) ? -1 : Before(y.Value, x.Value) ? 1 : 0);
                 // Best hidden cell among the best MaxVisibilityChecks; else the best overall (visible).

@@ -17,7 +17,8 @@ namespace HitchcocksBirds.General
     internal static class Arrive
     {
         const string Tag = "[HB.E4.3] ";
-        const double RestDelay = 15.0, Check = 1.0;
+        internal const double RestDelay = 15.0;
+        const double Check = 1.0;
         static bool Enabled { get { return Config.Current.NeedFlight; } }
         static bool Arrivals { get { return Config.Current.UseArrival && Installed; } }
         internal static bool Installed;
@@ -149,7 +150,7 @@ namespace HitchcocksBirds.General
             var b = f.Bird;
             SlotKey slot;
             if (b.IsDead() || (!f.Free && (!Poi.Registry.SlotOf(b.entityId, out slot) || !slot.Equals(f.Slot)))) { End(f, "gone-or-reset"); return true; }
-            if (b.Health < f.Health || ((f.Done == null || f.Kind == "hop") && (b.GetRevengeTarget() != null || b.GetAttackTarget() != null))) { End(f, "attacked"); return true; }
+            if (b.Health < f.Health || ((f.Done == null || f.Kind == "hop" || f.Kind == "nature-return") && (b.GetRevengeTarget() != null || b.GetAttackTarget() != null))) { End(f, "attacked"); return true; }
             var voxels = new WorldVoxels(b.world);
             var pos = b.position;
             var goal = f.Path[f.Leg];

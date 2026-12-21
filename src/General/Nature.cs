@@ -32,7 +32,7 @@ namespace HitchcocksBirds.General
             internal Vector3i? TreeRoot;
             internal Transform TreeModel;
             internal Vector3 Rest;
-            internal double NextSupportCheck;
+            internal double NextSupportCheck, ReturnAfter;
             internal float Angle, Height, Radius;
             internal double NextHop, NextSound, Last;
             // Circling bird that wanted a perch but found none: search again later (Circle = never).
@@ -169,22 +169,45 @@ namespace HitchcocksBirds.General
                 root = tree;
                 return true;
             }
-            for (int i = 0; i < Samples; i++)
+            // Visit every nearby column once for thin poles. Keep the wide random fallback.
+            bool utility = want == Support.Utility;
+            const int side = 21;
+            int start = utility ? rng.Next(side * side) : 0;
+            for (int i = 0; i < (utility ? side * side : Samples); i++)
             {
-                double a = rng.NextDouble() * Math.PI * 2, d = SearchMin + rng.NextDouble() * (SearchMax - SearchMin);
-                int x = Mathf.FloorToInt(centre.x + (float)(Math.Sin(a) * d)), z = Mathf.FloorToInt(centre.z + (float)(Math.Cos(a) * d));
+                int x, z;
+                if (utility)
+                {
+                    int col = (start + i) % (side * side);
+                    int dx = col % side - side / 2, dz = col / side - side / 2;
+                    if (dx * dx + dz * dz < SearchMin * SearchMin) continue;
+                    x = Mathf.FloorToInt(centre.x) + dx;
+                    z = Mathf.FloorToInt(centre.z) + dz;
+                }
+                else
+                {
+                    double a = rng.NextDouble() * Math.PI * 2, d = SearchMin + rng.NextDouble() * (SearchMax - SearchMin);
+                    x = Mathf.FloorToInt(centre.x + (float)(Math.Sin(a) * d));
+                    z = Mathf.FloorToInt(centre.z + (float)(Math.Cos(a) * d));
+                }
                 if (!voxels.Loaded(x, z)) { Rejects[0]++; continue; }
-                int top = w.GetHeight(x, z), ground = w.GetTerrainHeight(x, z);
+                int top = w.GetHeight(x, z);
                 if (top <= 0 || top >= 250) { Rejects[0]++; continue; }
                 var block = w.GetBlock(x, top, z);
                 if (block.isair) { Rejects[1]++; continue; }
-                if (NaturePolicy.Classify(block.Block.GetBlockName()) != Support.Post) { Rejects[2]++; continue; }
-                if (!NaturePolicy.TallEnough(want, top - ground)) { Rejects[3]++; continue; }
+                string name = block.Block.GetBlockName();
+                if (utility ? !NaturePolicy.UtilityPole(name) : NaturePolicy.Classify(name) != Support.Post) { Rejects[2]++; continue; }
+                if (!NaturePolicy.TallEnough(want, top - w.GetTerrainHeight(x, z))) { Rejects[3]++; continue; }
                 var cell = new Cell(x, top + 1, z);
                 if (avoid.HasValue && avoid.Value.Equals(cell)) continue;
                 if (!FlightPath.Flyable(voxels, cell)) { Rejects[4]++; continue; }
                 if (Spawner.Visible(w, cell)) { Rejects[5]++; continue; }
-                at = Spawner.Surface(new Cell(x, top, z));
+                bool taken = false;
+                foreach (var other in birds.Values)
+                    if (!other.Circling && TreePerches.CellOf(other.Rest).Equals(cell)) { taken = true; break; }
+                if (taken) continue;
+                at = Spawner.Surface(cell);
+                if (NaturePolicy.UtilityPole(name) && !PostUnder(w, at)) continue;
                 return true;
             }
             return false;
@@ -249,7 +272,8 @@ namespace HitchcocksBirds.General
             }
             // The passive flag suppresses vanilla perception, so allow its sleeper perception
             // near a player. A hit or native wake releases the same entity to hostile AI.
-            if (!b.IsSleeping) { birds.Remove(b.entityId); return true; }
+            if (!b.IsSleeping) return ReturnWhenCalm(b, n, now);
+            n.ReturnAfter = 0;
             if (n.RestoreSupport && now >= n.NextSupportCheck)
             {
                 n.RestoreSupport = false;
@@ -289,7 +313,7 @@ namespace HitchcocksBirds.General
             if (b.GetRevengeTarget() != null || b.GetAttackTarget() != null)
             {
                 b.ConditionalTriggerSleeperWakeUp();
-                birds.Remove(b.entityId);
+                n.ReturnAfter = now + Arrive.RestDelay;
                 return true;
             }
             if (n.TreeRoot.HasValue && (b.position - n.Rest).sqrMagnitude > .04f)
@@ -308,6 +332,38 @@ namespace HitchcocksBirds.General
                 Hop(b);
             }
             return true;
+        }
+
+        // Keep the original perch while vanilla handles pursuit. Never clear a live target.
+        static bool ReturnWhenCalm(EntityVulture b, Bird n, double now)
+        {
+            if (!Config.Current.UseArrival || !Arrive.Installed) { birds.Remove(b.entityId); return true; }
+            if (n.ReturnAfter == 0 || b.GetAttackTarget() != null || b.GetRevengeTarget() != null)
+                n.ReturnAfter = now + Arrive.RestDelay;
+            if (now < n.ReturnAfter) return true;
+            n.ReturnAfter = now + Arrive.RestDelay;
+            var w = b.world;
+            var voxels = new WorldVoxels(w);
+            var to = TreePerches.CellOf(n.Rest);
+            if (!FlightPath.Flyable(voxels, to) || !Supported(w, n)) return true;
+            var path = FlightPath.Find(voxels, TreePerches.CellOf(b.position), to, 2000);
+            if (path == null) return true;
+            Arrive.Begin(b, null, path, "nature-return", bird =>
+            {
+                if (!FlightPath.Flyable(voxels, to) || !Supported(w, n)) return;
+                b.ClearTarget();
+                Perch(bird, n.Rest);
+                n.NextHop = Time.timeAsDouble + 60;
+                Log.Out(Tag + "nature-return landed id=" + bird.entityId + " sleeping=" + bird.IsSleeping);
+            });
+            return false;
+        }
+
+        static bool Supported(World w, Bird n)
+        {
+            if (!n.TreeRoot.HasValue) return PostUnder(w, n.Rest);
+            bool loaded;
+            return TreePerches.Standing(w, n.TreeRoot.Value, out loaded) && loaded;
         }
 
         static bool PostUnder(World w, Vector3 at)

@@ -161,7 +161,7 @@ namespace HitchcocksBirds.General
                 var candidates = Perches.Get(world, v.prefabInstance, now);
                 var cell = default(Cell);
                 var result = candidates == null ? Allocation.NoSpace :
-                    PerchAllocator.Allocate(poi, slot, new Cell(spot.x, spot.y, spot.z), candidates, c => Visible(world, c), out cell);
+                    PerchAllocator.Allocate(poi, slot, new Cell(spot.x, spot.y, spot.z), candidates, c => Visible(world, c), out cell, Perches.Poles(key));
                 string air = null;
                 if (Force != null) result = Allocation.NoSpace;   // trial: exercise the R1 paths at runtime
                 if (Force == "defer") return Fallback(original, v, world, "forced", ref position);
