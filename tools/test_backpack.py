@@ -11,7 +11,7 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = Path(os.environ["GAME_DIR"]) / "Data/Config" if os.environ.get("GAME_DIR") else None
-ADDED = 42
+ADDED, FREE = 15, 13
 
 
 def patched(patch, game):
@@ -42,8 +42,11 @@ class Backpack(unittest.TestCase):
         self.assertEqual(set(hits.values()), {1})
         vanilla = etree.parse(str(GAME / "entityclasses.xml")).getroot()
         self.assertEqual(self.values(vanilla, "BagSize"), [("base_set", "48")])
-        self.assertEqual(self.values(root, "BagSize"), [("base_set", str(48 + ADDED))])
-        self.assertEqual(self.values(root, "CarryCapacity"), self.values(vanilla, "CarryCapacity") + [("base_add", str(ADDED))])
+        self.assertEqual(self.values(root, "BagSize"), [("base_set", "63")])
+        base = [e.get("value") for e in vanilla.xpath("entity_class[@name='playerMale']//triggered_effect[@cvar='.carryCapacityBase' and @operation='set']")]
+        self.assertEqual(base, ["32"])
+        self.assertEqual(int(base[0]) + FREE, 45)
+        self.assertEqual(self.values(root, "CarryCapacity"), self.values(vanilla, "CarryCapacity") + [("base_add", str(FREE))])
         female = root.xpath("entity_class[@name='playerFemale']")[0]
         self.assertEqual(female.get("extends"), "playerMale")
         self.assertFalse(female.xpath(".//*[@name='BagSize' or @name='MaxBagSize' or @name='CarryCapacity']"))
@@ -58,6 +61,9 @@ class Backpack(unittest.TestCase):
         self.assertEqual(set(hits.values()), {1})
         cells = lambda window, grid: (lambda g: int(g.get("rows")) * int(g.get("cols")))(ui.xpath(f"window[@name='{window}']//grid[@name='{grid}']")[0])
         self.assertGreaterEqual(cells("windowBackpack", "inventory"), most)
+        grid = ui.xpath("window[@name='windowBackpack']//grid[@name='inventory']")[0]
+        self.assertEqual((63 % int(grid.get("cols")), 63 // int(grid.get("cols"))), (0, 7))
+        self.assertLessEqual(int(grid.get("cols")) * int(grid.get("cell_width")), 603 - 16 - 3)
         loot = ET.parse(ROOT / "xml/loot.xml").getroot()
         size = next(e.text for e in loot.iter("setattribute") if "playerBackpack" in e.get("xpath"))
         x, y = map(int, size.split(","))
@@ -68,7 +74,7 @@ class Backpack(unittest.TestCase):
         root, hits = patched("xml/buffs.xml", "buffs.xml")
         self.assertEqual(list(hits.values()), [3, 1])
         left = {e.get("value") for e in root.iter("passive_effect") if e.get("name") == "CarryCapacity" and e.get("operation") == "base_set"}
-        self.assertEqual(left, {"138", "64"})
+        self.assertEqual(left, {"111", "35"})
 
 
 if __name__ == "__main__":

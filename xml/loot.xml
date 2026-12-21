@@ -6,9 +6,9 @@
      first with p = 1 - sqrt(0.6) = 0.2254. Result: exactly one normal pick as before, and honey with
      1 - (1 - p)^2 = 40 %. -->
 <configs>
-	<!-- Larger backpack: the death bag must hold backpack 138 + toolbelt 10 + equipment 13 = 161 stacks; the game silently
+	<!-- Larger backpack: the death bag must hold backpack 111 + toolbelt 10 + equipment 13 = 134 stacks; the game silently
 	     loses what does not fit. Vanilla 8,15 = 120 for 96 + 10 + 13. Chests and vehicles are not changed. -->
-	<setattribute xpath="/lootcontainers/lootcontainer[@name='playerBackpack']" name="size">8,21</setattribute>
+	<setattribute xpath="/lootcontainers/lootcontainer[@name='playerBackpack']" name="size">8,17</setattribute>
 	<setattribute xpath="/lootcontainers/lootcontainer[@name='medicineCabinet']" name="count">2</setattribute>
 	<setattribute xpath="/lootcontainers/lootcontainer[@name='medicineCabinet']" name="unique_items">true</setattribute>
 	<insertBefore xpath="/lootcontainers/lootcontainer[@name='medicineCabinet']/item[1]">

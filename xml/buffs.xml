@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Larger backpack: buffs that unlock every slot (96 = vanilla maximum: god mode, Steroids, Twitch Pack Mule) follow the new
-     maximum of 138; the Twitch "Encumbered" buff (22) keeps the 42 added slots free. -->
+     maximum of 111; the Twitch "Encumbered" buff (22) keeps the 13 added free slots. -->
 <configs>
-	<setattribute xpath="/buffs/buff/effect_group/passive_effect[@name='CarryCapacity' and @operation='base_set' and @value='96']" name="value">138</setattribute>
-	<setattribute xpath="/buffs/buff[@name='twitch_buffEncumbered']/effect_group/passive_effect[@name='CarryCapacity' and @operation='base_set']" name="value">64</setattribute>
+	<setattribute xpath="/buffs/buff/effect_group/passive_effect[@name='CarryCapacity' and @operation='base_set' and @value='96']" name="value">111</setattribute>
+	<setattribute xpath="/buffs/buff[@name='twitch_buffEncumbered']/effect_group/passive_effect[@name='CarryCapacity' and @operation='base_set']" name="value">35</setattribute>
 </configs>
