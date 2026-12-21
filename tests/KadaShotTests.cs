@@ -30,8 +30,20 @@ static class KadaShotTests
         T.False(s.Impact(Tiers.BaseBird, false, false, true, r), "normal damage");
         T.False(s.Impact(Tiers.BaseBird, false, true, true, r), "duplicate");
         T.Eq(1, r.Calls, "one roll");
-        T.True(s.TakeShooterCue(true), "normal damage killed");
-        T.False(s.TakeShooterCue(true), "one cue");
+        T.Eq(KadaCue.PrivateCrack, s.TakeImpactCue(true), "normal damage killed");
+        T.Eq(KadaCue.None, s.TakeImpactCue(true), "one cue");
+    }
+
+    static void CrackReplacesImpactAndNeverRepeats()
+    {
+        var s = new KadaShot(1.2f);
+        T.Eq(KadaCue.None, s.TakeImpactCue(true), "wait for confirmed impact");
+        T.True(s.Impact(Tiers.BaseBird, false, true, true, new Roll()), "bonus");
+        T.Eq(KadaCue.PrivateCrack, s.TakeImpactCue(true), "KRRK alone");
+        T.Eq(KadaCue.None, s.TakeImpactCue(false), "no late thud");
+        var other = new KadaShot(1.2f);
+        other.Impact("wolf", false, false, true, new Roll());
+        T.Eq(KadaCue.None, other.TakeImpactCue(true), "non-bird");
     }
 
     static void OnlyFullDrawHeadHitsRoll()
@@ -39,10 +51,10 @@ static class KadaShotTests
         var r = new Roll();
         var body = new KadaShot(2);
         T.False(body.Impact(Tiers.BaseBird, false, true, false, r), "body");
-        T.False(body.TakeShooterCue(true), "no body cue");
+        T.Eq(KadaCue.Bird, body.TakeImpactCue(true), "body hit uses normal impact");
         var quick = new KadaShot(1.19f);
         T.False(quick.Impact(Tiers.BaseBird, false, true, true, r), "partial");
-        T.False(quick.TakeShooterCue(false), "survived");
+        T.Eq(KadaCue.Bird, quick.TakeImpactCue(false), "survived");
         T.Eq(0, r.Calls, "no rolls");
     }
 }

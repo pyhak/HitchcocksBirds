@@ -1,12 +1,14 @@
 namespace HitchcocksBirds.Core
 {
+    internal enum KadaCue { None, Bird, PrivateCrack }
+
     // One instance per server-confirmed hbKada stone. Never construct from client hit claims.
     // Preserve the normal damage pipeline, attribution, quest credit and loot on every hit.
     internal sealed class KadaShot
     {
         internal const float FullDrawSeconds = 1.2f;
         readonly bool full;
-        bool resolved, head, notified;
+        bool resolved, birdHit, head, notified;
 
         internal KadaShot(float heldSeconds)
         {
@@ -42,18 +44,19 @@ namespace HitchcocksBirds.Core
         {
             if (resolved) return false;
             resolved = true;
-            head = headHit && KnownBird(bird);
+            birdHit = KnownBird(bird);
+            head = headHit && birdHit;
             if (!full || !head) return false;
             int pct = Chance(bird, scout, asleep);
             return pct > 0 && hostRandom.Next(100) < pct;
         }
 
         // Call once after the same hit completes, including ordinary lethal headshots.
-        internal bool TakeShooterCue(bool killedByThisImpact)
+        internal KadaCue TakeImpactCue(bool killedByThisImpact)
         {
-            if (!resolved || notified) return false;
+            if (!resolved || notified || !birdHit) return KadaCue.None;
             notified = true;
-            return head && killedByThisImpact;
+            return head && killedByThisImpact ? KadaCue.PrivateCrack : KadaCue.Bird;
         }
     }
 }

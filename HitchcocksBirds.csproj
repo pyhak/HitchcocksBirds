@@ -10,6 +10,7 @@
     <Managed>$(GAME_DIR)/7DaysToDie_Data/Managed</Managed>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="art/Kada/**/*.cs" />
     <Reference Include="$(Managed)/mscorlib.dll;$(Managed)/System.dll;$(Managed)/System.Core.dll;$(Managed)/netstandard.dll;$(Managed)/UnityEngine.CoreModule.dll;$(Managed)/UnityEngine.PhysicsModule.dll;$(Managed)/Assembly-CSharp.dll;$(Managed)/MemoryPack.dll;$(Managed)/LogLibrary.dll;$(GAME_DIR)/Mods/0_TFP_Harmony/0Harmony.dll">
       <Private>false</Private>
     </Reference>
