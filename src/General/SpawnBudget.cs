@@ -31,12 +31,20 @@ namespace HitchcocksBirds.General
             Log.Out(Tag + "ready active director budget; vanilla enemy stat and sleeper gate retained");
         }
 
-        static void Removed(int __0, Entity __result)
+        // Any entity leaving the world (killed, despawned, unloaded): free every per-bird transient state.
+        // Saved data (POI slots, loot profiles of unloaded birds) is kept.
+        static void Removed(int __0, EnumRemoveEntityReason __1, Entity __result)
         {
-            if (__result == null) return;
+            if (!(__result is EntityVulture)) return;
             Nature.Forget(__0);
             Sources.QuestBirds.Remove(__0);
+            Sources.BloodMoonBirds.Remove(__0);
+            Sources.NativeWaveBirds.Remove(__0);
             BloodMoonRaid.Forget(__0);
+            Arrive.Forget(__0);
+            Entry.Forget(__0);
+            Perceive.Forget(__0);
+            LootProfile.Forget(__0, __1);
         }
 
         internal static void ClearWorld()

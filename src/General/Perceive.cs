@@ -12,9 +12,14 @@ namespace HitchcocksBirds.General
         const string Tag = "[HB.E4.1] ";
         static bool touching;
         static readonly HashSet<int> calmed = new HashSet<int>();
+        // alpha.4 P6: the sight check (up to two raycasts per near player) runs at most every LookEvery.
+        static readonly Dictionary<int, double> nextLook = new Dictionary<int, double>();
+        const double LookEvery = .25;
 
         // World unload: entity IDs restart per world.
-        internal static void ClearWorld() { calmed.Clear(); }
+        internal static void ClearWorld() { calmed.Clear(); nextLook.Clear(); }
+
+        internal static void Forget(int id) { calmed.Remove(id); nextLook.Remove(id); }
 
         internal static void Install(Harmony harmony)
         {
@@ -119,7 +124,15 @@ namespace HitchcocksBirds.General
                     if (!calmed.Remove(b.entityId))
                         Log.Out(Tag + "notice id=" + b.entityId + " distance=" + d.ToString("0.0"));
                 }
-                if (b.IsSleeping && !b.IsSleeperPassive && b.GetAttackTarget() == null) Look(b);
+                if (b.IsSleeping && !b.IsSleeperPassive && b.GetAttackTarget() == null && d <= Tuning.Default.NoticeRange)
+                {
+                    double now = Time.timeAsDouble, due;
+                    if (!nextLook.TryGetValue(b.entityId, out due) || now >= due)
+                    {
+                        nextLook[b.entityId] = now + LookEvery;
+                        Look(b);
+                    }
+                }
             }
             catch (Exception e) { Log.Warning(Tag + "calm failed " + e); }
         }

@@ -45,6 +45,8 @@ namespace HitchcocksBirds.General
             return (hit.point - to).sqrMagnitude < 1f;
         }
 
+        internal static void Forget(int id) { states.Remove(id); }
+
         // An entry (approach or break) is under way: the bird is still working on its target.
         internal static bool Busy(int id)
         {

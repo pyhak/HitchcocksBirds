@@ -53,6 +53,14 @@ namespace HitchcocksBirds.General
         }
 
         // Called where a native enemy class is replaced by a bird class (before the entity exists).
+        // A despawned bird is gone for good (a reset volume spawns new IDs with new profiles). Unloaded
+        // birds keep their saved profile; dead ones were removed in Dying.
+        internal static void Forget(int id, EnumRemoveEntityReason reason)
+        {
+            if (reason != EnumRemoveEntityReason.Despawned || !Host()) return;
+            lock (gate) if (profiles.Remove(id)) dirty = true;
+        }
+
         internal static void Expect(int birdClass, string original)
         {
             if (!Host()) return;
