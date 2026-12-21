@@ -23,6 +23,15 @@ static class PerceptionTests
         T.False(Perception.Calm(false, false, 30f, T10), "awake");
     }
 
+    static void NearSleepingBirdNotices()
+    {
+        T.True(Perception.Notice(true, 6f, T10), "player under the roof bird");
+        T.True(Perception.Notice(true, 17f, T10), "approaching");
+        T.False(Perception.Notice(true, 25f, T10), "street");
+        T.False(Perception.Notice(false, 6f, T10), "awake");
+        T.False(Perception.Calm(true, false, 15f, T10), "no calm inside notice range");
+    }
+
     static void GuardIsTunable()
     {
         var t = new Tuning { TouchWakeGuard = 25f };

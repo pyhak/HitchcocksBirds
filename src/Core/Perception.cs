@@ -15,10 +15,19 @@ namespace HitchcocksBirds.Core
         }
 
         // Far, untargeted sleeping birds are made passive so vanilla does not run the active sleeper
-        // wake checks for players that cannot plausibly notice them; given back when a player is near.
+        // wake checks for players that cannot plausibly notice them.
         internal static bool Calm(bool sleeping, bool hasTarget, float distance, Tuning t)
         {
-            return sleeping && !hasTarget && distance > t.TouchWakeGuard;
+            return sleeping && !hasTarget && distance > t.NoticeRange;
+        }
+
+        // E4.1b: a sleeping bird with a player within NoticeRange is made active, whoever made it passive.
+        // Vanilla spawns POI sleepers passive until their volume is touched (player inside the room), and
+        // a passive EntityVulture skips its sight/noise check, so outside birds never noticed a player
+        // walking up to them. Active, vanilla decides (CanSee + light/stealth, noise).
+        internal static bool Notice(bool sleeping, float distance, Tuning t)
+        {
+            return sleeping && distance <= t.NoticeRange;
         }
     }
 }

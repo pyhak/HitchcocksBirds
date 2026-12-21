@@ -70,15 +70,54 @@ namespace HitchcocksBirds.General
             catch (Exception) { return true; }
         }
 
+        // E4.1b: vanilla's sleeping vulture sight check aims at the player's feet, sees only 14 m
+        // (SightRange 70 * 0.2) and only the half-space it faces (MaxViewAngle 180 around sleeperLookDir).
+        // Measured: roof birds facing away from the street, or above a player below the roof edge, slept
+        // through a player 10 m away in daylight. A bird gets a bird's view: all around, NoticeRange far,
+        // line of sight to the head or chest. Light/stealth stay vanilla (GetSleeperDisturbedLevel), wake as
+        // vanilla does (ConditionalTriggerSleeperWakeUp + attack target 1200).
+        static void Look(EntityVulture b)
+        {
+            b.SetSleeperSight(360f, Tuning.Default.NoticeRange);
+            Vector3 eye = b.getHeadPosition();
+            EntityPlayer best = null;
+            float bestD = float.MaxValue;
+            foreach (var p in b.world.Players.list)
+            {
+                if (p == null || p.IsDead() || p.IsSpectator) continue;
+                Vector3 head = p.getHeadPosition();
+                float dist = Vector3.Distance(eye, head);
+                if (dist > Tuning.Default.NoticeRange || dist >= bestD) continue;
+                if (b.GetSleeperDisturbedLevel(dist, p.Stealth.lightLevel) < 2) continue;
+                if (!b.CanSee(head) && !b.CanSee(p.getChestPosition())) continue;
+                best = p;
+                bestD = dist;
+            }
+            if (best == null) return;
+            Log.Out(Tag + "wake id=" + b.entityId + " reason=sight player=" + best.entityId + " distance=" + bestD.ToString("0.0"));
+            b.ConditionalTriggerSleeperWakeUp();
+            b.SetAttackTarget(best, 1200);
+        }
+
         static void CalmTick(EntityVulture __instance)
         {
             var b = __instance;
             try
             {
                 if (b.IsDead() || !Ours(b)) return;
-                bool calm = Perception.Calm(b.IsSleeping, b.GetAttackTarget() != null, Nearest(b), Tuning.Default);
-                if (calm && !b.IsSleeperPassive) { b.IsSleeperPassive = true; calmed.Add(b.entityId); }
-                else if (!calm && b.IsSleeperPassive && calmed.Remove(b.entityId)) b.IsSleeperPassive = false;
+                float d = Nearest(b);
+                if (Perception.Calm(b.IsSleeping, b.GetAttackTarget() != null, d, Tuning.Default))
+                {
+                    if (!b.IsSleeperPassive) { b.IsSleeperPassive = true; calmed.Add(b.entityId); }
+                }
+                else if (b.IsSleeperPassive && Perception.Notice(b.IsSleeping, d, Tuning.Default))
+                {
+                    // Also birds vanilla spawned passive (volume not touched yet): see Perception.Notice.
+                    b.IsSleeperPassive = false;
+                    if (!calmed.Remove(b.entityId))
+                        Log.Out(Tag + "notice id=" + b.entityId + " distance=" + d.ToString("0.0"));
+                }
+                if (b.IsSleeping && !b.IsSleeperPassive && b.GetAttackTarget() == null) Look(b);
             }
             catch (Exception e) { Log.Warning(Tag + "calm failed " + e); }
         }
