@@ -6,13 +6,19 @@ using UnityEngine;
 namespace HitchcocksBirds.General
 {
     // Trial diagnostics only (HB_E1A=1): once per second the local player's eye/yaw/pitch and the chest
-    // positions of live general-path birds within 120 m, same format as E1d.6 so tools/gui/aim.py works.
+    // positions of live general-path birds and giants within 120 m, same format as E1d.6 so tools/gui/aim.py works.
     internal static class Aim
     {
         static readonly bool Enabled = Environment.GetEnvironmentVariable("HB_E1A") == "1";
         static double next;
 
         static string V(Vector3 v) { return v.ToString("0.0").Replace(" ", ""); }
+
+        static bool Giant(EntityAlive a)
+        {
+            EntityClass ec;
+            return a is EntityVulture && EntityClass.list.TryGetValue(a.entityClass, out ec) && Tiers.IsGiant(ec.entityClassName);
+        }
 
         internal static void Update(World w, double now)
         {
@@ -27,7 +33,7 @@ namespace HitchcocksBirds.General
             {
                 var a = e as EntityAlive;
                 SlotKey slot;
-                if (a == null || a.IsDead() || !Poi.Registry.SlotOf(a.entityId, out slot)) continue;
+                if (a == null || a.IsDead() || (!Poi.Registry.SlotOf(a.entityId, out slot) && !Giant(a))) continue;
                 if ((a.position - player.position).sqrMagnitude > 120f * 120f) continue;
                 line.Append(a.entityId).Append('@').Append(V(a.getChestPosition())).Append(';');
             }
