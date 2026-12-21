@@ -120,6 +120,18 @@ static class BaseAttackTests
         T.True(plan.Glass[0].Equals(roof) && plan.Outside.Y == 5, "attack from above");
     }
 
+    static void OrdinaryRoofEntryOnlyFromAbove()
+    {
+        var w = Hut();
+        EntryPlan plan;
+        var player = new Cell(3, 1, 3);
+        T.True(GlassEntry.Structure(w, c => c.Y == 4 ? 500 : 1, new Cell(3, 7, 3), player, out plan, true), "roof");
+        T.True(plan.Outside.Y == 5 && plan.Inside.Y == 3 && plan.Glass.Count == 1, "ignore weaker walls");
+        T.False(GlassEntry.Structure(w, c => 1, new Cell(7, 3, 3), player, out plan, true), "below roof");
+        for (int x = 0; x <= 6; x++) for (int z = 0; z <= 6; z++) w.Map[new Cell(x, 5, z)] = Vox.Solid;
+        T.False(GlassEntry.Structure(w, c => 1, new Cell(3, 7, 3), player, out plan, true), "double layer");
+    }
+
     static void NeverDigsRock()
     {
         var w = new W();

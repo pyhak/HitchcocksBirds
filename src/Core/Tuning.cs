@@ -29,7 +29,8 @@ namespace HitchcocksBirds.Core
 
         // E4.4 glass entry
         internal float EntryDelay = 3f;          // seconds the target must stay out of sight
-        internal int GlassDamage = 20;           // block damage per hit (1 hit/s), normal damage pipeline
+        internal int GlassDamage = 30;           // block damage per hit (1 hit/s), normal damage pipeline
+        internal bool RoofEntry = true;
         internal float EntryTimeout = 30f;       // give up hammering after this
 
         // E6.1 wild flocks

@@ -12,7 +12,7 @@ namespace HitchcocksBirds.Core
         internal Cell Outside, Inside;
         internal List<Cell> Glass;
         internal List<Cell> Approach;   // bird -> Outside
-        internal bool Structural;       // E7.3 Blood Moon: any placed block, not only glass
+        internal bool Structural;       // placed block, including a roof
     }
 
     internal static class GlassEntry
@@ -97,17 +97,18 @@ namespace HitchcocksBirds.Core
         // rock is never dug through).
         static readonly int[,] Sides = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 0, 1, 0 }, { 0, -1, 0 } };
 
-        internal static bool Structure(IVoxels w, Func<Cell, int> hp, Cell bird, Cell player, out EntryPlan plan)
+        internal static bool Structure(IVoxels w, Func<Cell, int> hp, Cell bird, Cell player, out EntryPlan plan, bool roofOnly = false)
         {
             plan = default(EntryPlan);
             var options = new List<KeyValuePair<float, EntryPlan>>();
-            int r = SearchRadius;
+            int r = roofOnly ? 3 : SearchRadius;
             for (int x = player.X - r; x <= player.X + r; x++)
                 for (int z = player.Z - r; z <= player.Z + r; z++)
                 {
                     if (!w.Loaded(x, z)) continue;
-                    for (int y = Math.Max(1, player.Y - 3); y <= player.Y + 6; y++)
+                    for (int y = roofOnly ? player.Y + 2 : Math.Max(1, player.Y - 3); y <= player.Y + 6; y++)
                     {
+                        if (roofOnly && y >= bird.Y) continue;
                         var v = w.Get(x, y, z);
                         if (v != Vox.Solid && v != Vox.Glass) continue;
                         var b = new Cell(x, y, z);
@@ -118,6 +119,7 @@ namespace HitchcocksBirds.Core
                         if (upKind == Vox.Solid || upKind == Vox.Glass) wall.Add(up);
                         for (int a = 0; a < 6; a++)
                         {
+                            if (roofOnly && Sides[a, 1] != 1) continue;
                             bool vertical = Sides[a, 1] != 0;
                             var blocks = vertical ? new List<Cell> { b } : wall;
                             var open = new Overlay(w, blocks);

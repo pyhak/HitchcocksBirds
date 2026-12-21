@@ -8,7 +8,7 @@ namespace HitchcocksBirds.General
     // E4.4 (opt-in HB_ENTRY=1, general path): a bird of ours whose player target stays out of sight
     // (sheltered) picks a reachable glass opening (GlassEntry), flies to the outside cell, hits the glass
     // through the normal block damage pipeline (Block.DamageBlock, bird as damaging entity), checks the
-    // opening, flies through and hands back to vanilla AI. Never damages non-glass blocks. Aborts on
+    // opening, flies through and hands back to vanilla AI. Roof entry and Blood Moon also target placed blocks. Aborts on
     // lost target, damage taken during the approach, blocked/changed opening, timeout.
     internal static class Entry
     {
@@ -154,12 +154,16 @@ namespace HitchcocksBirds.General
             EntryPlan plan = default(EntryPlan);
             var from = CellOf(b.position + Vector3.up * .2f);
             bool found = Config.Current.UseEntry && GlassEntry.Plan(voxels, from, CellOf(target.position), out plan);
-            if (!found && BloodMoon(b.world) && Config.Current.UseBloodMoon)
+            bool siege = Config.Current.UseBloodMoon && BloodMoon(b.world);
+            bool overhead = Config.Current.UseEntry && Tuning.Default.RoofEntry && slotted &&
+                from.Y >= target.position.y + 2 && Mathf.Abs(b.position.x - target.position.x) <= 5 &&
+                Mathf.Abs(b.position.z - target.position.z) <= 5;
+            if (!found && (siege || overhead))
                 found = GlassEntry.Structure(voxels, c =>
                 {
                     var bv = b.world.GetBlock(new Vector3i(c.X, c.Y, c.Z));
                     return bv.Block == null ? 0 : bv.Block.MaxDamage - bv.damage;
-                }, from, CellOf(target.position), out plan);
+                }, from, CellOf(target.position), out plan, roofOnly: !siege);
             if (!found)
             {
                 s.RetryAt = now + 10;
