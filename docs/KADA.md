@@ -1,6 +1,6 @@
 # Slingshot (`hbKada`, Estonian: kada)
 
-A quiet early weapon against birds. Added in alpha.5. Report with test evidence: [reports/kada-implementation.md](reports/kada-implementation.md).
+A quiet early weapon against birds. Added in alpha.5. Test report with test evidence: [reports/kada-implementation.md](reports/kada-implementation.md).
 
 ## In play
 
@@ -10,7 +10,7 @@ A quiet early weapon against birds. Added in alpha.5. Report with test evidence:
 - Body damage 15 to 25 by draw. Stone speed 14 to 40 m/s, visible drop. 1 block damage. 150 shots, then repair with Wood.
 - Every new player starts with one slingshot and 20 Small Stones, next to all vanilla starting items.
 - Recipe from the start, by hand: 5 Wood, 6 Plant Fibers, 2 Scrap Polymers.
-- Existing world: creative menu, or in the console (F1) `giveself hbKada` and `giveself resourceRockSmall 0 20`.
+- Existing world: creative menu, or in the console (F1) `giveself hbKada 1 1 true` and `giveself resourceRockSmall 1 20 true`.
 
 ## Headshots at full draw
 
