@@ -31,7 +31,7 @@ namespace HitchcocksBirds.General
             internal Cell Goal;
             internal int Leg;
             internal float Health;
-            internal double Last;
+            internal double Last, NextLook;
             internal bool Replanned;
             internal string Kind;
             internal Action<EntityAlive> Done;   // null: land and sleep on the perch
@@ -152,6 +152,13 @@ namespace HitchcocksBirds.General
             SlotKey slot;
             if (b.IsDead() || (!f.Free && (!Poi.Registry.SlotOf(b.entityId, out slot) || !slot.Equals(f.Slot)))) { End(f, "gone-or-reset"); return true; }
             if (b.Health < f.Health || ((f.Done == null || f.Kind == "hop" || f.Kind == "nature-return") && (b.GetRevengeTarget() != null || b.GetAttackTarget() != null))) { End(f, "attacked"); return true; }
+            // Vanilla perception is skipped during a flight: a calm return looks for a visible player itself.
+            if ((f.Kind == "return" || f.Kind == "nature-return") && Time.timeAsDouble >= f.NextLook)
+            {
+                f.NextLook = Time.timeAsDouble + Check;
+                var seen = Visible(b, null);
+                if (seen != null) { b.SetAttackTarget(seen, 1200); End(f, "spotted player=" + seen.entityId); return true; }
+            }
             var voxels = new WorldVoxels(b.world);
             var pos = b.position;
             var goal = f.Path[f.Leg];
@@ -219,46 +226,121 @@ namespace HitchcocksBirds.General
         // vanilla keeps a player who hid behind a corner as its target for good. A POI or nature bird that has
         // not seen its player (no line of sight to head) for LoseAfter drops the target; Rest / Nature then fly
         // it back to its perch after RestDelay calm. Line of sight only: a crouching player in view stays the
-        // target. Never during Blood Moon, for horde/raid/quest birds or while an entry is under way.
+        // target. alpha.4: the timer belongs to the bird and that target (Core.TargetTrack); a target that died
+        // or left the world is dropped at once; a lost target is replaced by another player the bird sees.
+        // Never during Blood Moon, for horde/raid/quest/flock birds or while an entry is under way.
         const double LoseAfter = 12.0, TrackCheck = .5;
-        static readonly Dictionary<int, double> hiddenSince = new Dictionary<int, double>();
+        static readonly TargetTrack track = new TargetTrack(LoseAfter);
         static readonly Dictionary<int, double> nextTrack = new Dictionary<int, double>();
+
+        // Our calm-returning birds only: POI slots and nature birds, never wave, raid or quest-event birds.
+        internal static bool Returns(EntityVulture b)
+        {
+            SlotKey slot;
+            if (b.IsBloodMoon || b.IsHordeZombie) return false;
+            int id = b.entityId;
+            if (Sources.BloodMoonBirds.Contains(id) || Sources.NativeWaveBirds.Contains(id) || Sources.QuestBirds.Contains(id)) return false;
+            return Poi.Registry.SlotOf(id, out slot) || Nature.Owns(id);
+        }
 
         static void Track(EntityVulture b)
         {
+            var target = b.GetAttackTarget() ?? b.GetRevengeTarget();
+            if (target == null || b.IsSleeping || b.IsDead())
+            {
+                // Cheap path for every untargeted bird: no dictionary writes.
+                if (track.Count > 0) track.Forget(b.entityId);
+                return;
+            }
             double now = Time.timeAsDouble, due;
             if (nextTrack.TryGetValue(b.entityId, out due) && now < due) return;
             nextTrack[b.entityId] = now + TrackCheck;
-            var player = (b.GetAttackTarget() ?? b.GetRevengeTarget()) as EntityPlayer;
-            SlotKey slot;
-            if (player == null || player.IsDead() || b.IsSleeping || b.IsDead() ||
-                !(Poi.Registry.SlotOf(b.entityId, out slot) || Nature.Owns(b.entityId)) ||
-                Entry.BloodMoon(b.world) || Entry.Busy(b.entityId) || Entry.Sees(b, player))
+            var player = target as EntityPlayer;
+            if (player == null || !Returns(b) || Entry.BloodMoon(b.world) || Entry.Busy(b.entityId))
             {
-                hiddenSince.Remove(b.entityId);
+                track.Forget(b.entityId);
                 return;
             }
-            double since;
-            if (!hiddenSince.TryGetValue(b.entityId, out since)) { hiddenSince[b.entityId] = now; return; }
-            if (now - since < LoseAfter) return;
-            hiddenSince.Remove(b.entityId);
+            bool present = !player.IsDead() && ReferenceEquals(b.world.GetEntity(player.entityId), player);
+            bool seen = present && Entry.Sees(b, player);
+            double hidden = track.HiddenFor(b.entityId, now);
+            switch (track.Update(b.entityId, player.entityId, present, seen, now))
+            {
+                case TrackAction.Drop:
+                    Release(b);
+                    Log.Out(Tag + "lost id=" + b.entityId + " player=" + player.entityId + " reason=gone");
+                    break;
+                case TrackAction.Lose:
+                    var other = Visible(b, player);
+                    if (other != null)
+                    {
+                        b.SetAttackTarget(other, 1200);
+                        Log.Out(Tag + "switch id=" + b.entityId + " from=" + player.entityId + " to=" + other.entityId);
+                        break;
+                    }
+                    Release(b);
+                    Log.Out(Tag + "lost id=" + b.entityId + " player=" + player.entityId + " hidden=" + hidden.ToString("0") + "s");
+                    break;
+            }
+        }
+
+        static void Release(EntityVulture b)
+        {
             b.ClearTarget();
             b.SetAttackTarget(null, 0);
             b.SetRevengeTarget(null);
-            Log.Out(Tag + "lost id=" + b.entityId + " player=" + player.entityId + " hidden=" + (now - since).ToString("0") + "s");
         }
 
-        internal static void ClearTracking() { hiddenSince.Clear(); nextTrack.Clear(); }
+        // Nearest living player within NoticeRange the bird has a line of sight to (one linecast per
+        // candidate; only on a loss or once a second during a calm return flight).
+        static EntityPlayer Visible(EntityAlive b, EntityPlayer except)
+        {
+            EntityPlayer best = null;
+            float bestD = Tuning.Default.NoticeRange;
+            foreach (var p in b.world.Players.list)
+            {
+                if (p == null || p == except || p.IsDead() || p.IsSpectator) continue;
+                float d = Vector3.Distance(p.position, b.position);
+                if (d > bestD || !Entry.Sees(b, p)) continue;
+                best = p;
+                bestD = d;
+            }
+            return best;
+        }
+
+        // Entity left the world (killed, despawned, unloaded): drop all per-bird transient state.
+        internal static void Forget(int id)
+        {
+            flights.Remove(id);
+            calmSince.Remove(id);
+            nextCheck.Remove(id);
+            nextTrack.Remove(id);
+            track.Forget(id);
+        }
+
+        internal static void ClearTracking() { track.Clear(); nextTrack.Clear(); }
+
+        // At most this many flight-path searches a frame (many birds can calm down at once).
+        const int PathsPerFrame = 2;
+        static int pathFrame = -1, pathsThisFrame;
+
+        internal static bool PathBudget()
+        {
+            if (Time.frameCount != pathFrame) { pathFrame = Time.frameCount; pathsThisFrame = 0; }
+            if (pathsThisFrame >= PathsPerFrame) return false;
+            pathsThisFrame++;
+            return true;
+        }
 
         // Return to the perch after the threat is gone.
         static void Rest(EntityVulture b)
         {
             if (b.IsSleeping || b.IsDead()) { calmSince.Remove(b.entityId); return; }
+            SlotKey slot;
+            if (!Poi.Registry.SlotOf(b.entityId, out slot)) return;
             double now = Time.timeAsDouble, due;
             if (nextCheck.TryGetValue(b.entityId, out due) && now < due) return;
             nextCheck[b.entityId] = now + Check;
-            SlotKey slot;
-            if (!Poi.Registry.SlotOf(b.entityId, out slot)) return;
             if (b.GetAttackTarget() != null || b.GetRevengeTarget() != null) { calmSince[b.entityId] = now; return; }
             double since;
             if (!calmSince.TryGetValue(b.entityId, out since)) { calmSince[b.entityId] = now; return; }
@@ -266,6 +348,7 @@ namespace HitchcocksBirds.General
             var poi = Poi.Registry.Find(slot.Poi);
             SlotState state;
             if (poi == null || !poi.Slots.TryGetValue(slot, out state)) return;
+            if (!PathBudget()) return;   // next check in a second
             var voxels = new WorldVoxels(b.world);
             var from = CellOf(b.position + Vector3.up * .2f);
             var path = FlightPath.Flyable(voxels, from) ? FlightPath.Find(voxels, from, state.Perch) : null;
