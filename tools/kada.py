@@ -74,6 +74,38 @@ def triples(v):
     return [(v[i], v[i + 2], v[i + 1]) for i in range(0, len(v), 3)]
 
 
+def split(points):
+    """Triangles (index triples in face order) of one planar face. A convex face is a fan; a concave one, such as
+    the whole side of a fork, is cut ear by ear, or the fan would also fill the gap between the prongs."""
+    n = len(points)
+    normal = [sum(points[i][(a + 1) % 3] * points[(i + 1) % n][(a + 2) % 3] - points[i][(a + 2) % 3] * points[(i + 1) % n][(a + 1) % 3]
+                  for i in range(n)) for a in range(3)]
+    drop = max(range(3), key=lambda a: abs(normal[a]))
+    x, y = (drop + 1) % 3, (drop + 2) % 3
+    sign = 1 if normal[drop] >= 0 else -1
+
+    def turn(a, b, c):
+        a, b, c = points[a], points[b], points[c]
+        return sign * ((b[x] - a[x]) * (c[y] - a[y]) - (b[y] - a[y]) * (c[x] - a[x]))
+    left, out = list(range(n)), []
+    flat = 1e-12
+    if all(turn(i - 1, i, (i + 1) % n) >= -flat for i in range(n)):
+        return [(0, k, k + 1) for k in range(1, n - 1)]
+    while len(left) > 3:
+        for i, b in enumerate(left):
+            a, c = left[i - 1], left[(i + 1) % len(left)]
+            if turn(a, b, c) > flat and not any(
+                    turn(a, b, p) >= -flat and turn(b, c, p) >= -flat and turn(c, a, p) >= -flat
+                    for p in left if points[p] not in (points[a], points[b], points[c])):
+                break
+        else:   # only corners on a straight line are left: drop the flattest
+            i = min(range(len(left)), key=lambda k: abs(turn(left[k - 1], left[k], left[(k + 1) % len(left)])))
+            a, b, c = left[i - 1], left[i], left[(i + 1) % len(left)]
+        out.append((a, b, c))
+        left.pop(i)
+    return out + [tuple(left)]
+
+
 def convert(data):
     """Returns (vertices[(pos, normal, uv)], indices, {shape: {vertex: delta}}, pouch, draw shift, release shift)."""
     objects = next(n for n in fbx(data) if n[0] == "Objects")
@@ -102,8 +134,8 @@ def convert(data):
     for i, last in corners:
         face.append(i)
         if last:
-            for k in range(1, len(face) - 1):
-                indices += [face[0], face[k + 1], face[k]]   # Unity front faces are clockwise
+            for a, b, c in split([vertices[i][0] for i in face]):
+                indices += [face[a], face[c], face[b]]   # Unity front faces are clockwise
             face = []
     shapes, raw_shapes = {}, {}
     for n in geo:

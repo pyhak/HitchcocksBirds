@@ -34,6 +34,18 @@ class Primitive(unittest.TestCase):
         shapes = sum(4 + 14 * len(self.mesh[2][s]) for s in ("Draw", "Release"))
         self.assertEqual((raw[:4], len(raw)), (b"HBK1", 4 + 8 + 36 + 32 * n + 2 * idx + shapes))
 
+    def test_no_triangle_against_its_normals(self):
+        """A concave face split as a fan leaves triangles over the gap in the fork, wound against the face."""
+        v, idx = self.mesh[0], self.mesh[1]
+        wrong = 0
+        for i in range(0, len(idx), 3):
+            a, b, c = (v[k][0] for k in idx[i:i + 3])
+            u, w = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
+            n = (u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0])
+            if sum(n[q] * sum(v[k][1][q] for k in idx[i:i + 3]) for q in range(3)) < 0:
+                wrong += sum(q * q for q in n) ** .5 / 2
+        self.assertLess(wrong, 1e-5)   # 0.1 cm2
+
     def test_pouch_stays_on_the_band(self):
         """The pouch position and offsets come from this model's own vertices."""
         pouch, draw = self.mesh[3], self.mesh[4]
@@ -70,6 +82,20 @@ class Primitive(unittest.TestCase):
     def test_only_the_band_moves(self):
         moving = self.mesh[2]["Draw"]
         self.assertLess(len(moving), len(self.mesh[0]) / 2)
+
+
+class Split(unittest.TestCase):
+    def test_concave_face_keeps_its_area(self):
+        fork = [(0, 0, 0), (3, 0, 0), (3, 4, 0), (2, 4, 0), (2, 1, 0), (1, 1, 0), (1, 4, 0), (0, 4, 0)]
+        for face in (fork, fork[::-1], fork[3:] + fork[:3]):
+            tris = kada.split(face)
+            area = [((face[b][0] - face[a][0]) * (face[c][1] - face[a][1]) - (face[b][1] - face[a][1]) * (face[c][0] - face[a][0])) / 2 for a, b, c in tris]
+            self.assertEqual(len(tris), len(face) - 2)
+            self.assertAlmostEqual(sum(map(abs, area)), 9)
+            self.assertAlmostEqual(abs(sum(area)), 9)
+
+    def test_convex_face_is_a_fan(self):
+        self.assertEqual(kada.split([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]), [(0, 1, 2), (0, 2, 3)])
 
 
 class Hunter(Primitive):

@@ -8,6 +8,7 @@ namespace HitchcocksBirds.Kada
     // Isolated trials only (HB_KADA_TRIAL = path of a small text file, set by tools/trial.sh --kada-trial).
     //   aim=head|body   a fired stone starts towards that collider of the nearest bird; hit test, damage and roll stay real
     //   guest=on        a hit is written to and read from the vanilla damage package and processed twice, as if a guest had sent it
+    //   guest=cheat     the same with 60000 damage
     //   lift=x,y,z      first-person idle offset
     internal static class KadaTrial
     {
@@ -16,6 +17,7 @@ namespace HitchcocksBirds.Kada
         static float next;
         static string aim;
         internal static bool Guest;
+        static bool cheat;
 
         internal static bool On { get { return !string.IsNullOrEmpty(path); } }
 
@@ -28,12 +30,12 @@ namespace HitchcocksBirds.Kada
                 if (!File.Exists(path) || File.GetLastWriteTimeUtc(path) == read) return;
                 read = File.GetLastWriteTimeUtc(path);
                 aim = null;
-                Guest = false;
+                Guest = cheat = false;
                 foreach (var line in File.ReadAllLines(path))
                 {
                     var p = line.Split('=');
                     if (p[0] == "aim") aim = p[1] == "head" ? "E_BP_Head" : p[1] == "body" ? "E_BP_Body" : null;
-                    if (p[0] == "guest") Guest = p[1] == "on";
+                    if (p[0] == "guest") { cheat = p[1] == "cheat"; Guest = cheat || p[1] == "on"; }
                     if (p[0] == "lift")
                     {
                         var v = p[1].Split(',');
@@ -71,7 +73,7 @@ namespace HitchcocksBirds.Kada
             int shooter = world.GetPrimaryPlayerId();
             var source = new DamageSourceEntity(EnumDamageSource.External, EnumDamageTypes.Piercing, shooter, hit.ray.direction, hit.transform.name, hit.hit.pos, Vector2.zero);
             source.AttackingItem = weapon;
-            var response = new DamageResponse { Source = source, Strength = strength, HitBodyPart = source.GetEntityDamageBodyPart(target), Random = .5f };
+            var response = new DamageResponse { Source = source, Strength = cheat ? 60000 : strength, Fatal = cheat, HitBodyPart = source.GetEntityDamageBodyPart(target), Random = .5f };
             var package = Wire(new NetPackageDamageEntity().Setup(target.entityId, response));
             Wire(new NetPackageHbKada().Setup(Core.KadaCue.Bird, hit.hit.pos));
             package.ProcessPackage(world, GameManager.Instance);

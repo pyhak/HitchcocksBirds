@@ -29,8 +29,8 @@ namespace HitchcocksBirds.Kada
             bool bright = ammo == KadaAmmo.Steel;
             ball.localScale = Vector3.one * ((bright ? .02f : .023f) / stone.localScale.x);
             ball.GetComponent<MeshRenderer>().sharedMaterial = bright
-                ? steel ?? (steel = Metal("HB_Steel", new Color(.72f, .75f, .8f), .55f, .8f))
-                : iron ?? (iron = Metal("HB_Iron", new Color(.2f, .19f, .19f), .16f, .35f));
+                ? steel ?? (steel = Metal("HB_Steel", new Color(.24f, .26f, .29f), .5f, .78f))
+                : iron ?? (iron = Metal("HB_Iron", new Color(.05f, .045f, .045f), .1f, .4f));
         }
 
         static Mesh Sphere()
