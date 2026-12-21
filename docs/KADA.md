@@ -8,6 +8,7 @@ A quiet early weapon against birds. Added in alpha.5. Test report: [reports/kada
 - Reload key (R) or switching weapon cancels the draw. No stone is used.
 - Ammo is the ordinary Small Stone. One stone per shot, taken from the bag when the next stone is loaded.
 - Body damage 15 to 25 by draw. Stone speed 14 to 40 m/s, visible drop. 1 block damage. 150 shots, then repair with Wood.
+- The vanilla Archery perk (Agility) applies: +10% damage at level 1 up to +50% at level 5, the same for crosshair recovery and loading the next stone. Block damage grows from 1 to 2 at level 5. Books for bows count too: +10% damage at night (Night Stalker) and 20% less wear (Ranger's Guide). Draw time and the headshot odds below do not change.
 - Every new player starts with one slingshot and 20 Small Stones, next to all vanilla starting items.
 - Recipe from the start, by hand: 5 Wood, 6 Plant Fibers, 2 Scrap Polymers.
 - Existing world: creative menu, or in the console (F1) `giveself hbKada 1 1 true` and `giveself resourceRockSmall 1 20 true`.

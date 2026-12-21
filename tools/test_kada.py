@@ -65,6 +65,14 @@ class Items(unittest.TestCase):
         self.assertTrue(all(v == "" for k, v in self.action("hbKada").items() if k.startswith("Sound_")))
         self.assertNotIn("ranged", prop(self.item["hbKada"], "Tags").split(","))
 
+    @unittest.skipUnless(GAME, "needs GAME_DIR")
+    def test_archery_perk_applies_once(self):
+        tags = set(prop(self.item["hbKada"], "Tags").split(","))
+        perks = {p.get("name"): p for p in ET.parse(GAME / "progression.xml").getroot().iter("perk")}
+        damage = {name: e.get("value") for name, p in perks.items() for e in p.iter("passive_effect")
+                  if e.get("name") == "EntityDamage" and tags & set((e.get("tags") or "").split(","))}
+        self.assertEqual(damage, {"perkArchery": ".1,.5"})
+
     def test_balance(self):
         a = self.action("hbKadaStone")
         self.assertEqual((a["DamageEntity"], a["DamageBlock"]), ("25", "1"))

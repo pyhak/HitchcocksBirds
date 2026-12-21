@@ -13,6 +13,8 @@ Everything in the K1–K8 work order, including the optional stone lure, plus th
 - Model size, item XML and starter items against the installed game XML (`tools/test_kada.py`).
 - Backpack 63 / 45 / 18, largest worn backpack, window cells, death bag, buffs: each patch hits the installed XML exactly (`tools/test_backpack.py`).
 
+- Archery perk: the slingshot carries the vanilla `perkArchery` tag, and exactly one perk raises its damage (`tools/test_kada.py`). Added after the game session, not played.
+
 ## Checked in the game
 
 | Check | Result |

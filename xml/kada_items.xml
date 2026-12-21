@@ -1,6 +1,7 @@
 <!-- The slingshot (hbKada) and its flying stone, merged into Config/items.xml by tools/kada.py. Ammo is the
      vanilla Small Stone itself; hbKadaStone is never an inventory item. No "ranged" tag: it would play the
-     vanilla hit marker, and a lethal headshot must be heard as one crack only. -->
+     vanilla hit marker, and a lethal headshot must be heard as one crack only. "perkArchery" gives the
+     vanilla Archery bonuses; the headshot odds do not depend on it. -->
 <append xpath="/items">
 	<item name="hbKadaStone">
 		<property name="CreativeMode" value="None"/>
@@ -20,7 +21,7 @@
 		</property>
 	</item>
 	<item name="hbKada">
-		<property name="Tags" value="weapon,hbKada"/>
+		<property name="Tags" value="weapon,perkArchery,hbKada"/>
 		<property name="HoldType" value="27"/>
 		<property name="Meshfile" value="@:Other/Items/Weapons/Ranged/Bows/WoodenBow/WoodenBowPrefab.prefab"/>
 		<property name="Material" value="Mwood"/>
