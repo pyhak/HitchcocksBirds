@@ -1,4 +1,12 @@
 Key,File,Type,UsedInMainMenu,NoTranslate,KeepLoaded,english
 hbKada,items,Gun,,,,Slingshot
 hbKadaDesc,items,Gun,,,,"Kada. A quiet slingshot for small stones.\nHold to draw, release to shoot. A full draw takes 1.2 seconds. Press reload to cancel.\nA fully drawn stone to the head can drop a bird at once, best while it sleeps.\nArchery makes it hit harder.\n\nUses Small Stones.\nRepair with Wood."
+hbKadaHunter,items,Gun,,,,Hunter Slingshot
+hbKadaHunterDesc,items,Gun,,,,"A walnut slingshot with double bands. Stronger and faster than the first one, and just as quiet.\nA full draw takes 1 second. Press reload to cancel a draw, or to choose the ammo when not drawing.\nA fully drawn shot to the head can drop a bird at once, best while it sleeps.\nArchery makes it hit harder.\n\nUses Small Stones and Iron Balls.\nRepair with a Repair Kit."
+hbKadaTactical,items,Gun,,,,Tactical Slingshot
+hbKadaTacticalDesc,items,Gun,,,,"A graphite slingshot with a wrist brace. The strongest of the three, and just as quiet.\nA full draw takes 0.8 seconds. Press reload to cancel a draw, or to choose the ammo when not drawing.\nA fully drawn shot to the head can drop a bird at once, best while it sleeps.\nArchery makes it hit harder.\n\nUses Small Stones, Iron Balls and Steel Balls.\nRepair with a Repair Kit."
+hbAmmoIronBall,items,Ammo,,,,Iron Ball
+hbAmmoIronBallDesc,items,Ammo,,,,"Slingshot ammo. 25% more damage than a Small Stone and a slightly flatter flight.\n\nFor the Hunter Slingshot and the Tactical Slingshot."
+hbAmmoSteelBall,items,Ammo,,,,Steel Ball
+hbAmmoSteelBallDesc,items,Ammo,,,,"Slingshot ammo. 50% more damage than a Small Stone, a flatter flight and less stopped by armor.\n\nFor the Tactical Slingshot only."
 hbKadaStone,items,Gun,,,,Slingshot Stone

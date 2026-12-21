@@ -11,7 +11,6 @@ namespace HitchcocksBirds.Kada
         readonly int draw, release;
         float charge, elapsed = -1;
         public float Charge { get { return charge; } }
-        public const float FullDrawSeconds = 1.2f;
         public KadaPose(GameObject model)
         {
             skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);

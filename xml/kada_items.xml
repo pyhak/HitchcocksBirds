@@ -1,7 +1,8 @@
-<!-- The slingshot (hbKada) and its flying stone, merged into Config/items.xml by tools/kada.py. Ammo is the
-     vanilla Small Stone itself; hbKadaStone is never an inventory item. No "ranged" tag: it would play the
-     vanilla hit marker, and a lethal headshot must be heard as one crack only. "perkArchery" gives the
-     vanilla Archery bonuses; the headshot odds do not depend on it. -->
+<!-- The slingshots, their metal balls and the flying stone, merged into Config/items.xml by tools/kada.py. The free
+     ammo is the vanilla Small Stone itself; hbKadaStone is the projectile of every ball and never an inventory item.
+     Draw time, damage, speed and ball multipliers live in src/Core/KadaTypes.cs; Magazine_items must keep its order.
+     No "ranged" tag: it would play the vanilla hit marker, and a lethal headshot must be heard as one crack only.
+     "perkArchery" gives the vanilla Archery bonuses; the headshot odds do not depend on it. -->
 <append xpath="/items">
 	<item name="hbKadaStone">
 		<property name="CreativeMode" value="None"/>
@@ -73,6 +74,156 @@
 			<passive_effect name="SpreadMultiplierRunning" operation="base_set" value="2.2"/>
 			<passive_effect name="IncrementalSpreadMultiplier" operation="base_set" value="1.5"/>
 			<passive_effect name="WeaponHandling" operation="base_set" value=".9"/>
+		</effect_group>
+	</item>
+	<item name="hbKadaHunter">
+		<property name="Tags" value="weapon,perkArchery,hbKada"/>
+		<property name="HoldType" value="27"/>
+		<property name="Meshfile" value="@:Other/Items/Weapons/Ranged/Bows/WoodenBow/WoodenBowPrefab.prefab"/>
+		<property name="Material" value="MBowCrossbowParts"/>
+		<property name="UnlockedBy" value="craftingBows"/>
+		<property name="CustomIcon" value="hbKadaHunter"/>
+		<property name="DescriptionKey" value="hbKadaHunterDesc"/>
+		<property name="Stacknumber" value="1"/>
+		<property name="RepairTools" value="resourceRepairKit"/>
+		<property name="DegradationBreaksAfter" value="false"/>
+		<property name="ShowQuality" value="true"/>
+		<property name="EconomicValue" value="500"/>
+		<property name="EconomicBundleSize" value="1"/>
+		<property name="SellableToTrader" value="false"/>
+		<property name="CrosshairOnAim" value="true"/>
+		<property name="CrosshairUpAfterShot" value="false"/>
+		<property name="SoundJammed" value="ItemNeedsRepair"/>
+		<property name="SoundDestroy" value="wooddestroy1"/>
+		<property name="SoundUnholster" value="weapon_unholster"/>
+		<property name="SoundHolster" value="weapon_holster"/>
+		<property name="SoundPickup" value="bow_wooden_grab"/>
+		<property name="SoundPlace" value="bow_wooden_place"/>
+		<property name="Group" value="Ammo/Weapons,Ranged Weapons"/>
+		<property class="Action0">
+			<property name="Class" value="HitchcocksBirds.Kada.HbKada, HitchcocksBirds"/>
+			<property name="Hitmask_override" value="Arrow"/>
+			<property name="Delay" value=".5"/>
+			<property name="Magazine_size" value="1"/>
+			<property name="Magazine_items" value="resourceRockSmall,hbAmmoIronBall"/>
+			<property name="Sound_start" value=""/>
+			<property name="Sound_repeat" value=""/>
+			<property name="Sound_end" value=""/>
+			<property name="Sound_empty" value=""/>
+			<property name="Sound_reload" value=""/>
+		</property>
+		<property class="Action1">
+			<property name="Class" value="Zoom"/>
+			<property name="Zoom_max_out" value="55"/>
+			<property name="Zoom_max_in" value="55"/>
+		</property>
+		<effect_group name="hbKadaHunter" tiered="false">
+			<passive_effect name="DegradationMax" operation="base_set" value="350"/>
+			<passive_effect name="DegradationPerUse" operation="base_set" value="1"/>
+			<passive_effect name="MagazineSize" operation="base_set" value="1"/>
+			<passive_effect name="BurstRoundCount" operation="base_set" value="1"/>
+			<passive_effect name="SpreadDegreesVertical" operation="base_set" value="2"/>
+			<passive_effect name="SpreadDegreesHorizontal" operation="base_set" value="2"/>
+			<passive_effect name="SpreadMultiplierAiming" operation="base_set" value=".1"/>
+			<passive_effect name="SpreadMultiplierCrouching" operation="base_set" value=".8"/>
+			<passive_effect name="SpreadMultiplierWalking" operation="base_set" value="1.5"/>
+			<passive_effect name="SpreadMultiplierRunning" operation="base_set" value="2.2"/>
+			<passive_effect name="IncrementalSpreadMultiplier" operation="base_set" value="1.5"/>
+			<passive_effect name="WeaponHandling" operation="base_set" value=".9"/>
+		</effect_group>
+	</item>
+	<item name="hbKadaTactical">
+		<property name="Tags" value="weapon,perkArchery,hbKada"/>
+		<property name="HoldType" value="27"/>
+		<property name="Meshfile" value="@:Other/Items/Weapons/Ranged/Bows/WoodenBow/WoodenBowPrefab.prefab"/>
+		<property name="Material" value="MBowCrossbowParts"/>
+		<property name="UnlockedBy" value="craftingBows"/>
+		<property name="CustomIcon" value="hbKadaTactical"/>
+		<property name="DescriptionKey" value="hbKadaTacticalDesc"/>
+		<property name="Stacknumber" value="1"/>
+		<property name="RepairTools" value="resourceRepairKit"/>
+		<property name="DegradationBreaksAfter" value="false"/>
+		<property name="ShowQuality" value="true"/>
+		<property name="EconomicValue" value="1500"/>
+		<property name="EconomicBundleSize" value="1"/>
+		<property name="SellableToTrader" value="false"/>
+		<property name="CrosshairOnAim" value="true"/>
+		<property name="CrosshairUpAfterShot" value="false"/>
+		<property name="SoundJammed" value="ItemNeedsRepair"/>
+		<property name="SoundDestroy" value="wooddestroy1"/>
+		<property name="SoundUnholster" value="weapon_unholster"/>
+		<property name="SoundHolster" value="weapon_holster"/>
+		<property name="SoundPickup" value="bow_wooden_grab"/>
+		<property name="SoundPlace" value="bow_wooden_place"/>
+		<property name="Group" value="Ammo/Weapons,Ranged Weapons"/>
+		<property class="Action0">
+			<property name="Class" value="HitchcocksBirds.Kada.HbKada, HitchcocksBirds"/>
+			<property name="Hitmask_override" value="Arrow"/>
+			<property name="Delay" value=".5"/>
+			<property name="Magazine_size" value="1"/>
+			<property name="Magazine_items" value="resourceRockSmall,hbAmmoIronBall,hbAmmoSteelBall"/>
+			<property name="Sound_start" value=""/>
+			<property name="Sound_repeat" value=""/>
+			<property name="Sound_end" value=""/>
+			<property name="Sound_empty" value=""/>
+			<property name="Sound_reload" value=""/>
+		</property>
+		<property class="Action1">
+			<property name="Class" value="Zoom"/>
+			<property name="Zoom_max_out" value="55"/>
+			<property name="Zoom_max_in" value="55"/>
+		</property>
+		<effect_group name="hbKadaTactical" tiered="false">
+			<passive_effect name="DegradationMax" operation="base_set" value="600"/>
+			<passive_effect name="DegradationPerUse" operation="base_set" value="1"/>
+			<passive_effect name="MagazineSize" operation="base_set" value="1"/>
+			<passive_effect name="BurstRoundCount" operation="base_set" value="1"/>
+			<passive_effect name="SpreadDegreesVertical" operation="base_set" value="2"/>
+			<passive_effect name="SpreadDegreesHorizontal" operation="base_set" value="2"/>
+			<passive_effect name="SpreadMultiplierAiming" operation="base_set" value=".1"/>
+			<passive_effect name="SpreadMultiplierCrouching" operation="base_set" value=".8"/>
+			<passive_effect name="SpreadMultiplierWalking" operation="base_set" value="1.5"/>
+			<passive_effect name="SpreadMultiplierRunning" operation="base_set" value="2.2"/>
+			<passive_effect name="IncrementalSpreadMultiplier" operation="base_set" value="1.5"/>
+			<passive_effect name="WeaponHandling" operation="base_set" value=".9"/>
+		</effect_group>
+	</item>
+	<item name="hbAmmoIronBall">
+		<property name="Tags" value="ammo,perkArchery,hbKadaAmmo"/>
+		<property name="Meshfile" value="@:Other/Items/Crafting/rock_smallPrefab.prefab"/>
+		<property name="HoldType" value="45"/>
+		<property name="HandMeshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+		<property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+		<property name="Material" value="Mmetal"/>
+		<property name="Weight" value="1"/>
+		<property name="CustomIcon" value="hbAmmoIronBall"/>
+		<property name="DescriptionKey" value="hbAmmoIronBallDesc"/>
+		<property name="Stacknumber" value="150"/>
+		<property name="EconomicValue" value="10"/>
+		<property name="EconomicBundleSize" value="5"/>
+		<property name="SellableToTrader" value="false"/>
+		<property name="Group" value="Ammo/Weapons,Ammo,Ranged Weapons"/>
+	</item>
+	<item name="hbAmmoSteelBall">
+		<property name="Tags" value="ammo,perkArchery,hbKadaAmmo"/>
+		<property name="Meshfile" value="@:Other/Items/Crafting/rock_smallPrefab.prefab"/>
+		<property name="HoldType" value="45"/>
+		<property name="HandMeshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+		<property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+		<property name="Material" value="Mmetal"/>
+		<property name="Weight" value="1"/>
+		<property name="CustomIcon" value="hbAmmoSteelBall"/>
+		<property name="DescriptionKey" value="hbAmmoSteelBallDesc"/>
+		<property name="Stacknumber" value="150"/>
+		<property name="EconomicValue" value="25"/>
+		<property name="EconomicBundleSize" value="5"/>
+		<property name="SellableToTrader" value="false"/>
+		<property name="UnlockedBy" value="craftingBows"/>
+		<property name="Group" value="Ammo/Weapons,Ammo,Ranged Weapons"/>
+		<!-- Ammo effects apply to the slingshot that has this ball selected, as with the steel arrow. -->
+		<effect_group name="hbAmmoSteelBall" tiered="false">
+			<passive_effect name="TargetArmor" operation="perc_add" value="-.5"/>
+			<display_value name="dTargetArmor" value="-.5"/>
 		</effect_group>
 	</item>
 </append>

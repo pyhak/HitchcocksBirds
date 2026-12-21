@@ -6,13 +6,13 @@ namespace HitchcocksBirds.Core
     internal enum KadaMessage { None, Draw, Fire }
 
     // The int userData of the vanilla item action effects package carries the kada's draw and fire events:
-    // bits 0-11 held time in 10 ms, 12-27 shot number, 28-29 message.
+    // bits 0-11 held time in 10 ms, 12-27 shot number, 28-29 message, 30-31 ammo index.
     internal static class KadaWire
     {
-        internal static int Encode(KadaMessage kind, float heldSeconds, int shot)
+        internal static int Encode(KadaMessage kind, float heldSeconds, int shot, int ammo = 0)
         {
             int held = heldSeconds > 0 ? (int)Math.Min(4095f, heldSeconds * 100f + .01f) : 0;
-            return (int)kind << 28 | (shot & 0xffff) << 12 | held;
+            return (ammo & 3) << 30 | (int)kind << 28 | (shot & 0xffff) << 12 | held;
         }
 
         internal static KadaMessage Kind(int data)
@@ -23,18 +23,20 @@ namespace HitchcocksBirds.Core
 
         internal static float Held(int data) { return (data & 4095) / 100f; }
         internal static int Shot(int data) { return data >> 12 & 0xffff; }
+        internal static int Ammo(int data) { return data >> 30 & 3; }
     }
 
     internal static class KadaRules
     {
-        internal static float Strain(float heldSeconds)
+        // Host only: the most a guest's hit can honestly do. damage = weapon, ball and draw as the host saw them;
+        // bonus = the shooter's perks and buffs as the host computes them (1 = none). The host may miss a book or
+        // a candy (1.2) and the sneak attack condition (3 at rank 5). A head hit: head multiplier, times 2 at
+        // the highest attribute. server = difficulty and server settings.
+        internal static int Ceiling(float damage, float bonus, bool crouching, bool head, float headMultiplier, float server)
         {
-            return heldSeconds <= 0 ? 0 : Math.Min(1f, heldSeconds / KadaShot.FullDrawSeconds);
+            float most = damage * (Math.Max(1f, bonus) + 1.2f + (crouching ? 3 : 0)) * (head ? 2 * Math.Max(1f, headMultiplier) : 1) * Math.Max(0f, server);
+            return (int)Math.Min(60000f, most) + 1;
         }
-
-        // Full draw: the item's EntityDamage (25). No draw: 60 % (15).
-        internal static float DamageScale(float strain) { return .6f + .4f * strain; }
-        internal static float SpeedScale(float strain) { return .35f + .65f * strain; }
 
         // K6: how far a stone landing on this surface attracts birds (metres).
         internal static float LureRadius(string surface)
@@ -49,13 +51,21 @@ namespace HitchcocksBirds.Core
         }
     }
 
-    // Host only: one KadaShot per stone the host saw leave a kada. A hit names its shot, so a missed stone
+    internal sealed class KadaFired
+    {
+        internal KadaShot Shot;
+        internal KadaType Type;
+        internal int Ammo;
+        internal float Held;
+        internal float Damage { get { return Type.Damage(Ammo, Type.Strain(Held)); } }
+    }
+
+    // Host only: one KadaFired per stone the host saw leave a slingshot. A hit names its shot, so a missed stone
     // never lends its full draw to a later one, and a repeated hit of the same stone is recognised.
     internal sealed class KadaLedger
     {
         internal const double Life = 10;
-        internal const float Jitter = .35f;   // draw and fire packages may arrive unevenly
-        sealed class Entry { internal KadaShot Shot; internal double Until; internal bool Used; }
+        sealed class Entry { internal KadaFired Fired; internal double Until; internal bool Used; }
 
         readonly Dictionary<int, double> draws = new Dictionary<int, double>();
         readonly Dictionary<long, Entry> shots = new Dictionary<long, Entry>();
@@ -67,21 +77,32 @@ namespace HitchcocksBirds.Core
         internal void Draw(int shooter, double now) { draws[shooter] = now; }
         internal void Cancel(int shooter) { draws.Remove(shooter); }
 
-        // The claimed draw time counts only as far as the host itself saw the draw begin. Returns the accepted time.
-        internal float Fire(int shooter, int shot, float claimed, double now)
+        // The claimed draw time counts only as far as the host itself saw the draw begin, and the claimed ball only
+        // as far as the slingshot can load it and the shooter has it selected (selected: the host's view).
+        internal KadaFired Fire(int shooter, int shot, KadaType type, int ammo, int selected, float claimed, double now)
         {
             Expire(now);
             double began;
             float seen = draws.TryGetValue(shooter, out began) ? (float)(now - began) : 0;
             draws.Remove(shooter);
-            float held = Math.Min(claimed, seen + Jitter);
+            float held = Math.Min(claimed, seen + type.Jitter);
             var key = Key(shooter, shot);
-            if (!shots.ContainsKey(key)) shots[key] = new Entry { Shot = new KadaShot(held), Until = now + Life };
-            return held;
+            Entry e;
+            if (shots.TryGetValue(key, out e)) return e.Fired;
+            var fired = new KadaFired { Shot = new KadaShot(type.IsFull(held)), Type = type, Held = held,
+                Ammo = Math.Min(type.AmmoIndex(ammo), type.AmmoIndex(selected)) };
+            shots[key] = new Entry { Fired = fired, Until = now + Life };
+            return fired;
+        }
+
+        internal KadaFired Find(int shooter, int shot)
+        {
+            Entry e;
+            return shots.TryGetValue(Key(shooter, shot), out e) ? e.Fired : null;
         }
 
         // First hit: the shot. Later hits of the same stone: null with duplicate = true. Unknown stone: null.
-        internal KadaShot Take(int shooter, int shot, double now, out bool duplicate)
+        internal KadaFired Take(int shooter, int shot, double now, out bool duplicate)
         {
             duplicate = false;
             Expire(now);
@@ -89,7 +110,7 @@ namespace HitchcocksBirds.Core
             if (!shots.TryGetValue(Key(shooter, shot), out e)) return null;
             if (e.Used) { duplicate = true; return null; }
             e.Used = true;
-            return e.Shot;
+            return e.Fired;
         }
 
         internal void Forget(int shooter)

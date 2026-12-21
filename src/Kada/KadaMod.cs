@@ -7,7 +7,6 @@ namespace HitchcocksBirds.Kada
 {
     internal static class KadaMod
     {
-        internal const string Item = "hbKada";
         const string Id = "pyhak.hitchcocksbirds.kada";
         static string dir;
 
@@ -39,15 +38,16 @@ namespace HitchcocksBirds.Kada
         static bool Load(ItemActionLauncher __instance, ItemActionData __0, Vector3 __1, ref Transform __result)
         {
             if (!(__instance is ItemActionHbKada)) return true;
-            __instance.LastProjectileType = ItemClass.GetItem(__instance.MagazineItemNames[0]);
+            __instance.LastProjectileType = ItemClass.GetItem(__instance.MagazineItemNames[__0.invData.itemValue.SelectedAmmoTypeIndex]);
             __result = KadaStone.Create((ItemActionLauncher.ItemActionDataLauncher)__0, __1);
             return false;
         }
 
         static void Model(ItemClass __instance, GameObject __0, bool __result)
         {
-            if (!__result || GameManager.IsDedicatedServer || __instance.Name != Item) return;
-            try { if (KadaModel.Load()) KadaView.Build(__0); }
+            var type = __result && !GameManager.IsDedicatedServer ? Core.KadaType.Of(__instance.Name) : null;
+            if (type == null) return;
+            try { KadaView.Build(__0, type); }
             catch (Exception e) { Log.Error("[HB.KADA] model " + e); }
         }
     }

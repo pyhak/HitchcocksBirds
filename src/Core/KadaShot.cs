@@ -2,18 +2,15 @@ namespace HitchcocksBirds.Core
 {
     internal enum KadaCue { None, Bird, PrivateCrack }
 
-    // One instance per server-confirmed hbKada stone. Never construct from client hit claims.
+    // One instance per server-confirmed slingshot ball. Never construct from client hit claims.
     // Preserve the normal damage pipeline, attribution, quest credit and loot on every hit.
     internal sealed class KadaShot
     {
-        internal const float FullDrawSeconds = 1.2f;
         readonly bool full;
         bool resolved, birdHit, head, notified;
 
-        internal KadaShot(float heldSeconds)
-        {
-            full = heldSeconds >= FullDrawSeconds && !float.IsInfinity(heldSeconds);
-        }
+        // fullDraw: drawn for the whole draw time of the slingshot that fired it (KadaType.IsFull).
+        internal KadaShot(bool fullDraw) { full = fullDraw; }
 
         static bool KnownBird(string bird)
         {

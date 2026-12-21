@@ -1,10 +1,32 @@
-<!-- The slingshot can be made from the start: no workbench, book or perk. -->
+<!-- The primitive slingshot can be made from the start: no workbench, book or perk. Hunter, Tactical and the steel
+     ball are unlocked by the vanilla bow magazines (xml/progression.xml). -->
 <configs>
 	<append xpath="/recipes">
 		<recipe name="hbKada" count="1" craft_time="10">
 			<ingredient name="resourceWood" count="5"/>
 			<ingredient name="resourceYuccaFibers" count="6"/>
 			<ingredient name="resourceScrapPolymers" count="2"/>
+		</recipe>
+		<recipe name="hbKadaHunter" count="1" craft_time="30" craft_area="workbench" tags="learnable,perkArchery,workbenchCrafting">
+			<ingredient name="resourceWood" count="10"/>
+			<ingredient name="resourceLeather" count="4"/>
+			<ingredient name="resourceForgedIron" count="5"/>
+			<ingredient name="resourceScrapPolymers" count="10"/>
+			<ingredient name="resourceMechanicalParts" count="3"/>
+		</recipe>
+		<recipe name="hbKadaTactical" count="1" craft_time="60" craft_area="workbench" tags="learnable,perkArchery,workbenchCrafting">
+			<ingredient name="resourceForgedSteel" count="8"/>
+			<ingredient name="resourceMechanicalParts" count="8"/>
+			<ingredient name="resourceSpring" count="6"/>
+			<ingredient name="resourceScrapPolymers" count="20"/>
+			<ingredient name="resourceLeather" count="8"/>
+		</recipe>
+		<!-- As much metal per ball as a vanilla arrowhead: 2 iron, 5 steel. -->
+		<recipe name="hbAmmoIronBall" count="10" craft_time="14" tags="packMuleCrafting">
+			<ingredient name="resourceForgedIron" count="2"/>
+		</recipe>
+		<recipe name="hbAmmoSteelBall" count="8" craft_time="19" craft_area="workbench" tags="learnable,workbenchCrafting">
+			<ingredient name="resourceForgedSteel" count="2"/>
 		</recipe>
 	</append>
 </configs>

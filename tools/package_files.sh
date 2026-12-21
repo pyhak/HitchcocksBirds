@@ -12,6 +12,7 @@ Config/entityclasses.xml
 Config/gameevents.xml
 Config/items.xml
 Config/loot.xml
+Config/progression.xml
 Config/recipes.xml
 HitchcocksBirds.cfg
 HitchcocksBirds.dll
@@ -24,6 +25,10 @@ Kada/HB_Flight.wav
 Kada/HB_KRRK.wav
 Kada/HB_Kada.mesh
 Kada/HB_Kada.png
+Kada/HB_KadaHunter.mesh
+Kada/HB_KadaHunter.png
+Kada/HB_KadaTactical.mesh
+Kada/HB_KadaTactical.png
 Kada/HB_Metal_1.wav
 Kada/HB_Metal_2.wav
 Kada/HB_Metal_3.wav
@@ -36,7 +41,11 @@ Textures
 Textures/HitchcocksBirds-menu.png
 UIAtlases
 UIAtlases/ItemIconAtlas
+UIAtlases/ItemIconAtlas/hbAmmoIronBall.png
+UIAtlases/ItemIconAtlas/hbAmmoSteelBall.png
 UIAtlases/ItemIconAtlas/hbKada.png
+UIAtlases/ItemIconAtlas/hbKadaHunter.png
+UIAtlases/ItemIconAtlas/hbKadaTactical.png
 profiles
 profiles/all-birds-test.cfg
 profiles/conservative.cfg

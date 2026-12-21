@@ -1,7 +1,7 @@
 """kada.py GAME_CONFIG_DIR PACKAGE_DIR : the slingshot's package files.
 
 Merges xml/kada_items.xml and the starter items into the generated Config/items.xml and Config/entityclasses.xml,
-converts the approved FBX into Kada/HB_Kada.mesh (read by src/Kada/KadaModel.cs) and copies texture, sounds, icon.
+converts each approved FBX into Kada/<model>.mesh (read by src/Kada/KadaModel.cs) and copies textures, sounds, icons.
 """
 import shutil
 import struct
@@ -14,6 +14,9 @@ ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "art/Kada"
 sys.path.insert(0, str(ART / "Integration"))
 import starter  # noqa: E402
+
+MODELS = {"HB_Kada": "Assets/HBKada", "HB_KadaHunter": "Tiers/Hunter", "HB_KadaTactical": "Tiers/Tactical"}
+ICONS = ("hbKada", "hbKadaHunter", "hbKadaTactical", "hbAmmoIronBall", "hbAmmoSteelBall")
 
 
 def fbx(data):
@@ -148,17 +151,19 @@ def main(game, out):
     merge(out / "Config/items.xml", [items])
     merge(out / "Config/entityclasses.xml", list(starter.generate(classes, ET.parse(game / "items.xml").getroot(), items)))
     merge(out / "Config/entityclasses.xml", list(ET.parse(ROOT / "xml/backpack.xml").getroot()))
-    shutil.copyfile(ROOT / "xml/recipes.xml", out / "Config/recipes.xml")
-    shutil.copyfile(ROOT / "xml/Localization.csv", out / "Config/Localization.csv")
+    for name in ("recipes.xml", "progression.xml", "Localization.csv"):
+        shutil.copyfile(ROOT / "xml" / name, out / "Config" / name)
     kada = out / "Kada"
     kada.mkdir()
-    write_mesh(kada / "HB_Kada.mesh", convert((ART / "Assets/HBKada/HB_Kada.fbx").read_bytes()))
-    shutil.copyfile(ART / "Assets/HBKada/HB_Kada_BaseColor.png", kada / "HB_Kada.png")
+    for name, source in MODELS.items():
+        write_mesh(kada / (name + ".mesh"), convert((ART / source / "HB_Kada.fbx").read_bytes()))
+        shutil.copyfile(ART / source / "HB_Kada_BaseColor.png", kada / (name + ".png"))
     for wav in sorted((ART / "Assets/HBKada/Audio").glob("*.wav")):
         shutil.copyfile(wav, kada / wav.name)
     icons = out / "UIAtlases/ItemIconAtlas"
     icons.mkdir(parents=True)
-    shutil.copyfile(ART / "Integration/ItemIcons/hbKada-160.png", icons / "hbKada.png")
+    for name in ICONS:
+        shutil.copyfile(ART / f"Integration/ItemIcons/{name}-160.png", icons / (name + ".png"))
 
 
 if __name__ == "__main__":

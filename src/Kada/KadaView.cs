@@ -1,3 +1,4 @@
+using HitchcocksBirds.Core;
 using UnityEngine;
 
 namespace HitchcocksBirds.Kada
@@ -7,6 +8,9 @@ namespace HitchcocksBirds.Kada
     public class KadaView : MonoBehaviour
     {
         KadaPose pose;
+        KadaType type;
+        KadaModel model;
+        int draw, release;
         Transform pouch;
         AudioSource sound;
         SkinnedMeshRenderer skin;
@@ -18,9 +22,10 @@ namespace HitchcocksBirds.Kada
             return m != null ? m.GetComponentInChildren<KadaView>(true) : null;
         }
 
-        internal static void Build(GameObject item)
+        internal static void Build(GameObject item, KadaType type)
         {
             if (item.GetComponentInChildren<KadaView>(true) != null) return;
+            var model = KadaModel.Of(type);
             foreach (var g in item.GetComponentsInChildren<LODGroup>(true)) { g.enabled = false; Destroy(g); }
             foreach (var r in item.GetComponentsInChildren<Renderer>(true)) { r.enabled = false; Destroy(r); }
             var old = item.transform.FindInChilds("ProjectileJoint");
@@ -32,14 +37,18 @@ namespace HitchcocksBirds.Kada
             go.layer = item.layer;
             go.transform.SetParent(item.transform, false);
             var skin = go.AddComponent<SkinnedMeshRenderer>();
-            skin.sharedMesh = KadaModel.Mesh;
-            skin.sharedMaterial = KadaModel.Material;
-            skin.localBounds = KadaModel.Bounds;
+            skin.sharedMesh = model.Mesh;
+            skin.sharedMaterial = model.Material;
+            skin.localBounds = model.Bounds;
             skin.updateWhenOffscreen = false;
             var joint = new GameObject("ProjectileJoint").transform;
             joint.gameObject.layer = item.layer;
             joint.SetParent(go.transform, false);
             var v = go.AddComponent<KadaView>();
+            v.type = type;
+            v.model = model;
+            v.draw = KadaPose.Find(model.Mesh, "Draw");
+            v.release = KadaPose.Find(model.Mesh, "Release");
             v.skin = skin;
             v.pouch = joint;
             v.pose = new KadaPose(go);
@@ -81,7 +90,7 @@ namespace HitchcocksBirds.Kada
         void LateUpdate()
         {
             if (pose == null) return;
-            if (held >= 0) { held += Time.deltaTime; pose.SetDraw(held / KadaPose.FullDrawSeconds); }
+            if (held >= 0) { held += Time.deltaTime; pose.SetDraw(type.Strain(held)); }
             else pose.Tick(Time.deltaTime);
             Follow();
             Raise();
@@ -111,10 +120,8 @@ namespace HitchcocksBirds.Kada
         // The loaded stone sits in the pouch, which moves by blend shape only.
         void Follow()
         {
-            var m = KadaModel.Mesh;
-            pouch.localPosition = KadaModel.Pouch
-                + KadaModel.DrawShift * (skin.GetBlendShapeWeight(KadaPose.Find(m, "Draw")) / 100f)
-                + KadaModel.ReleaseShift * (skin.GetBlendShapeWeight(KadaPose.Find(m, "Release")) / 100f);
+            pouch.localPosition = model.Pouch + model.DrawShift * (skin.GetBlendShapeWeight(draw) / 100f)
+                + model.ReleaseShift * (skin.GetBlendShapeWeight(release) / 100f);
         }
     }
 }

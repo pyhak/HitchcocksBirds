@@ -3,12 +3,12 @@ using UnityEngine;
 
 namespace HitchcocksBirds.Kada
 {
-    // The flying stone. Every peer simulates it (vanilla projectile); only the shooter's own client applies damage.
+    // The flying stone or ball. Every peer simulates it (vanilla projectile); only the shooter's own client applies damage.
     // Vanilla impact sounds and their AI noise are off: blocks are heard locally, bird hits by the host's cue.
     public class KadaStone : ProjectileMoveScript
     {
         internal const string Item = "hbKadaStone", ShotKey = "hbShot";
-        float strain;
+        float scale;
 
         internal static Transform Create(ItemActionLauncher.ItemActionDataLauncher data, Vector3 offset)
         {
@@ -34,14 +34,18 @@ namespace HitchcocksBirds.Kada
             s.ProjectileOwnerID = holder.entityId;
             s.actionData = data;
             s.assetHandle = handle;
+            var action = data.invData.item.Actions[0] as ItemActionHbKada;
+            if (action != null) KadaBall.Dress(t, action.Kada.Ammo[action.Kada.AmmoIndex(s.itemValueLauncher.SelectedAmmoTypeIndex)]);
             t.gameObject.SetActive(true);
             return t;
         }
 
-        internal void Launched(float drawn, int shot)
+        internal void Launched(KadaType type, int ammo, float drawn, int shot)
         {
-            strain = drawn;
-            velocity *= KadaRules.SpeedScale(drawn);
+            KadaBall.Dress(transform, type.Ammo[ammo]);   // a peer may not have seen the last ammo change
+            scale = type.DamageScale(ammo, drawn);
+            velocity *= type.SpeedScale(drawn);
+            gravity *= type.Ammo[ammo].Gravity;
             velocity = KadaTrial.Aim(isOnIdealPos ? previousPosition : idealPosition, velocity, gravity);
             // The shot number travels to the host inside the vanilla damage package.
             itemValueLauncher = itemValueLauncher.Clone();
@@ -100,7 +104,7 @@ namespace HitchcocksBirds.Kada
         {
             shooter.MinEventContext.Other = target;
             float block = itemActionProjectile.GetDamageBlock(itemValueLauncher, ItemActionAttack.GetBlockHit(world, hit), shooter);
-            float entity = itemActionProjectile.GetDamageEntity(itemValueLauncher, shooter) * KadaRules.DamageScale(strain) * ItemActionAttack.RangedDamagePercent;
+            float entity = itemActionProjectile.GetDamageEntity(itemValueLauncher, shooter) * scale * ItemActionAttack.RangedDamagePercent;
             if (KadaTrial.Guest && target) { KadaTrial.GuestHit(world, target, hit, itemValueLauncher, (int)entity); return; }
             // Flags: 1 = refresh the toolbelt, 8 = no vanilla impact particle and sound. No dismember chance:
             // it would kill on a head hit outside the kada's own odds.

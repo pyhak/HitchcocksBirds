@@ -34,11 +34,33 @@ namespace HitchcocksBirds.Kada
         internal static void Draw(int shooter) { if (Host) { ledger.Draw(shooter, Time.timeAsDouble); if (KadaTrial.On) Log.Out(Tag + "draw shooter=" + shooter); } }
         internal static void Cancel(int shooter) { if (Host) { ledger.Cancel(shooter); if (KadaTrial.On) Log.Out(Tag + "released or cancelled shooter=" + shooter); } }
 
-        internal static void Fire(int shooter, int shot, float claimed)
+        // type is the slingshot in the shooter's slot as the host sees it, selected that slot's ammo.
+        internal static void Fire(int shooter, int shot, KadaType type, int ammo, int selected, float claimed)
         {
             if (!Host) return;
-            float held = ledger.Fire(shooter, shot, claimed, Time.timeAsDouble);
-            Log.Out(Tag + "fired shooter=" + shooter + " shot=" + shot + " held=" + held.ToString("0.00") + " claimed=" + claimed.ToString("0.00"));
+            var f = ledger.Fire(shooter, shot, type, ammo, selected, claimed, Time.timeAsDouble);
+            Log.Out(Tag + "fired shooter=" + shooter + " shot=" + shot + " kada=" + type.Item + " ammo=" + type.Ammo[f.Ammo].Item + (f.Ammo != ammo ? " refused=" + ammo : "") +
+                " held=" + f.Held.ToString("0.00") + " claimed=" + claimed.ToString("0.00") + " full=" + type.IsFull(f.Held) + " damage=" + f.Damage.ToString("0.0"));
+        }
+
+        // Damage from a guest arrives as a finished number: cut what the shot the host saw could not have done.
+        static void Limit(EntityAlive target, ref DamageResponse r)
+        {
+            KadaType type;
+            int id = ShotOf(r.Source, out type);
+            if (id < 0 || !Host || target.IsDead()) return;
+            var shooter = target.world.GetEntity(r.Source.getEntityId()) as EntityAlive;
+            var fired = ledger.Find(r.Source.getEntityId(), id);
+            float damage = fired != null && fired.Type == type ? fired.Damage : type.Damage(0, 0);
+            var stone = (ItemActionAttack)ItemClass.GetItemClass(KadaStone.Item).Actions[0];
+            float bonus = shooter != null ? stone.GetDamageEntity(ItemClass.GetItem(type.Item), shooter) / KadaType.BaseDamage : 1;
+            int most = KadaRules.Ceiling(damage, bonus, shooter != null && shooter.IsCrouching, (r.HitBodyPart & EnumBodyPartHit.Head) != 0,
+                ItemActionAttack.HeadshotMultiplier, ItemActionAttack.RangedDamagePercent * Math.Max(1f, ItemActionAttack.EntityIncomingDamageModifier));
+            if (KadaTrial.On) Log.Out(Tag + "guest damage=" + r.Strength + " most=" + most + " bonus=" + bonus.ToString("0.00"));
+            if (r.Strength <= most) return;
+            Log.Warning(Tag + "guest damage cut shooter=" + r.Source.getEntityId() + " shot=" + id + " " + r.Strength + "->" + most);
+            r.Strength = most;
+            r.Fatal = most >= target.Health;
         }
 
         static void Removed(int __0) { ledger.Forget(__0); }
@@ -50,24 +72,27 @@ namespace HitchcocksBirds.Kada
             return false;
         }
 
-        static int ShotOf(DamageSource s)
+        static int ShotOf(DamageSource s, out KadaType type)
         {
             int shot;
             var item = s != null ? s.AttackingItem : null;
-            return item != null && item.ItemClass != null && item.ItemClass.Name == KadaMod.Item && item.TryGetMetadata(KadaStone.ShotKey, out shot) ? shot : -1;
+            type = item != null && item.ItemClass != null ? KadaType.Of(item.ItemClass.Name) : null;
+            return type != null && item.TryGetMetadata(KadaStone.ShotKey, out shot) ? shot : -1;
         }
 
         // Returns false when this stone already hit something (a repeated damage package).
         static bool Resolve(EntityAlive e, DamageSource source, int strength, out Hit hit)
         {
             hit = null;
-            int id = ShotOf(source);
+            KadaType type;
+            int id = ShotOf(source, out type);
             if (id < 0 || !(e is EntityVulture) || !Host || e.IsDead()) return true;
             bool duplicate;
             int shooter = source.getEntityId();
-            var shot = ledger.Take(shooter, id, Time.timeAsDouble, out duplicate);
+            var fired = ledger.Take(shooter, id, Time.timeAsDouble, out duplicate);
             if (duplicate) { Log.Out(Tag + "duplicate hit ignored shooter=" + shooter + " shot=" + id); return false; }
-            if (shot == null) return true;
+            if (fired == null || fired.Type != type) return true;
+            var shot = fired.Shot;
             string bird = EntityClass.list[e.entityClass].entityClassName;
             // The body part comes from the collider the stone struck; the point must be near the host's bird.
             float reach = 4 + 2 * e.transform.localScale.x;
@@ -121,6 +146,7 @@ namespace HitchcocksBirds.Kada
             __state = null;
             try
             {
+                Limit(__instance, ref __0);
                 if (!Resolve(__instance, __0.Source, __0.Strength, out __state)) return false;
                 if (__state != null && __state.Upgraded)
                 {

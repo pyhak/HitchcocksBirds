@@ -4,7 +4,7 @@ using UnityEngine.Scripting;
 
 namespace HitchcocksBirds.Kada
 {
-    // The slingshot. Drawing, cancelling, loading one stone, ammo use and networking stay vanilla (the bow's
+    // Every slingshot (KadaType has the differences). Drawing, cancelling, loading one stone, ammo use and networking stay vanilla (the bow's
     // Catapult action); this class fixes the draw time, tags the effects packages and drives model and sound.
     [Preserve]
     public class ItemActionHbKada : ItemActionCatapult
@@ -16,6 +16,8 @@ namespace HitchcocksBirds.Kada
         }
 
         static int shots;
+        KadaType type;
+        internal KadaType Kada { get { return type ?? (type = KadaType.Of(item.Name)); } }
 
         public override ItemActionData CreateModifierData(ItemInventoryData _invData, int _indexInEntityOfAction)
         {
@@ -25,14 +27,29 @@ namespace HitchcocksBirds.Kada
         public override void OnModificationsChanged(ItemActionData _data)
         {
             base.OnModificationsChanged(_data);
-            ((Data)_data).m_MaxStrainTime = KadaShot.FullDrawSeconds;
+            ((Data)_data).m_MaxStrainTime = Kada.FullDraw;
         }
 
         // A crafted or starter kada is empty: the first stone also comes from the bag.
         public override int GetInitialMeta(ItemValue _itemValue) { return 0; }
 
-        // One stone type: the reload key cancels the draw instead of opening the ammo wheel.
-        public override bool HasRadial() { return false; }
+        // While drawing, and always with one ammo type, the reload key cancels the draw. Otherwise it opens the
+        // vanilla ammo wheel.
+        public override bool HasRadial()
+        {
+            if (Kada.Ammo.Length < 2) return false;
+            var me = GameManager.Instance.World != null ? GameManager.Instance.World.GetPrimaryPlayer() : null;
+            var d = me != null ? me.inventory.holdingItemData.actionData[0] as Data : null;
+            return d == null || !d.m_bActivated;
+        }
+
+        // A draw begun while the wheel is open must not outlive its ball.
+        public override void SwapAmmoType(EntityAlive _entity, int _ammoItemId = -1)
+        {
+            var d = _entity.inventory.holdingItemData.actionData[0] as Data;
+            if (d != null && d.m_bActivated) CancelAction(d);
+            base.SwapAmmoType(_entity, _ammoItemId);
+        }
 
         public override void StartHolding(ItemActionData _actionData)
         {
@@ -71,7 +88,7 @@ namespace HitchcocksBirds.Kada
         {
             var d = (Data)_actionData;
             d.Shot = ++shots & 0xffff;
-            return KadaWire.Encode(KadaMessage.Fire, Time.time - d.m_ActivateTime, d.Shot);
+            return KadaWire.Encode(KadaMessage.Fire, Time.time - d.m_ActivateTime, d.Shot, d.invData.itemValue.SelectedAmmoTypeIndex);
         }
 
         public override void ItemActionEffects(GameManager _gameManager, ItemActionData _actionData, int _firingState,
@@ -94,9 +111,10 @@ namespace HitchcocksBirds.Kada
             if (d.projectileTs.Count == 0) d.projectileTs.Add(instantiateProjectile(d));
             var t = d.projectileTs[d.projectileTs.Count - 1];
             var stone = t != null ? t.GetComponent<KadaStone>() : null;
-            KadaHost.Fire(shooter, KadaWire.Shot(_userData), held);
+            int ammo = Kada.AmmoIndex(KadaWire.Ammo(_userData));
+            KadaHost.Fire(shooter, KadaWire.Shot(_userData), Kada, ammo, d.invData.itemValue.SelectedAmmoTypeIndex, held);
             base.ItemActionEffects(_gameManager, _actionData, _firingState, _startPos, _direction, _userData);
-            if (stone != null) stone.Launched(KadaRules.Strain(held), KadaWire.Shot(_userData));
+            if (stone != null) stone.Launched(Kada, ammo, Kada.Strain(held), KadaWire.Shot(_userData));
             KadaTrial.Poll();
             if (view != null) view.Fire();
         }
