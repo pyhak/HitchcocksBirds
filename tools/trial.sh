@@ -129,7 +129,8 @@ case ${3:-graphic} in
         display_id=${DISPLAY#:}
         [[ -S /tmp/.X11-unix/X${display_id%%.*} ]]
         launch=()
-        flags=(-screen-fullscreen 0 -screen-width 1280 -screen-height 720)
+        res=${TRIAL_RES:-1280x720}; [[ $res =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]]   # window size, e.g. TRIAL_RES=1024x768
+        flags=(-screen-fullscreen 0 -screen-width "${res%x*}" -screen-height "${res#*x}")
         extra=(--perms 0700 --dir /run/session --setenv XDG_RUNTIME_DIR /run/session
             --dev-bind /dev /dev --ro-bind /sys /sys --ro-bind /tmp/.X11-unix /tmp/.X11-unix
             --ro-bind "$auth" /run/auth --setenv XAUTHORITY /run/auth --setenv DISPLAY "$DISPLAY"
