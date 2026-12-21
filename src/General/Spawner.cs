@@ -182,6 +182,7 @@ namespace HitchcocksBirds.General
                 if (result != Allocation.Kept || state.Bird == null) Persist.MarkDirty();
                 state.Bird = EntityClass.list[chosen].entityClassName;
                 position = Surface(cell);
+                Nature.Yield(world, cell, "poi-slot");   // alpha.4 P4: no shared perch with a nature bird
                 if (result != Allocation.Kept && air == null) Arrive.Prepare(world, slot, cell, ref position);
                 Log.Out(Tag + "replace slot=" + slot + " original=" + selected.entityClassName + " alloc=" +
                         (air == null ? result.ToString() : "Air reason=" + air) + " perch=" + cell + " bird=" + state.Bird);

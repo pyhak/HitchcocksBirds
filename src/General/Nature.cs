@@ -60,6 +60,41 @@ namespace HitchcocksBirds.General
 
         internal static bool Owns(int id) { return birds.ContainsKey(id); }
 
+        // alpha.4 P4: one bird per perch across spawn sources. Nature birds avoid a cell any bird stands in;
+        // a POI slot that allocates a cell a nature bird rests on takes it (the nature bird starts circling
+        // and settles elsewhere later). Both only run when a perch is chosen, not per frame.
+        static int Occupant(Cell cell)
+        {
+            foreach (var p in birds)
+                if (!p.Value.Circling && TreePerches.CellOf(p.Value.Rest).Equals(cell)) return p.Key;
+            return -1;
+        }
+
+        static readonly List<Entity> near = new List<Entity>();
+
+        static bool OtherBirdAt(World w, Cell cell)
+        {
+            near.Clear();
+            w.GetEntitiesInBounds(typeof(EntityVulture), new Bounds(new Vector3(cell.X + .5f, cell.Y + .5f, cell.Z + .5f), Vector3.one * 1.6f), near);
+            bool any = false;
+            foreach (var e in near) if (!e.IsDead() && !birds.ContainsKey(e.entityId)) { any = true; break; }
+            near.Clear();
+            return any;
+        }
+
+        internal static void Yield(World w, Cell cell, string why)
+        {
+            int id = Occupant(cell);
+            if (id < 0) return;
+            var b = w.GetEntity(id) as EntityVulture;
+            if (b == null || b.IsDead()) { birds.Remove(id); return; }
+            // StartCircle moves the bird to its orbit at once: only where no player sees the perch.
+            if (Spawner.Visible(w, cell)) { Log.Out(Tag + "yield skipped id=" + id + " at=" + cell + " reason=visible"); return; }
+            var n = birds[id];
+            Log.Out(Tag + "yield id=" + id + " at=" + cell + " reason=" + why);
+            StartCircle(b, new Vector3(b.position.x, w.GetHeight(cell.X, cell.Z), b.position.z), "yield", n.Kind == NatureKind.Circle ? NatureKind.Post : n.Kind);
+        }
+
         internal static bool IsAmbient(EntityVulture b)
         {
             Bird state;
@@ -204,10 +239,7 @@ namespace HitchcocksBirds.General
                 if (avoid.HasValue && avoid.Value.Equals(cell)) continue;
                 if (!FlightPath.Flyable(voxels, cell)) { Rejects[4]++; continue; }
                 if (Spawner.Visible(w, cell)) { Rejects[5]++; continue; }
-                bool taken = false;
-                foreach (var other in birds.Values)
-                    if (!other.Circling && TreePerches.CellOf(other.Rest).Equals(cell)) { taken = true; break; }
-                if (taken) continue;
+                if (Occupant(cell) >= 0 || OtherBirdAt(w, cell)) continue;
                 at = Spawner.Surface(cell);
                 if (NaturePolicy.UtilityPole(name) && !PostUnder(w, at)) continue;
                 return true;
@@ -348,6 +380,7 @@ namespace HitchcocksBirds.General
             var voxels = new WorldVoxels(w);
             var to = TreePerches.CellOf(n.Rest);
             if (!FlightPath.Flyable(voxels, to) || !Supported(w, n)) return true;
+            if (!Arrive.PathBudget()) { n.ReturnAfter = now + 1; return true; }
             var path = FlightPath.Find(voxels, TreePerches.CellOf(b.position), to, 2000);
             if (path == null) return true;
             Arrive.Begin(b, null, path, "nature-return", bird =>
