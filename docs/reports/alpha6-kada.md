@@ -47,4 +47,4 @@ Screenshots for the owner (not in the repository): `build/alpha6-screenshots/`.
 
 ## Package
 
-`build/HitchcocksBirds-0.1.0-alpha.6-coop.zip`, SHA256 `9ac2b5367599022816155b42bc36e819723899a4ad388c3ae050aa64ea36f2e3`. Not released.
+`build/HitchcocksBirds-0.1.0-alpha.6-coop.zip`, SHA256 `9ac2b5367599022816155b42bc36e819723899a4ad388c3ae050aa64ea36f2e3`. Published as pre-release `v0.1.0-alpha.6-coop` at the owner's request.
