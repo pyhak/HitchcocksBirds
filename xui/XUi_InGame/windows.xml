@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Larger backpack: 10 columns in the vanilla window width (10 x 58 = 580 of 584), 14 rows for the maximum of 138 slots.
+     The game hides unused cells and scrolls. The loot window gets rows for the larger death bag (168); container sizes stay. -->
+<configs>
+	<setattribute xpath="/windows/window[@name='windowBackpack']//grid[@name='inventory']" name="cols">10</setattribute>
+	<setattribute xpath="/windows/window[@name='windowBackpack']//grid[@name='inventory']" name="rows">14</setattribute>
+	<setattribute xpath="/windows/window[@name='windowBackpack']//grid[@name='inventory']" name="cell_width">58</setattribute>
+	<setattribute xpath="/windows/window[@name='windowBackpack']//grid[@name='inventory']" name="cell_height">58</setattribute>
+	<setattribute xpath="/windows/window[@name='windowBackpack']//grid[@name='inventory']/item_stack" name="cell_size">58</setattribute>
+	<setattribute xpath="/windows/window[@name='windowLooting']//grid[@name='queue']" name="rows">19</setattribute>
+</configs>

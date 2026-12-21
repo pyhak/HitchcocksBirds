@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Larger backpack (owner request 22.12.2026): 90 slots without a worn backpack.
+     Installed V3.5 values: BagSize 48, CarryCapacity 32 x sandbox factor, MaxBagSize 96 (48 + Large Backpack T6 48).
+     The 42 added slots raise size and carry capacity alike, so the vanilla 16 encumbered slots stay and
+     Pack Mule, pocket mods and worn backpacks add on top unchanged. MaxBagSize 138 = 96 + 42.
+     Merged into the generated Config/entityclasses.xml by tools/kada.py; playerFemale extends playerMale. -->
+<configs>
+	<setattribute xpath="/entity_classes/entity_class[@name='playerMale']/property[@name='MaxBagSize']" name="value">138</setattribute>
+	<setattribute xpath="/entity_classes/entity_class[@name='playerMale']/effect_group/passive_effect[@name='BagSize' and @operation='base_set']" name="value">90</setattribute>
+	<insertAfter xpath="/entity_classes/entity_class[@name='playerMale']/effect_group/passive_effect[@name='CarryCapacity' and @operation='base_set']">
+		<passive_effect name="CarryCapacity" operation="base_add" value="42"/>
+	</insertAfter>
+</configs>

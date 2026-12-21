@@ -60,7 +60,7 @@ class Balance(unittest.TestCase):
         self.assertEqual((honey.get("name"), honey.get("count"), honey.get("force_prob")), ("foodHoney", "1", "true"))
         p = float(honey.get("prob"))
         self.assertAlmostEqual(1 - (1 - p) ** 2, .40, places=3)
-        sets = {s.get("name"): s.text for s in LOOT.findall("setattribute")}
+        sets = {s.get("name"): s.text for s in LOOT.findall("setattribute") if "medicineCabinet" in s.get("xpath")}
         self.assertEqual(sets, {"count": "2", "unique_items": "true"})
         rng = random.Random(1)
         runs = [spawn([("honey", p, True), ("cabinet", 1.0, False)], 2, True, rng) for _ in range(200000)]

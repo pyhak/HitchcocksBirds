@@ -2,9 +2,12 @@
 package_files(){ LC_ALL=C sort <<'LIST'
 Config
 Config/Localization.csv
+Config/XUi_InGame
+Config/XUi_InGame/windows.xml
 Config/XUi_Menu
 Config/XUi_Menu/windows.xml
 Config/biomes.xml
+Config/buffs.xml
 Config/entityclasses.xml
 Config/gameevents.xml
 Config/items.xml

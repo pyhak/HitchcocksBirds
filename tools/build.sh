@@ -32,7 +32,8 @@ install -m644 xui/XUi_Menu/windows.xml "$out/Config/XUi_Menu/"
 # Always heavily overcast sky (biome weather cloud thickness only).
 install -m644 xml/biomes.xml "$out/Config/"
 # alpha.3 balance: honey from stumps/medicine cabinets, antibiotics in bird bags.
-install -m644 xml/gameevents.xml xml/loot.xml "$out/Config/"
+install -m644 xml/gameevents.xml xml/loot.xml xml/buffs.xml "$out/Config/"
+install -Dm644 xui/XUi_InGame/windows.xml "$out/Config/XUi_InGame/windows.xml"
 install -m644 art/HitchcocksBirds-menu.png "$out/Textures/"
 python3 -B tools/gen_classes.py "$GAME_DIR/Data/Config/entityclasses.xml" "$out/Config/entityclasses.xml" \
     "$GAME_DIR/Data/Config/items.xml" "$out/Config/items.xml" >&2

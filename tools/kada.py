@@ -147,6 +147,7 @@ def main(game, out):
     classes = ET.parse(game / "entityclasses.xml").getroot()
     merge(out / "Config/items.xml", [items])
     merge(out / "Config/entityclasses.xml", list(starter.generate(classes, ET.parse(game / "items.xml").getroot(), items)))
+    merge(out / "Config/entityclasses.xml", list(ET.parse(ROOT / "xml/backpack.xml").getroot()))
     shutil.copyfile(ROOT / "xml/recipes.xml", out / "Config/recipes.xml")
     shutil.copyfile(ROOT / "xml/Localization.csv", out / "Config/Localization.csv")
     kada = out / "Kada"
