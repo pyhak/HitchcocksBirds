@@ -83,6 +83,8 @@ namespace HitchcocksBirds.General
             SlotKey? owner = slotted ? slot : (SlotKey?)null;
             double now = Time.timeAsDouble;
             if (raider && !BloodMoon(b.world)) return AfterWave(b, now);
+            // The one-cell approach and window transit are only safe for normal birds.
+            if (raider && Tiers.IsGiant(EntityClass.list[b.entityClass].entityClassName)) return true;
             State s;
             if (!states.TryGetValue(b.entityId, out s)) states[b.entityId] = s = new State();
             var target = b.GetAttackTarget() as EntityPlayer;

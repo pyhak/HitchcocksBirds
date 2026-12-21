@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
+using HitchcocksBirds.Core;
 
 namespace HitchcocksBirds.General
 {
@@ -13,6 +14,7 @@ namespace HitchcocksBirds.General
         sealed class PartyStats
         {
             internal int Attempts, Spawned;
+            internal bool GiantCreated;
             internal double NextLog;
         }
 
@@ -60,6 +62,26 @@ namespace HitchcocksBirds.General
             PartyStats s;
             if (!parties.TryGetValue(party, out s)) parties[party] = s = new PartyStats();
             return s;
+        }
+
+        internal static string Select(AIDirectorBloodMoonParty party, string normal)
+        {
+            if (party == null || normal == null) return normal;
+            var world = GameManager.Instance.World;
+            if (world == null || world.IsRemote()) return normal;
+            return Tiers.RaidBird(normal, (int)party.partySpawner.partyLevel, Stats(party).GiantCreated,
+                Tuning.Default, Spawner.IsBird);
+        }
+
+        internal static void Created(AIDirectorBloodMoonParty party, Entity bird)
+        {
+            if (party == null) return;
+            EntityClass ec;
+            if (!EntityClass.list.TryGetValue(bird.entityClass, out ec) || !Tiers.IsGiant(ec.entityClassName)) return;
+            var stats = Stats(party);
+            if (stats.GiantCreated) return; // nested factory overloads
+            stats.GiantCreated = true;
+            Log.Out(Tag + "giant=" + ec.entityClassName + " gs=" + party.partySpawner.partyLevel + " id=" + bird.entityId);
         }
 
         static void Spawned(AIDirectorBloodMoonParty __instance, bool __result)

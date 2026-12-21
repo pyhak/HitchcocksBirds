@@ -12,6 +12,10 @@ namespace HitchcocksBirds.Core
         internal int MaxArrivals = 2;           // birds per POI that arrive by flight
         internal float ArrivalSpeed = 7f;       // m/s
 
+        // One giant replacement per Blood Moon party. Zero disables that variant.
+        internal int TitanStage = 80;
+        internal int BehemothStage = 250;
+
         // E2.3 geometry
         internal int Margin = 3;                // blocks around POI bounds where perches are allowed
         internal int Headroom = 2;              // free cells above a support
@@ -42,6 +46,7 @@ namespace HitchcocksBirds.Core
         {
             if (HoldRadius < 0 || TouchWakeGuard < 0 || NoticeRange < 0) return "radius < 0";
             if (EarlyRadius < 12) return "EarlyRadius < 12";
+            if (TitanStage < 0 || BehemothStage < 0) return "negative giant stage";
             if (MaxArrivals < 0) return "MaxArrivals < 0";
             if (ArrivalSpeed <= 0) return "ArrivalSpeed <= 0";
             if (Margin < 0 || Margin > 16) return "Margin outside 0..16";

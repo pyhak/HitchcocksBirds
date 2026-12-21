@@ -31,6 +31,35 @@ class GenTests(unittest.TestCase):
         finally:
             os.unlink(f.name)
 
+    def test_giants_relative_to_normal_not_radiated(self):
+        with tempfile.TemporaryDirectory() as d:
+            xml = XML.replace('<entity_class name="animalZombieVulture">', """
+                <entity_class name="parent"><property name="SizeScale" value="^size"/>
+                    <property name="size" value=".7"/></entity_class>
+                <entity_class name="animalZombieVulture" extends="parent">""")
+            xml = xml.replace('extends="animalZombieVulture">', 'extends="animalZombieVulture"><property name="SizeScale" value="1.2"/>')
+            src = os.path.join(d, "entities.xml")
+            with open(src, "w") as f:
+                f.write(xml)
+            data = g.load(src)
+            doc = ET.fromstring(g.render(g.archetypes(*data), {}, g.giant_rows(*data)))
+            birds = list(doc.iter("entity_class"))
+            self.assertEqual(len(birds), 5)
+            for c, name, scale, hp in zip(birds[-2:], ("Titan", "Behemoth"), ("2.1", "3.5"), ("600", "1500")):
+                self.assertEqual(c.get("name"), "hbVulture" + name)
+                self.assertEqual(c.get("extends"), "animalZombieVultureRadiated")
+                self.assertEqual(c.find("property[@name='SizeScale']").get("value"), scale)
+                self.assertEqual(c.find(".//passive_effect[@name='HealthMax']").get("value"), hp)
+            for c in birds[:3]:
+                self.assertIsNone(c.find("property[@name='SizeScale']"))
+
+    def test_giant_scale_missing_and_invalid(self):
+        self.assertEqual([x[1] for x in g.giant_rows({}, {})], [3, 5])
+        for bad in ("^missing", "-1", "0", "nan", "inf"):
+            c = ET.fromstring('<entity_class><property name="SizeScale" value="%s"/></entity_class>' % bad)
+            with self.assertRaises(SystemExit):
+                g.giant_rows({"animalZombieVulture": c}, {})
+
     def test_scaled_from_vanilla_ratios(self):
         r = self.rows()
         self.assertEqual(r["hbVultureFeral"], ("animalZombieVulture", 90, 800))          # 30*3, 400*2

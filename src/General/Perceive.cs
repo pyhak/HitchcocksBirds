@@ -38,12 +38,13 @@ namespace HitchcocksBirds.General
             return b != null && b.world != null && !b.world.IsRemote() && Poi.Registry.SlotOf(b.entityId, out slot);
         }
 
-        static float Nearest(EntityAlive b)
+        static float Nearest(EntityAlive b, bool sight = false)
         {
             float best = float.MaxValue;
+            var origin = sight ? b.getHeadPosition() : b.position;
             foreach (var player in b.world.Players.list)
-                if (player != null && !player.IsDead())
-                    best = Mathf.Min(best, Vector3.Distance(player.position, b.position));
+                if (player != null && !player.IsDead() && !player.IsSpectator)
+                    best = Mathf.Min(best, Vector3.Distance(sight ? player.getHeadPosition() : player.position, origin));
             return best;
         }
 
@@ -94,8 +95,9 @@ namespace HitchcocksBirds.General
                 bestD = dist;
             }
             if (best == null) return;
-            Log.Out(Tag + "wake id=" + b.entityId + " reason=sight player=" + best.entityId + " distance=" + bestD.ToString("0.0"));
             b.ConditionalTriggerSleeperWakeUp();
+            if (b.IsSleeping) return;
+            Log.Out(Tag + "wake id=" + b.entityId + " reason=sight player=" + best.entityId + " distance=" + bestD.ToString("0.0"));
             b.SetAttackTarget(best, 1200);
         }
 
@@ -104,8 +106,8 @@ namespace HitchcocksBirds.General
             var b = __instance;
             try
             {
-                if (b.IsDead() || !Ours(b)) return;
-                float d = Nearest(b);
+                if (b.IsDead() || !b.IsSleeping || !Ours(b)) return;
+                float d = Nearest(b, true);
                 if (Perception.Calm(b.IsSleeping, b.GetAttackTarget() != null, d, Tuning.Default))
                 {
                     if (!b.IsSleeperPassive) { b.IsSleeperPassive = true; calmed.Add(b.entityId); }

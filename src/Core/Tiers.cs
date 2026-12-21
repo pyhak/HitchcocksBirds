@@ -13,6 +13,18 @@ namespace HitchcocksBirds.Core
         static readonly string[] Suffix = { "", "Feral", "Radiated", "Charged", "Infernal" };
         static readonly string[] Bird = { BaseBird, "hbVultureFeral", "animalZombieVultureRadiated", "hbVultureCharged", "hbVultureInfernal" };
 
+        internal const string Titan = "hbVultureTitan", Behemoth = "hbVultureBehemoth";
+
+        internal static bool IsGiant(string name) { return name == Titan || name == Behemoth; }
+
+        internal static string RaidBird(string normal, int stage, bool used, Tuning t, System.Func<string, bool> exists)
+        {
+            if (used || normal == null) return normal;
+            if (t.BehemothStage > 0 && stage >= t.BehemothStage && exists(Behemoth)) return Behemoth;
+            if (t.TitanStage > 0 && stage >= t.TitanStage && exists(Titan)) return Titan;
+            return normal;
+        }
+
         internal static Tier Of(string original)
         {
             if (string.IsNullOrEmpty(original)) return Tier.Base;

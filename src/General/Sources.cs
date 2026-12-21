@@ -19,7 +19,8 @@ namespace HitchcocksBirds.General
 
         // E7.1: Blood Moon may be enabled alone; every other route needs `sources`.
         static bool RouteOn(SpawnRoute r) { return r == SpawnRoute.BloodMoon ? Config.Current.UseBloodMoon : Config.Current.UseSources; }
-        [ThreadStatic] static Stack<SpawnRoute> scope;
+        struct RouteFrame { internal SpawnRoute Route; internal AIDirectorBloodMoonParty Party; }
+        [ThreadStatic] static Stack<RouteFrame> scope;
         static readonly Dictionary<string, int> counts = new Dictionary<string, int>();
         static double nextSummary;
 
@@ -67,12 +68,15 @@ namespace HitchcocksBirds.General
             if (Config.Current.UseSources) Nature.Install(harmony);
         }
 
-        static void Push(SpawnRoute r) { (scope ?? (scope = new Stack<SpawnRoute>())).Push(r); }
+        static void Push(SpawnRoute r, AIDirectorBloodMoonParty party = null)
+        {
+            (scope ?? (scope = new Stack<RouteFrame>())).Push(new RouteFrame { Route = r, Party = party });
+        }
         static void EnterBiome() { Push(SpawnRoute.Biome); }
         static void EnterTerritorial() { Push(SpawnRoute.Territorial); }
         static void EnterWanderingHorde() { Push(SpawnRoute.WanderingHorde); }
         static void EnterScoutHorde() { Push(SpawnRoute.ScoutHorde); }
-        static void EnterBloodMoon() { Push(SpawnRoute.BloodMoon); }
+        static void EnterBloodMoon(AIDirectorBloodMoonParty __instance) { Push(SpawnRoute.BloodMoon, __instance); }
         static void EnterQuestEvent() { Push(SpawnRoute.QuestEvent); }
         static void EnterGameEvent() { Push(SpawnRoute.GameEvent); }
         static void EnterSpawnBlock() { Push(SpawnRoute.SpawnBlock); }
@@ -87,7 +91,7 @@ namespace HitchcocksBirds.General
         {
             route = SpawnRoute.Other;
             if (scope == null || scope.Count == 0) return false;
-            route = scope.Peek();
+            route = scope.Peek().Route;
             return true;
         }
 
@@ -129,6 +133,11 @@ namespace HitchcocksBirds.General
                 if (action != SpawnAction.Convert) return;
                 var name = Tiers.Choose(null, ec.entityClassName, Spawner.IsBird);
                 if (name == null) { Log.Warning(Tag + "no bird class for " + ec.entityClassName); return; }
+                if (route == SpawnRoute.BloodMoon)
+                {
+                    try { name = BloodMoonRaid.Select(scope.Peek().Party, name); }
+                    catch (Exception ex) { Log.Warning(Tag + "giant skipped: " + ex.Message); }
+                }
                 _et = EntityClass.FromString(name);
                 LootProfile.Expect(_et, ec.entityClassName);
                 Count(route, action, ec.entityClassName, name);
@@ -154,7 +163,11 @@ namespace HitchcocksBirds.General
             SpawnRoute route;
             if (!(__result is EntityVulture) || !Current(out route) || !RouteOn(route)) return;
             if (route == SpawnRoute.QuestEvent) QuestBirds.Add(__result.entityId);
-            if (route == SpawnRoute.BloodMoon) BloodMoonBirds.Add(__result.entityId);
+            if (route == SpawnRoute.BloodMoon)
+            {
+                BloodMoonBirds.Add(__result.entityId);
+                BloodMoonRaid.Created(scope.Peek().Party, __result);
+            }
             if (route == SpawnRoute.WanderingHorde || route == SpawnRoute.ScoutHorde) NativeWaveBirds.Add(__result.entityId);
         }
 
