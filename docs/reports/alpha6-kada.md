@@ -30,6 +30,8 @@ Isolated trial profile, one client as single-player host.
 
 Draw boundaries of each slingshot, all allowed and forbidden combinations, damage scaling, odds independent of the ball, repeated packages, ceiling for honest maximum perks, XML against the installed game, model conversion of all three FBX files, package content.
 
+Screenshots for the owner (not in the repository): `build/alpha6-screenshots/`.
+
 ## Found and fixed on the way
 
 - `tools/kada.py` split every face as a fan. The Hunter and Tactical forks are single concave faces, so the fan filled the gap between the prongs with dark triangles. Concave faces are now cut ear by ear. The art files were right and are unchanged.
@@ -42,3 +44,7 @@ Draw boundaries of each slingshot, all allowed and forbidden combinations, damag
 - Workbench crafting of Hunter, Tactical and Steel Ball, repair with a Repair Kit, wear to breaking, armor penetration and the Archery bonus were not run in the game; they use vanilla mechanisms.
 - Balance of the Tactical against Titans and late Blood Moons needs play time.
 - Host and guests need the same package: alpha.5 does not know the new items.
+
+## Package
+
+`build/HitchcocksBirds-0.1.0-alpha.6-coop.zip`, SHA256 `9ac2b5367599022816155b42bc36e819723899a4ad388c3ae050aa64ea36f2e3`. Not released.
