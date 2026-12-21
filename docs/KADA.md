@@ -1,6 +1,6 @@
 # Slingshot (`hbKada`, Estonian: kada)
 
-A quiet early weapon against birds. Added in alpha.5. Test report with test evidence: [reports/kada-implementation.md](reports/kada-implementation.md).
+A quiet early weapon against birds. Added in alpha.5. Test report: [reports/kada-implementation.md](reports/kada-implementation.md).
 
 ## In play
 

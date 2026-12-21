@@ -25,7 +25,7 @@ Everything in the K1–K8 work order, including the optional stone lure, plus th
 | Headshot, sleeping normal bird | Lethal; a neighbour in the same place stayed asleep and no alarm was logged |
 | Partial draw (1.07 s) headshot | No lethal roll, natural damage only |
 | Body hit | `head=False`, no roll, 37 damage = 25 x 1.5 (Adventurer damage setting) |
-| Titan | Two body-damage hits and one head hit with a failed roll: 74 natural damage, bird alive |
+| Titan | Body hits 37 each; one full-draw head hit with a failed roll did 74 natural damage and the bird lived |
 | Lure | One sleeping bird woke and flew to a stone impact |
 | Recipe | Listed and craftable by hand with 5 Wood, 6 Plant Fibers, 2 Scrap Polymers |
 | Durability | Bar falls with use |
