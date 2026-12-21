@@ -104,6 +104,8 @@ ZIP: `build/HitchcocksBirds-0.1.0-alpha.2-coop.zip`, SHA-256 `21007a977c8f5ebe10
 | E5.5 loot bags | PASS (forced roll, host) | `death id=185 original=zombieBusinessMan baseProb=0.04` → `bag=EntityLootContainerRegular`; 4/4 forced bags (Burnt, SteveCrawler, Janitor); snake-origin POI bird baseProb 0; profile file reloaded (`load profiles=74`). Not forced: natural 4% roll, saved-entity death after reload, guest-kill bag visibility PENDING |
 | Overcast sky (owner request) | PASS (host) | `Config/biomes.xml`: all 54 biome weathers CloudThickness 85–100, rest vanilla; screenshots day 2 12:21 and day 3 09:10 fully overcast; first minutes of a new world still clear while vanilla weather blends |
 | E4.1b outside approach wakes POI birds | PASS (host) | Cause: vanilla keeps POI sleepers passive until their volume is touched (player inside), and a sleeping vulture sees only 14 m in the half-space it faces, aimed at the player's feet. Fix: a player within 18 m makes the bird active; POI birds get 360° / 18 m sleeper sight, line of sight also to head/chest; light/stealth stay vanilla. Runtime: survivor_site_08 from the east street, outside the POI, birds woke and attacked at ~7 m (alarm woke neighbours) |
+| Giants (Titan/Behemoth) alpha.3 | PASS (host) except Behemoth attack | One giant per Blood Moon party; size, flight and hitbox measured; Titan ranged and melee attack measured; Behemoth attack and guest view PENDING; [report](reports/giants.md) |
+| 49b8507 roof entry + damage 30 | PASS (host) | Daytime roof breach by POI birds at 30/hit; Blood Moon entry 8 through |
 | E6.5 tree polish | ON HOLD | scale-aware branch filter + settle retry committed (b70baf6); reject counters (db0bc23) |
 
 ## Next
