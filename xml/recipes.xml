@@ -1,0 +1,10 @@
+<!-- The slingshot can be made from the start: no workbench, book or perk. -->
+<configs>
+	<append xpath="/recipes">
+		<recipe name="hbKada" count="1" craft_time="10">
+			<ingredient name="resourceWood" count="5"/>
+			<ingredient name="resourceYuccaFibers" count="6"/>
+			<ingredient name="resourceScrapPolymers" count="2"/>
+		</recipe>
+	</append>
+</configs>

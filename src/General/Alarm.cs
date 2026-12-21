@@ -15,6 +15,7 @@ namespace HitchcocksBirds.General
         static readonly AlarmPlanner planner = new AlarmPlanner();
         static readonly HashSet<string> clips = new HashSet<string>();
         static bool waking;
+        internal static int Hush = -1;   // a bird whose waking raises no alarm (silent slingshot kill, lure)
 
         internal static void Install(Harmony harmony)
         {
@@ -36,7 +37,7 @@ namespace HitchcocksBirds.General
         {
             try
             {
-                if (waking || !__state || __instance.IsSleeping) return;
+                if (waking || !__state || __instance.IsSleeping || __instance.entityId == Hush) return;
                 SlotKey slot;
                 if (!Poi.Registry.SlotOf(__instance.entityId, out slot)) return;
                 if (planner.WokenByAlarm(__instance.entityId)) return;

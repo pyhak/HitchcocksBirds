@@ -1,0 +1,4 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,KeepLoaded,english
+hbKada,items,Gun,,,,Slingshot
+hbKadaDesc,items,Gun,,,,"Kada. A quiet slingshot for small stones.\nHold to draw, release to shoot. A full draw takes 1.2 seconds. Press reload to cancel.\nA fully drawn stone to the head can drop a bird at once, best while it sleeps.\n\nUses Small Stones.\nRepair with Wood."
+hbKadaStone,items,Gun,,,,Slingshot Stone

@@ -33,6 +33,7 @@ namespace HitchcocksBirds.General
         sealed class Scout { internal int Id; internal double Start; internal Vector3 Target; internal bool Called; }
         static readonly ScoutCall call = new ScoutCall();
         static Scout scout;
+        internal static bool IsScout(int id) { return scout != null && scout.Id == id; }
 
         internal static void Install(Harmony harmony)
         {

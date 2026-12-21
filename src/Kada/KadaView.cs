@@ -1,0 +1,98 @@
+using UnityEngine;
+
+namespace HitchcocksBirds.Kada
+{
+    // Our model on the held, dropped or previewed item. The vanilla bow prefab underneath supplies only the
+    // attachment and animator base; its renderers are removed.
+    public class KadaView : MonoBehaviour
+    {
+        KadaPose pose;
+        Transform pouch;
+        AudioSource sound;
+        SkinnedMeshRenderer skin;
+        float held = -1;
+
+        internal static KadaView Of(ItemActionHbKada.Data d)
+        {
+            var m = d.invData.model;
+            return m != null ? m.GetComponentInChildren<KadaView>(true) : null;
+        }
+
+        internal static void Build(GameObject item)
+        {
+            if (item.GetComponentInChildren<KadaView>(true) != null) return;
+            foreach (var g in item.GetComponentsInChildren<LODGroup>(true)) { g.enabled = false; Destroy(g); }
+            foreach (var r in item.GetComponentsInChildren<Renderer>(true)) { r.enabled = false; Destroy(r); }
+            var old = item.transform.FindInChilds("ProjectileJoint");
+            if (old != null) old.name = "BowJoint";
+            var box = item.GetComponent<BoxCollider>();
+            if (box != null) { box.center = new Vector3(0, .055f, 0); box.size = new Vector3(.13f, .24f, .06f); }
+
+            var go = new GameObject("HB_Kada");
+            go.layer = item.layer;
+            go.transform.SetParent(item.transform, false);
+            var skin = go.AddComponent<SkinnedMeshRenderer>();
+            skin.sharedMesh = KadaModel.Mesh;
+            skin.sharedMaterial = KadaModel.Material;
+            skin.localBounds = KadaModel.Bounds;
+            skin.updateWhenOffscreen = false;
+            var joint = new GameObject("ProjectileJoint").transform;
+            joint.gameObject.layer = item.layer;
+            joint.SetParent(go.transform, false);
+            var v = go.AddComponent<KadaView>();
+            v.skin = skin;
+            v.pouch = joint;
+            v.pose = new KadaPose(go);
+            v.Follow();
+        }
+
+        internal void Draw()
+        {
+            held = 0;
+            pose.SetDraw(0);
+            Quiet();
+            sound = KadaAudio.Attach("HB_Draw", transform, .35f, 8);
+        }
+
+        internal void Hold(float seconds) { held = seconds; }
+
+        internal void Fire()
+        {
+            if (held < 0) pose.SetDraw(1);
+            held = -1;
+            pose.Fired();
+            Quiet();
+            KadaAudio.Snap(transform.position + Origin.position);
+        }
+
+        // Also arrives right after a shot: the release swing must then run on.
+        internal void Cancel()
+        {
+            if (held < 0) return;
+            held = -1;
+            pose.Cancel();
+            Quiet();
+        }
+
+        void Quiet() { if (sound != null) Destroy(sound); sound = null; }
+
+        void OnDisable() { if (pose != null) Cancel(); }
+
+        void LateUpdate()
+        {
+            if (pose == null) return;
+            if (held >= 0) { held += Time.deltaTime; pose.SetDraw(held / KadaPose.FullDrawSeconds); }
+            else pose.Tick(Time.deltaTime);
+            Follow();
+        }
+
+        // The loaded stone sits in the pouch, which moves by blend shape only.
+        void Follow()
+        {
+            var m = KadaModel.Mesh;
+            pouch.localPosition = KadaModel.Pouch
+                + KadaModel.DrawShift * (skin.GetBlendShapeWeight(KadaPose.Find(m, "Draw")) / 100f)
+                + KadaModel.ReleaseShift * (skin.GetBlendShapeWeight(KadaPose.Find(m, "Release")) / 100f);
+        }
+    }
+}
