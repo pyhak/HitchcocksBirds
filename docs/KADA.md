@@ -1,28 +1,53 @@
-# Kada • headshot prototype
+# Slingshot (`hbKada`, Estonian: kada)
 
-The Unity project inputs, item icon and starter generator are in `art/Kada/`. No live hooks, no change to alpha.4. Keep these sources outside the shipped Mods folder.
+A quiet early weapon against birds. Added in alpha.5. Report with test evidence: [reports/kada-implementation.md](reports/kada-implementation.md).
 
-| Bird | Awake | Asleep before impact |
+## In play
+
+- Hold the left mouse button to draw, release to shoot. Full draw takes 1.2 s. A shorter draw flies slower and hurts less.
+- Reload key (R) or switching weapon cancels the draw. No stone is used.
+- Ammo is the ordinary Small Stone. One stone per shot, taken from the bag when the next stone is loaded.
+- Body damage 15 to 25 by draw. Stone speed 14 to 40 m/s, visible drop. 1 block damage. 150 shots, then repair with Wood.
+- Every new player starts with one slingshot and 20 Small Stones, next to all vanilla starting items.
+- Recipe from the start, by hand: 5 Wood, 6 Plant Fibers, 2 Scrap Polymers.
+- Existing world: creative menu, or in the console (F1) `giveself hbKada` and `giveself resourceRockSmall 0 20`.
+
+## Headshots at full draw
+
+| Bird | Awake | Asleep before the hit |
 | --- | ---: | ---: |
 | Normal | 95% | 100% |
 | Feral | 80% | 95% |
 | Radiated | 60% | 75% |
-| Screamer (scout itself) | 75% | 90% |
+| Screamer (the scout itself) | 75% | 90% |
 | Titan | 10% | 10% |
 | Behemoth | 0% | 0% |
 
-Other non-scout tiers currently retain normal damage until tuned.
+Charged and Infernal birds take normal damage only. A failed roll keeps normal damage. One roll per stone. A body hit never rolls.
 
-## Integration checklist
+A lethal headshot is one crack (`HB_KRRK`) heard by the shooter alone: no thud, no death cry, and no other bird wakes.
 
-- Host creates one KadaShot for each accepted hbKada projectile using its actual draw duration. Minimum full draw is 1.2 s. Consume one resourceRockSmall per released shot, none on cancellation. Scope to the weapon, never all thrown stones.
-- Keep the shot bound to its shooter and projectile. Resolve the first authoritative collision once. Read the actual head hit zone, scout identity and sleep state before waking or damaging the bird. Ignore client-reported kills.
-- Impact returning true requests lethal damage through normal game attribution. Never issue a separate second damage event. On false keep normal damage. Preserve XP, loot and Clear credit.
-- After damage, call TakeImpactCue(killedByThisImpact) once on the host. PrivateCrack means only HB_KRRK.wav on the shooter's client, with no bird thud, AI noise or broadcast. Bird means a normal HB_Bird_1 through 3 impact. None means no custom bird sound. Delay impact playback until the host decides. Check the original projectile's audio too. Dispose shot state on hit, expiry, disconnect and world close.
-- Verify host and guest, body hits, partial draw, duplicate collision events, ordinary lethal headshots, surviving birds and Behemoth immunity to the bonus. Verify the installed vulture hitboxes actually distinguish head from body.
+## Stones as lures
 
-## Local handoff
+A stone that lands on a block draws birds close to that point: metal 8 m, wood 4 m, ground and stone 2 m. A sleeping bird wakes and flies to the sound. It is not told where the shooter is. Birds that already have a target ignore it.
 
-1. Read art/Kada/README.md. Use a separate Unity project with the game's editor version. Build the bundle locally. Keep Unity intermediates and game files out of Git.
-2. Check the installed game's item and projectile implementation, especially actual vulture head hitboxes. Do not silently substitute body hits. Add the hbKada adapter on this branch only.
-3. Build and run the focused core tests. Check a single draw and release, cancellation, starter inventory, ammo, attribution, headshots, surviving hits and audio routing with host and guest. Record observed and unverified outcomes separately.
+## How it works
+
+| Part | File |
+| --- | --- |
+| Item, projectile, recipe, texts | `xml/kada_items.xml`, `xml/recipes.xml`, `xml/Localization.csv` |
+| Weapon action (on the vanilla bow's Catapult action) | `src/Kada/ItemActionHbKada.cs` |
+| Flying stone (on the vanilla projectile) | `src/Kada/KadaStone.cs` |
+| Host: draw time, roll, silence, lure | `src/Kada/KadaHost.cs`, `src/Core/KadaShot.cs`, `src/Core/KadaRules.cs` |
+| Who hears what | `src/Kada/KadaCues.cs`, `src/Kada/KadaAudio.cs` |
+| Model and pose | `src/Kada/KadaModel.cs`, `src/Kada/KadaView.cs`, `art/Kada/Assets/HBKada/KadaPose.cs` |
+| Package data from the art sources | `tools/kada.py`, `art/Kada/Integration/starter.py` |
+
+- **Model:** the FBX becomes `Kada/HB_Kada.mesh` at build time and is built in memory by the mod. No Unity Editor or AssetBundle is needed, so one package serves Linux and Windows. The vanilla bow prefab stays underneath as animator and attachment base with its renderers removed.
+- **Network:** draw and shot use the vanilla item effects package (its spare integer), damage uses the vanilla damage package, and the shot number travels in the weapon's metadata. One small mod package carries the hit sound.
+- **Authority:** the host measures the draw itself, reads sleep state before damage, rolls once and raises the strength of the one vanilla damage event. XP, loot, quest credit and killer stay vanilla. A repeated hit of the same stone is ignored.
+- **Sound:** all slingshot sounds bypass the game's sound manager, so the AI director hears none of them.
+
+## Trial aid
+
+`tools/trial.sh prototype --production --kada-trial` reads `RUN/kada.txt` in the isolated profile: `aim=head` or `aim=body` starts each stone towards that collider of the nearest bird (hit test, damage and roll stay real), `guest=on` sends each hit through the vanilla damage package twice, as a guest would, `lift=x,y,z` tunes the first-person rest position. Without the environment variable it does nothing.

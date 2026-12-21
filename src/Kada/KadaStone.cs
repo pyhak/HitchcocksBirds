@@ -42,6 +42,7 @@ namespace HitchcocksBirds.Kada
         {
             strain = drawn;
             velocity *= KadaRules.SpeedScale(drawn);
+            velocity = KadaTrial.Aim(isOnIdealPos ? previousPosition : idealPosition, velocity, gravity);
             // The shot number travels to the host inside the vanilla damage package.
             itemValueLauncher = itemValueLauncher.Clone();
             itemValueLauncher.SetMetadata(ShotKey, shot);
@@ -74,6 +75,7 @@ namespace HitchcocksBirds.Kada
             var pos = hit.hit.pos;
             var target = block ? null : ItemActionAttack.FindHitEntity(hit) as EntityAlive;
             string surface = block ? Surface(hit) : "organic";
+            if (KadaTrial.On) Log.Out("[HB.KADA] trial impact tag=" + hit.tag + " at=" + pos.ToString("0.00") + " surface=" + surface + " time=" + stateTime.ToString("0.00") + (block ? " block=" + hit.hit.blockValue.Block.GetBlockName() : ""));
             if (shooter && !shooter.isEntityRemote) Damage(world, shooter, target, hit);
             if (!GameManager.IsDedicatedServer)
             {
@@ -99,6 +101,7 @@ namespace HitchcocksBirds.Kada
             shooter.MinEventContext.Other = target;
             float block = itemActionProjectile.GetDamageBlock(itemValueLauncher, ItemActionAttack.GetBlockHit(world, hit), shooter);
             float entity = itemActionProjectile.GetDamageEntity(itemValueLauncher, shooter) * KadaRules.DamageScale(strain) * ItemActionAttack.RangedDamagePercent;
+            if (KadaTrial.Guest && target) { KadaTrial.GuestHit(world, target, hit, itemValueLauncher, (int)entity); return; }
             // Flags: 1 = refresh the toolbelt, 8 = no vanilla impact particle and sound. No dismember chance:
             // it would kill on a head hit outside the kada's own odds.
             ItemActionAttack.Hit(hit, ProjectileOwnerID, EnumDamageTypes.Piercing, block, entity, 1f, 1f, 0f, 0f,

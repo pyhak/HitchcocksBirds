@@ -13,7 +13,7 @@ dll=HitchcocksBirds.dll
 if [[ -n ${MCS_EXE:-} ]]; then
     [[ -f "$MCS_EXE" ]]
     refs=()
-    for f in "$m"/{mscorlib,System,System.Core,netstandard,UnityEngine.CoreModule,UnityEngine.PhysicsModule,UnityEngine.AudioModule,UnityEngine.AnimationModule,UnityEngine.ImageConversionModule,Unity.Addressables,Unity.ResourceManager,Assembly-CSharp,MemoryPack,LogLibrary}.dll "$h/0Harmony.dll"; do
+    for f in "$m"/{mscorlib,System,System.Core,netstandard,UnityEngine.CoreModule,UnityEngine.PhysicsModule,UnityEngine.AudioModule,UnityEngine.AnimationModule,UnityEngine.ImageConversionModule,Unity.Addressables,Unity.ResourceManager,InControl,Assembly-CSharp,MemoryPack,LogLibrary}.dll "$h/0Harmony.dll"; do
         refs+=("-r:$f")
     done
     MONO_PATH="$m:$h" LD_LIBRARY_PATH="$GAME_DIR/7DaysToDie_Data/MonoBleedingEdge/x86_64" \

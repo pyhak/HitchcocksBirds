@@ -15,7 +15,7 @@ namespace HitchcocksBirds.Kada
         static readonly System.Random random = new System.Random();
         static int silent = -1;
 
-        sealed class Hit { internal KadaShot Shot; internal int Shooter, Before; internal bool Head, Asleep, Upgraded, Silent; }
+        sealed class Hit { internal KadaShot Shot; internal int Shooter, Before, Strength; internal bool Head, Asleep, Upgraded, Silent; }
 
         static bool Host { get { return SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer; } }
 
@@ -31,8 +31,8 @@ namespace HitchcocksBirds.Kada
             h.Patch(AccessTools.Method(typeof(World), "UnloadWorld"), prefix: new HarmonyMethod(typeof(KadaHost), nameof(Clear)));
         }
 
-        internal static void Draw(int shooter) { if (Host) ledger.Draw(shooter, Time.timeAsDouble); }
-        internal static void Cancel(int shooter) { if (Host) ledger.Cancel(shooter); }
+        internal static void Draw(int shooter) { if (Host) { ledger.Draw(shooter, Time.timeAsDouble); if (KadaTrial.On) Log.Out(Tag + "draw shooter=" + shooter); } }
+        internal static void Cancel(int shooter) { if (Host) { ledger.Cancel(shooter); if (KadaTrial.On) Log.Out(Tag + "released or cancelled shooter=" + shooter); } }
 
         internal static void Fire(int shooter, int shot, float claimed)
         {
@@ -73,7 +73,7 @@ namespace HitchcocksBirds.Kada
             float reach = 4 + 2 * e.transform.localScale.x;
             bool head = (source.GetEntityDamageBodyPart(e) & EnumBodyPartHit.Head) != 0
                 && (source.getHitTransformPosition() - e.position).sqrMagnitude <= reach * reach;
-            hit = new Hit { Shot = shot, Shooter = shooter, Before = e.Health, Head = head, Asleep = e.IsSleeping };
+            hit = new Hit { Shot = shot, Shooter = shooter, Before = e.Health, Strength = strength, Head = head, Asleep = e.IsSleeping };
             hit.Upgraded = shot.Impact(bird, Flocks.IsScout(e.entityId), hit.Asleep, head, random);
             if (head && (hit.Upgraded || strength >= e.Health))
             {
@@ -93,7 +93,7 @@ namespace HitchcocksBirds.Kada
             if (hit.Silent && killed) e.bPlayHurtSound = false;
             var cue = hit.Shot.TakeImpactCue(killed);
             Log.Out(Tag + "hit bird=" + e.entityId + " class=" + EntityClass.list[e.entityClass].entityClassName + " part=" + source.getHitTransformName() +
-                " head=" + hit.Head + " asleep=" + hit.Asleep + " lethal=" + hit.Upgraded + " hp=" + hit.Before + "->" + e.Health + " killed=" + killed + " cue=" + cue + " shooter=" + hit.Shooter);
+                " head=" + hit.Head + " asleep=" + hit.Asleep + " lethal=" + hit.Upgraded + " damage=" + hit.Strength + " hp=" + hit.Before + "->" + e.Health + " killed=" + killed + " cue=" + cue + " shooter=" + hit.Shooter);
             KadaCues.Send(cue, source.getHitTransformPosition(), hit.Shooter);
         }
 

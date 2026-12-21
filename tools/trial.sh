@@ -45,6 +45,7 @@ while (( $# )); do
         --bloodmoon) bloodmoon=1; shift ;;
         --production) production=1; shift ;;
         --perf) perf=1; shift ;;
+        --kada-trial) kadatrial=1; shift ;;   # slingshot: RUN/kada.txt steers aim and idle pose (src/Kada/KadaTrial.cs)
         --loot-force) lootforce=1; shift ;;   # E5.5 trial only: a converted bird with a bag profile always rolls a bag
         --cfg) cfgfile=$(realpath -e -- "${2:?Pass a cfg file, e.g. profiles/all-birds-test.cfg}"); shift 2 ;;
         --force-spawn) force=${2:?air or defer}; shift 2 ;;
@@ -179,6 +180,7 @@ modules=(--setenv HB_GENERAL "$general" --setenv HB_ARRIVAL "$arrival" --setenv 
     --setenv HB_FLOCKS "$flocks" --setenv HB_SCOUTS "$scouts" --setenv HB_BLOODMOON "$bloodmoon")
 if (( production )); then modules=(); fi
 if [[ -n $hbconfig ]]; then modules+=(--setenv HB_CONFIG "$hbconfig"); fi
+if (( ${kadatrial:-0} )); then modules+=(--setenv HB_KADA_TRIAL /trial/kada.txt); fi
 if (( perf )); then modules+=(--setenv HB_PERF 1); fi
 if (( ${lootforce:-0} )); then modules+=(--setenv HB_LOOT_FORCE 1); fi
 if [[ -n $force ]]; then modules+=(--setenv HB_FORCE_SPAWN "$force"); fi

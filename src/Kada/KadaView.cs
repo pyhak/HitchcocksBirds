@@ -76,7 +76,7 @@ namespace HitchcocksBirds.Kada
 
         void Quiet() { if (sound != null) Destroy(sound); sound = null; }
 
-        void OnDisable() { if (pose != null) Cancel(); }
+        void OnDisable() { if (pose != null) Cancel(); Lower(); }
 
         void LateUpdate()
         {
@@ -84,6 +84,28 @@ namespace HitchcocksBirds.Kada
             if (held >= 0) { held += Time.deltaTime; pose.SetDraw(held / KadaPose.FullDrawSeconds); }
             else pose.Tick(Time.deltaTime);
             Follow();
+            Raise();
+        }
+
+        // The vanilla bow rests below the screen; a slingshot is short, so the arm rests higher in first person.
+        internal static Vector3 Lift = new Vector3(-.07f, .17f, 0);
+        vp_FPWeapon arm;
+
+        void Raise()
+        {
+            KadaTrial.Poll();
+            var me = gameObject.layer == 10 ? GetComponentInParent<EntityPlayerLocal>() : null;
+            if (me == null || !me.bFirstPersonView) { Lower(); return; }
+            arm = me.m_vp_FPWeapon;
+            if (arm == null || arm.m_PositionSpring == null) return;
+            bool rest = held < 0 && !me.AimingGun;
+            arm.m_PositionSpring.RestState = arm.PositionOffset - arm.PositionPivot + (rest ? Lift : Vector3.zero);
+        }
+
+        void Lower()
+        {
+            if (arm != null && arm.m_PositionSpring != null) arm.m_PositionSpring.RestState = arm.PositionOffset - arm.PositionPivot;
+            arm = null;
         }
 
         // The loaded stone sits in the pouch, which moves by blend shape only.

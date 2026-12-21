@@ -12,7 +12,6 @@ namespace HitchcocksBirds.Kada
         public class Data : ItemActionDataCatapult
         {
             internal int Shot;
-            internal int HeldFrame = -10;
             internal Data(ItemInventoryData inv, int index) : base(inv, index) { }
         }
 
@@ -47,9 +46,9 @@ namespace HitchcocksBirds.Kada
             if (!_bReleased)
             {
                 // Still holding the button after a cancel must not start a new draw.
-                if (d.m_bCanceled && Time.frameCount - d.HeldFrame > 2) d.m_bCanceled = false;
-                d.HeldFrame = Time.frameCount;
-                if (d.m_bCanceled) return;
+                var p = d.invData.holdingEntity as EntityPlayerLocal;
+                if (d.m_bCanceled && p != null && !p.playerInput.Primary.WasPressed) return;
+                d.m_bCanceled = false;
             }
             bool before = d.m_bActivated;
             base.ExecuteAction(_actionData, _bReleased);
@@ -98,6 +97,7 @@ namespace HitchcocksBirds.Kada
             KadaHost.Fire(shooter, KadaWire.Shot(_userData), held);
             base.ItemActionEffects(_gameManager, _actionData, _firingState, _startPos, _direction, _userData);
             if (stone != null) stone.Launched(KadaRules.Strain(held), KadaWire.Shot(_userData));
+            KadaTrial.Poll();
             if (view != null) view.Fire();
         }
     }
