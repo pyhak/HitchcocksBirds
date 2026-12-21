@@ -36,13 +36,20 @@ namespace HitchcocksBirds.General
         static Vector3 Mid(Cell c) { return new Vector3(c.X + .5f, c.Y + .1f, c.Z + .5f); }
         static Cell CellOf(Vector3 v) { return new Cell(Mathf.FloorToInt(v.x), Mathf.FloorToInt(v.y), Mathf.FloorToInt(v.z)); }
 
-        static bool Sees(EntityAlive b, EntityAlive target)
+        internal static bool Sees(EntityAlive b, EntityAlive target)
         {
             var from = b.getChestPosition() - Origin.position;
             var to = target.getHeadPosition() - Origin.position;
             RaycastHit hit;
             if (!Physics.Linecast(from, to, out hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return true;
             return (hit.point - to).sqrMagnitude < 1f;
+        }
+
+        // An entry (approach or break) is under way: the bird is still working on its target.
+        internal static bool Busy(int id)
+        {
+            State s;
+            return states.TryGetValue(id, out s) && s.Phase != Phase.Watch;
         }
 
         static void Abort(EntityAlive b, State s, string reason, double now)

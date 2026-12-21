@@ -63,9 +63,9 @@ static class NatureTests
 
     static void UtilityPoles()
     {
-        foreach (var p in new[] { "woodPoleUtilitySupport", "utilityPole01", "telephonePole", "PowerPole" })
+        foreach (var p in new[] { "woodPoleUtilitySupport", "woodPillar50UtilityTop", "utilityPole01", "telephonePole", "PowerPole" })
             T.True(NaturePolicy.UtilityPole(p), p);
-        foreach (var p in new[] { "chainlinkFencePole", "flagpole_01", "poleBarrier", "rock01", null })
+        foreach (var p in new[] { "chainlinkFencePole", "flagpole_01", "poleBarrier", "rock01", "woodPillar50", "utilityGasMeter01", null })
             T.False(NaturePolicy.UtilityPole(p), p ?? "null");
         T.False(NaturePolicy.TallEnough(Support.Utility, 2), "short remnant");
         T.True(NaturePolicy.TallEnough(Support.Utility, 3), "intact pole");

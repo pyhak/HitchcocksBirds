@@ -58,6 +58,8 @@ namespace HitchcocksBirds.General
 
         internal static void Forget(int id) { birds.Remove(id); }
 
+        internal static bool Owns(int id) { return birds.ContainsKey(id); }
+
         internal static bool IsAmbient(EntityVulture b)
         {
             Bird state;

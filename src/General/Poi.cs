@@ -130,6 +130,7 @@ namespace HitchcocksBirds.General
             BloodMoonRaid.ClearWorld();
             Sources.NativeWaveBirds.Clear();
             Nature.ClearWorld();
+            Arrive.ClearTracking();
             Census.ClearWorld();
             LootProfile.Unload(Time.realtimeSinceStartupAsDouble);
             Guidance.ClearWorld();

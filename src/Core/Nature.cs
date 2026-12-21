@@ -46,7 +46,9 @@ namespace HitchcocksBirds.Core
                 (name.IndexOf("poleutility", StringComparison.OrdinalIgnoreCase) >= 0 ||
                  name.IndexOf("utilitypole", StringComparison.OrdinalIgnoreCase) >= 0 ||
                  name.IndexOf("telephonepole", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                 name.IndexOf("powerpole", StringComparison.OrdinalIgnoreCase) >= 0);
+                 name.IndexOf("powerpole", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 // V3.5.0 prefabs build utility poles from woodPillar50 + woodPoleUtilitySupport + woodPillar50UtilityTop.
+                 name.IndexOf("pillar50utility", StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         // Installed V3.5.0 names: trees are tree<Species>… multi-blocks (MultiBlockDim height 7–21); poles are

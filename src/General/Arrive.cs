@@ -125,6 +125,7 @@ namespace HitchcocksBirds.General
                 Bind(b.world);
                 Flight f;
                 if (flights.TryGetValue(b.entityId, out f)) return Step(f);
+                Track(b);
                 if (!Nature.Tick(b)) return false;
                 if (!Entry.Tick(b)) return false;
                 Rest(b);
@@ -213,6 +214,41 @@ namespace HitchcocksBirds.General
             calmSince.Remove(b.entityId);
             Log.Out(Tag + f.Kind + " landed id=" + b.entityId + " at=" + f.Goal + " sleeping=" + b.IsSleeping + " health=" + b.Health);
         }
+
+        // Hidden player: a sleeper vulture never tires (SetSleeper sets battleFatigueSeconds to MaxValue), so
+        // vanilla keeps a player who hid behind a corner as its target for good. A POI or nature bird that has
+        // not seen its player (no line of sight to head) for LoseAfter drops the target; Rest / Nature then fly
+        // it back to its perch after RestDelay calm. Line of sight only: a crouching player in view stays the
+        // target. Never during Blood Moon, for horde/raid/quest birds or while an entry is under way.
+        const double LoseAfter = 12.0, TrackCheck = .5;
+        static readonly Dictionary<int, double> hiddenSince = new Dictionary<int, double>();
+        static readonly Dictionary<int, double> nextTrack = new Dictionary<int, double>();
+
+        static void Track(EntityVulture b)
+        {
+            double now = Time.timeAsDouble, due;
+            if (nextTrack.TryGetValue(b.entityId, out due) && now < due) return;
+            nextTrack[b.entityId] = now + TrackCheck;
+            var player = (b.GetAttackTarget() ?? b.GetRevengeTarget()) as EntityPlayer;
+            SlotKey slot;
+            if (player == null || player.IsDead() || b.IsSleeping || b.IsDead() ||
+                !(Poi.Registry.SlotOf(b.entityId, out slot) || Nature.Owns(b.entityId)) ||
+                Entry.BloodMoon(b.world) || Entry.Busy(b.entityId) || Entry.Sees(b, player))
+            {
+                hiddenSince.Remove(b.entityId);
+                return;
+            }
+            double since;
+            if (!hiddenSince.TryGetValue(b.entityId, out since)) { hiddenSince[b.entityId] = now; return; }
+            if (now - since < LoseAfter) return;
+            hiddenSince.Remove(b.entityId);
+            b.ClearTarget();
+            b.SetAttackTarget(null, 0);
+            b.SetRevengeTarget(null);
+            Log.Out(Tag + "lost id=" + b.entityId + " player=" + player.entityId + " hidden=" + (now - since).ToString("0") + "s");
+        }
+
+        internal static void ClearTracking() { hiddenSince.Clear(); nextTrack.Clear(); }
 
         // Return to the perch after the threat is gone.
         static void Rest(EntityVulture b)

@@ -13,6 +13,16 @@ namespace HitchcocksBirds.General
         readonly HashSet<Cell> poles;
         internal WorldVoxels(World world, HashSet<Cell> poles = null) { this.world = world; this.poles = poles; }
 
+        // Name test once per block type (the perch scan visits up to ScanCellsPerStep cells a tick).
+        static readonly Dictionary<int, bool> poleTypes = new Dictionary<int, bool>();
+        static bool IsPole(Block block)
+        {
+            bool pole;
+            if (!poleTypes.TryGetValue(block.blockID, out pole))
+                poleTypes[block.blockID] = pole = NaturePolicy.UtilityPole(block.GetBlockName());
+            return pole;
+        }
+
         public bool Loaded(int x, int z) { return world.GetChunkFromWorldPos(x, z) != null; }
 
         public Vox Get(int x, int y, int z)
@@ -23,7 +33,7 @@ namespace HitchcocksBirds.General
             if (b.isair) return Vox.Air;
             var block = b.Block;
             if (block == null) return Vox.Solid;
-            if (poles != null && NaturePolicy.UtilityPole(block.GetBlockName()))
+            if (poles != null && IsPole(block))
                 poles.Add(new Cell(x, y + 1, z));
             return BlockKinds.Kind(false, block.IsCollideMovement, block.shape != null && block.shape.IsTerrain(),
                 block.GetBlockName(), block.blockMaterial != null ? block.blockMaterial.id : null);
