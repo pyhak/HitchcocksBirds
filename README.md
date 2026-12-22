@@ -1,12 +1,23 @@
 # Hitchcock's Birds
 
-**The undead have wings.** A mod for 7 Days to Die V3.5 (b16) that turns the zombies into vultures. They sit on roofs, fences and trees, watch you come, and attack from the air. [Eesti keeles allpool](#eesti-keeles).
+**You know this game. You know where the danger comes from. Now forget that.**
+
+Hitchcock's Birds is a different take on 7 Days to Die V3.5 (b16), full of surprises. The town looks quiet. The street is empty. So why does it feel like something is watching you? Old habits will not save you here, a locked door is only a suggestion, and Blood Moon has a few new ideas of its own.
+
+Look up. Walk softly. Bring a slingshot.
+
+[Eesti keeles allpool](#eesti-keeles).
 
 ![Main menu picture](https://raw.githubusercontent.com/pyhak/HitchcocksBirds/feat/hb-kada-tiers/art/HitchcocksBirds-menu.png)
 
 **Status:** alpha for playing with friends, not a stable release. [Download the newest version](https://github.com/pyhak/HitchcocksBirds/releases). Most features have been tested by one player hosting on Linux; play with real guests is still being tested.
 
 ## What changes
+
+Best found out the hard way. If you must know:
+
+<details>
+<summary><b>Show me (spoilers)</b></summary>
 
 - **Buildings:** the zombies of a place become birds on its roofs and other outdoor perches. You see them before you arrive. Trader Clear jobs still work.
 - **Wilderness:** single birds perch or circle, and flocks of 10 to 20 roam the countryside.
@@ -18,6 +29,8 @@
 - **Backpack:** 63 slots, 45 of them free of encumbrance. [Details](https://github.com/pyhak/HitchcocksBirds/blob/feat/hb-kada-tiers/docs/BACKPACK.md).
 - **Also:** the sky is always overcast, honey is easier to find (tree stumps, medicine cabinets), and raw eggs are risky to eat.
 
+</details>
+
 ## Install
 
 Every player, host and guests, needs the same ZIP.
@@ -28,7 +41,7 @@ Every player, host and guests, needs the same ZIP.
    - **Linux:** `~/.local/share/7DaysToDie/Mods/`
 3. Start the game **without EAC**: in the launcher, untick "Use EasyAntiCheat (EAC)".
 
-A new world is recommended. If the mod is loaded, the main menu shows the black-and-white birds picture.
+A new world is recommended. If the mod is loaded, the main menu has a new black-and-white picture.
 
 ## Play with friends
 
@@ -38,13 +51,12 @@ A new world is recommended. If the mod is loaded, the main menu shows the black-
 
 ## Known limits
 
-- On a guest's screen the marker of the last bird in a Clear job can point at the middle of the building. Look on the roofs.
-- Some birds in trees seem to float beside the branch.
+- On a guest's screen the last-enemy marker in a Clear job can point at the middle of the building. Look on the roofs.
 - The slingshots have not been tested with a real guest yet.
 
 ## Remove
 
-Take extra items out of the backpack, delete `Mods/HitchcocksBirds` and turn EAC back on. The world stays playable; special birds disappear.
+Take extra items out of the backpack, delete `Mods/HitchcocksBirds` and turn EAC back on. The world stays playable.
 
 ## Report a problem
 
@@ -82,7 +94,16 @@ Every tuning value is configurable. The `Tuning` fields include `HoldRadius`, `T
 
 ## Eesti keeles
 
-**Surnutel on tiivad.** Hitchcock's Birds on 7 Days to Die V3.5 (b16) mod, mis muudab zombid raisakotkasteks. Nad istuvad katustel, aedadel ja puudel, jälgivad sinu tulekut ning ründavad õhust. See on sõpradega mängimiseks mõeldud alpha. [Laadi uusim versioon alla](https://github.com/pyhak/HitchcocksBirds/releases).
+**Sa tunned seda mängu. Sa tead, kust oht tuleb. Nüüd unusta see.**
+
+Hitchcock's Birds on teistsugune lähenemine 7 Days to Die'le (V3.5, b16), täis üllatusi. Linn paistab vaikne. Tänav on tühi. Miks siis tundub, et keegi jälgib sind? Vanad harjumused siin ei päästa, lukus uks on pigem soovitus ja Blood Moonil on varuks paar uut mõtet.
+
+Vaata üles. Astu tasa. Võta kada kaasa.
+
+See on sõpradega mängimiseks mõeldud alpha. [Laadi uusim versioon alla](https://github.com/pyhak/HitchcocksBirds/releases).
+
+<details>
+<summary><b>Mis täpselt muutub? (rikub üllatused ära)</b></summary>
 
 - **Hooned:** maja zombid on linnud katustel ja mujal õues. Kauplejate Clear-ülesanded töötavad edasi.
 - **Loodus:** üksikud linnud istuvad või tiirlevad, 10–20 linnu parved rändavad ringi.
@@ -93,5 +114,7 @@ Every tuning value is configurable. The `Tuning` fields include `HoldRadius`, `T
 - **Kadad:** kolm vaikset kadat ning raud- ja teraskuulid. Esimese kada ja 20 kivi saab iga uus mängija. [Arvud ja retseptid (inglise keeles)](https://github.com/pyhak/HitchcocksBirds/blob/feat/hb-kada-tiers/docs/KADA.md).
 - **Seljakott:** 63 kohta, neist 45 ülekoormuseta.
 - **Veel:** taevas on alati pilves, mett leiab kergemini ja toored munad on ohtlikud.
+
+</details>
 
 **Paigaldus:** kõigil peab olema sama ZIP. Tee salvestusest varukoopia, kustuta vana `HitchcocksBirds` kaust, paki ZIP lahti kausta `%APPDATA%\7DaysToDie\Mods\` (Windows) või `~/.local/share/7DaysToDie/Mods/` (Linux) ja käivita mäng ilma EAC-ta. Ühismängu juhend: [COOP.md](https://github.com/pyhak/HitchcocksBirds/blob/feat/hb-kada-tiers/docs/COOP.md).
