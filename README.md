@@ -1,30 +1,65 @@
 # Hitchcock's Birds
 
-A 7 Days to Die mod (tested on V3.5.0 b16, Linux, single player) in which the undead become vultures. Zombies placed in POIs become birds that sit on roofs and other outdoor perches. They are visible before you arrive and wake up and attack the way vanilla sleepers do. Trader Clear jobs still work, and the last-enemy marker points at the bird.
+**The undead have wings.** A mod for 7 Days to Die V3.5 (b16) that turns the zombies into vultures. They sit on roofs, fences and trees, watch you come, and attack from the air. [Eesti keeles allpool](#eesti-keeles).
 
-Status: **local single-player alpha `0.1.0-alpha.2`**, not published. Mod ID `HitchcocksBirds`, ModInfo version `0.1.0`. See `docs/ROADMAP.md`, `docs/PROGRESS.md` and the reports in `docs/reports/`.
+![Main menu picture](https://raw.githubusercontent.com/pyhak/HitchcocksBirds/feat/hb-kada-tiers/art/HitchcocksBirds-menu.png)
 
-## Install (start a new game; back up your saves)
+**Status:** alpha for playing with friends, not a stable release. [Download the newest version](https://github.com/pyhak/HitchcocksBirds/releases). Most features have been tested by one player hosting on Linux; play with real guests is still being tested.
 
-1. Build the package: `bash tools/package.sh 0.1.0-alpha.2`. It needs the installed game and Mono `mcs`; see `tools/env.sh`. The result is `build/HitchcocksBirds-0.1.0-alpha.2.zip` with one folder `HitchcocksBirds/`:
-   - `HitchcocksBirds.dll`
-   - `ModInfo.xml`
-   - `HitchcocksBirds.cfg`
-   - `Config/entityclasses.xml` and `Config/items.xml`, generated from your installed game data
-   The script prints the SHA-256 of every file and of the ZIP. Building twice gives the same ZIP.
-2. Unpack the ZIP into the `Mods/` folder of your 7 Days to Die user data folder. The result is `Mods/HitchcocksBirds/ModInfo.xml`. Do not install into the game installation.
-3. **Upgrading from a pre-alpha build:** delete `Mods/HitchcocksBirdsDiagnostics/`. If both folders are present, the mod stays off and logs `[HB] old copy HitchcocksBirdsDiagnostics is also installed`. The cfg format and the save file (`HitchcocksBirds-perches.txt` in the save folder) are unchanged.
-4. Start the game with EAC off. The mod uses Harmony (`0_TFP_Harmony`).
-5. The log shows `[HB] config source=file enabled=on modules=… errors=0`.
+## What changes
+
+- **Buildings:** the zombies of a place become birds on its roofs and other outdoor perches. You see them before you arrive. Trader Clear jobs still work.
+- **Wilderness:** single birds perch or circle, and flocks of 10 to 20 roam the countryside.
+- **Shelter:** birds break windows, and thin roofs, to get in.
+- **Screamers:** a warning bird cries and calls one flock.
+- **Blood Moon:** the waves come by air and attack your base. From party game stage 80 one of the birds can be a Titan (600 HP), from 250 a Behemoth (1500 HP).
+- **Loot:** birds can drop the same loot bags as the zombies they replace, with an extra chance of antibiotics.
+- **Slingshots:** three quiet slingshots and two kinds of metal balls. A fully drawn shot to the head can drop a bird at once without waking the others. Every new player starts with the first one and 20 stones. [Numbers and recipes](https://github.com/pyhak/HitchcocksBirds/blob/feat/hb-kada-tiers/docs/KADA.md).
+- **Backpack:** 63 slots, 45 of them free of encumbrance. [Details](https://github.com/pyhak/HitchcocksBirds/blob/feat/hb-kada-tiers/docs/BACKPACK.md).
+- **Also:** the sky is always overcast, honey is easier to find (tree stumps, medicine cabinets), and raw eggs are risky to eat.
+
+## Install
+
+Every player, host and guests, needs the same ZIP.
+
+1. Back up your saves and delete an older `HitchcocksBirds` folder.
+2. Unpack the ZIP into the `Mods` folder, so that `Mods/HitchcocksBirds/ModInfo.xml` exists. Create `Mods` if it is missing.
+   - **Windows:** `%APPDATA%\7DaysToDie\Mods\`
+   - **Linux:** `~/.local/share/7DaysToDie/Mods/`
+3. Start the game **without EAC**: in the launcher, untick "Use EasyAntiCheat (EAC)".
+
+A new world is recommended. If the mod is loaded, the main menu shows the black-and-white birds picture.
+
+## Play with friends
+
+- **Host:** New Game, Server tab: Server Enabled Online, Visibility Friends Only, EAC Protected off, Crossplay off, and a password.
+- **Friend:** Join a Game, Friends, or Connect to IP (port 26900).
+- Dedicated servers are not supported yet. Longer guide in Estonian: [COOP.md](https://github.com/pyhak/HitchcocksBirds/blob/feat/hb-kada-tiers/docs/COOP.md).
+
+## Known limits
+
+- On a guest's screen the marker of the last bird in a Clear job can point at the middle of the building. Look on the roofs.
+- Some birds in trees seem to float beside the branch.
+- The slingshots have not been tested with a real guest yet.
+
+## Remove
+
+Take extra items out of the backpack, delete `Mods/HitchcocksBirds` and turn EAC back on. The world stays playable; special birds disappear.
+
+## Report a problem
+
+Open an [issue](https://github.com/pyhak/HitchcocksBirds/issues) with the game time, what happened and the `[HB` lines of the newest log. The logs are in the `logs` folder next to `Mods`.
 
 ## Settings (`HitchcocksBirds.cfg`)
 
-| Key | Default | Meaning |
+The co-op ZIP has every module below switched on.
+
+| Key | Built-in default | Meaning |
 |---|---|---|
 | `enabled` | on | off = no patches at all |
 | `general` | on | POI zombies → birds on perches, early population, Clear guidance, wake guard, local alarm, active enemy budget |
-| `arrival` | off | hidden-start arrival flights, return to perch (partly verified) |
-| `entry` | off | sheltered player: birds break glass and fly in (not verified in game) |
+| `arrival` | off | hidden-start arrival flights, return to perch |
+| `entry` | off | sheltered player: birds break glass and fly in |
 | `sources` | off | lone biome zombies become nature birds (tree branch selection pending visual acceptance, poles, fences, wrecks, rocks, circling); horde/scout-horde/quest/event spawns converted (Blood Moon only via `bloodmoon`) |
 | `flocks` | off | roaming flocks of 10–20 birds |
 | `scouts` | off | heat scouts call one flock instead of a screamer horde (independent of `flocks`) |
@@ -33,19 +68,6 @@ Status: **local single-player alpha `0.1.0-alpha.2`**, not published. Mod ID `Hi
 Every module needs `enabled` and `general` and is switched on only by its own key; a module that fails to patch removes only its own patches (`[HB.E2] module … disabled`).
 
 Every tuning value is configurable. The `Tuning` fields include `HoldRadius`, `TouchWakeGuard`, `MaxArrivals`, `ArrivalSpeed`, `AlarmRadius`, `NoiseAlarmRadius`, `AlarmMaxNeighbors`, `AlarmCooldown`, `GlassDamage`, `EntryDelay`, `EntryTimeout`, the `Flock*` values and the scan values. An invalid value is reported as `[HB] config line n: …` and its default is kept.
-
-## Remove / back up
-
-- Back up the save first.
-- Ordinary bird entities are vanilla classes (`animalZombieVulture*`) and stay valid without the mod.
-- Tier birds (`hbVultureFeral/Charged/Infernal`) need the mod XML. Kill them or clear the area before removing the mod.
-- `HitchcocksBirds-perches.txt` (and its `.bak`, `.tmp` and `.corrupt` files) in the save folder belong to the mod and can be deleted.
-
-## Limits
-
-- Multiplayer: server-side logic is written for dedicated servers, but it has not been tested there (E8.2). On remote clients the Clear marker uses the vanilla room center.
-- Natural caves are never dug into by birds.
-- EAC must be off.
 
 ## Troubleshooting
 
@@ -57,3 +79,19 @@ Every tuning value is configurable. The `Tuning` fields include `HoldRadius`, `T
 
 - `bash tools/check.sh` is the offline gate: shell syntax, Python tests, build and C# unit tests.
 - Game trials run in an isolated profile: `bash tools/gui/newgame.sh [--general|--production|…]`. See `docs/E1a.md` and `tools/gui/README.md`.
+
+## Eesti keeles
+
+**Surnutel on tiivad.** Hitchcock's Birds on 7 Days to Die V3.5 (b16) mod, mis muudab zombid raisakotkasteks. Nad istuvad katustel, aedadel ja puudel, jälgivad sinu tulekut ning ründavad õhust. See on sõpradega mängimiseks mõeldud alpha. [Laadi uusim versioon alla](https://github.com/pyhak/HitchcocksBirds/releases).
+
+- **Hooned:** maja zombid on linnud katustel ja mujal õues. Kauplejate Clear-ülesanded töötavad edasi.
+- **Loodus:** üksikud linnud istuvad või tiirlevad, 10–20 linnu parved rändavad ringi.
+- **Varjumine:** linnud murravad sisse akendest ja õhukesest katusest.
+- **Screamer:** selle asemel kutsub hoiatav lind kohale ühe parve.
+- **Blood Moon:** lained tulevad õhust ja ründavad baasi. Grupi mängutasemest 80 võib tulla Titan (600 HP), tasemest 250 Behemoth (1500 HP).
+- **Saak:** linnud võivad poetada samu kotte mis zombid, lisaks on väike võimalus saada antibiootikume.
+- **Kadad:** kolm vaikset kadat ning raud- ja teraskuulid. Esimese kada ja 20 kivi saab iga uus mängija. [Arvud ja retseptid (inglise keeles)](https://github.com/pyhak/HitchcocksBirds/blob/feat/hb-kada-tiers/docs/KADA.md).
+- **Seljakott:** 63 kohta, neist 45 ülekoormuseta.
+- **Veel:** taevas on alati pilves, mett leiab kergemini ja toored munad on ohtlikud.
+
+**Paigaldus:** kõigil peab olema sama ZIP. Tee salvestusest varukoopia, kustuta vana `HitchcocksBirds` kaust, paki ZIP lahti kausta `%APPDATA%\7DaysToDie\Mods\` (Windows) või `~/.local/share/7DaysToDie/Mods/` (Linux) ja käivita mäng ilma EAC-ta. Ühismängu juhend: [COOP.md](https://github.com/pyhak/HitchcocksBirds/blob/feat/hb-kada-tiers/docs/COOP.md).

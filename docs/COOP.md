@@ -1,11 +1,11 @@
-# Hitchcock's Birds – ühismäng sõpradega (0.1.0-alpha.2-coop)
+# Hitchcock's Birds – ühismäng sõpradega
 
-Ainult sõpradele mõeldud, mängija hostitud privaatne maailm. Omanik hostib ja mängib ise; sõbrad liituvad. Paketti ei avaldata ning avalikku serverit ei avata. Mängu versioon on 7 Days to Die **V3.5.0 (b16)**, sama versioon kõigil mängijatel.
+Ainult sõpradele mõeldud, mängija hostitud privaatne maailm. Omanik hostib ja mängib ise; sõbrad liituvad. Avalikku serverit ei avata. Mängu versioon on 7 Days to Die **V3.5.0 (b16)**, sama versioon kõigil mängijatel.
 
 ## Pakett (kõigile sama)
 
-- `build/HitchcocksBirds-0.1.0-alpha.2-coop.zip`. Ehitamiseks: `bash tools/package.sh --coop 0.1.0-alpha.2`.
-- SHA-256: `21007a977c8f5ebe10ed4e3b8e2950aa76efdae97b3c4c2c6225ec476d849fe1` (ka [PROGRESS.md](PROGRESS.md) MP real). Kontroll Linuxis: `sha256sum <zip>`. Kontroll Windowsis: `certutil -hashfile <zip> SHA256`.
+- Uusim `…-coop.zip` [väljalasete lehelt](https://github.com/pyhak/HitchcocksBirds/releases).
+- SHA-256 on väljalaske lehel. Kontroll Linuxis: `sha256sum <zip>`. Kontroll Windowsis: `certutil -hashfile <zip> SHA256`.
 - ZIP-is olev `HitchcocksBirds.cfg` lülitab kõik 7 linnumoodulit sisse. Cfg-d ei pea käsitsi vahetama. Kõigil peab olema sama ZIP; kui ühel mängijal on muu cfg või DLL, võib hostil ja kliendil olla erinev käitumine.
 
 ## Paigaldamine
