@@ -48,3 +48,7 @@ Isolated trial profile, one client as host, two sessions, 0 exceptions.
 ## Not verified
 
 A second player seeing and collecting a dropped slingshot in a real session. Every player needs the fixed package, because each computer builds its own model of the item.
+
+## Package
+
+`build/HitchcocksBirds-0.1.0-alpha.7-coop.zip`, SHA256 `eb33b6e735a2d3f5382e825219917450818883b7ca003bed8afcb901a33183a8`. Only the DLL differs from alpha.6. Published as pre-release `v0.1.0-alpha.7-coop` at the owner's request.
