@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HitchcocksBirds.Kada
 {
     // Our model on the held, dropped or previewed item. The vanilla bow prefab underneath supplies only the
-    // attachment and animator base; its renderers are removed.
+    // attachment and animator base; its renderers never draw.
     public class KadaView : MonoBehaviour
     {
         KadaPose pose;
@@ -26,8 +26,10 @@ namespace HitchcocksBirds.Kada
         {
             if (item.GetComponentInChildren<KadaView>(true) != null) return;
             var model = KadaModel.Of(type);
-            foreach (var g in item.GetComponentsInChildren<LODGroup>(true)) { g.enabled = false; Destroy(g); }
-            foreach (var r in item.GetComponentsInChildren<Renderer>(true)) { r.enabled = false; Destroy(r); }
+            // Hidden, never destroyed: Destroy works at the end of the frame, but a dropped item (EntityItem.createMesh)
+            // lists its renderers in this frame and sets "enabled" on every one of them from then on.
+            foreach (var g in item.GetComponentsInChildren<LODGroup>(true)) g.enabled = false;
+            foreach (var r in item.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true;
             var old = item.transform.FindInChilds("ProjectileJoint");
             if (old != null) old.name = "BowJoint";
             var box = item.GetComponent<BoxCollider>();

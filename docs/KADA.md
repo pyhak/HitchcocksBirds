@@ -88,4 +88,4 @@ A stone that lands on a block draws birds close to that point: metal 8 m, wood 4
 
 ## Trial aid
 
-`tools/trial.sh prototype --production --kada-trial` reads `RUN/kada.txt` in the isolated profile: `aim=head` or `aim=body` starts each stone towards that collider of the nearest bird (hit test, damage and roll stay real), `guest=on` sends each hit through the vanilla damage package twice, as a guest would, `guest=cheat` does the same with 60000 damage, `lift=x,y,z` tunes the first-person rest position. Without the environment variable it does nothing.
+`tools/trial.sh prototype --production --kada-trial` reads `RUN/kada.txt` in the isolated profile: `aim=head` or `aim=body` starts each stone towards that collider of the nearest bird (hit test, damage and roll stay real), `guest=on` sends each hit through the vanilla damage package twice, as a guest would, `guest=cheat` does the same with 60000 damage, `drop=guest` drops all three loaded slingshots through the vanilla drop package, `items=on` logs the renderers of every slingshot on the ground, `lift=x,y,z` tunes the first-person rest position. Without the environment variable it does nothing.

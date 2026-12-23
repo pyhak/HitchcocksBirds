@@ -106,6 +106,15 @@ class Tactical(Primitive):
     SOURCE, HEIGHT, RISE = "Tiers/Tactical", .237, .021
 
 
+class View(unittest.TestCase):
+    def test_vanilla_renderers_are_hidden_not_destroyed(self):
+        """EntityItem keeps the renderers it finds in the frame of the drop; a destroyed one throws every tick."""
+        source = (kada.ROOT / "src/Kada/KadaView.cs").read_text()
+        body = re.sub(r"//.*", "", source[source.index("void Build("):source.index("void Draw(")])
+        self.assertNotIn("Destroy", body)
+        self.assertIn("forceRenderingOff = true", body)
+
+
 class Items(unittest.TestCase):
     def setUp(self):
         self.item = {i.get("name"): i for i in ITEMS.iter("item")}
