@@ -58,6 +58,12 @@ A new world is recommended. If the mod is loaded, the main menu has a new black-
 
 Take extra items out of the backpack, delete `Mods/HitchcocksBirds` and turn EAC back on. The world stays playable.
 
+## Free, and a tribute
+
+This mod is a tribute to the work of a great master of film. The connection to his actual work is a very slight one: a mood, an empty street and a few too many birds. It does not retell any of his films. It is an independent fan project, not affiliated with or endorsed by the rights holders of his name and films, or by The Fun Pimps.
+
+This mod is free and always will be. Please do not sell it or put it behind a paywall.
+
 ## Report a problem
 
 Open an [issue](https://github.com/pyhak/HitchcocksBirds/issues) with the game time, what happened and the `[HB` lines of the newest log. The logs are in the `logs` folder next to `Mods`.
@@ -118,3 +124,5 @@ See on sõpradega mängimiseks mõeldud alpha. [Laadi uusim versioon alla](https
 </details>
 
 **Paigaldus:** kõigil peab olema sama ZIP. Tee salvestusest varukoopia, kustuta vana `HitchcocksBirds` kaust, paki ZIP lahti kausta `%APPDATA%\7DaysToDie\Mods\` (Windows) või `~/.local/share/7DaysToDie/Mods/` (Linux) ja käivita mäng ilma EAC-ta. Ühismängu juhend: [COOP.md](https://github.com/pyhak/HitchcocksBirds/blob/feat/hb-kada-tiers/docs/COOP.md).
+
+**Tasuta austusavaldus:** mod on kummardus suure filmimeistri loomingule. Kokkupuude tema päris loominguga on väga õrn: meeleolu, tühi tänav ja natuke liiga palju linde. Ühtegi tema filmi see ümber ei jutusta. See on sõltumatu fänniprojekt, mis pole seotud tema nime ja filmide õiguste omanike ega The Fun Pimpsiga. Mod on tasuta ja jääb tasuta. Palun ära müü seda ega pane maksumüüri taha.
