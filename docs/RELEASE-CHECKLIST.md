@@ -34,3 +34,11 @@ Status per item: PASS / FAIL / BLOCKED / PENDING. No publishing or tagging witho
 | R2 independent modules, per-module fail-closed | PASS | reports/R1-R2.md |
 | R4 custom waves wait for Blood Moon / native wave / own budget | PASS (native part offline) | reports/R3-R4-runtime.md |
 | Versioned package name / ModInfo version bump | PASS | `HitchcocksBirds 0.1.0`, `HitchcocksBirds-0.1.0-alpha.2.zip` (PROGRESS.md for SHA-256) |
+
+## Automatic synchronization with 7daystodiemods.com
+
+The mod page on [7daystodiemods.com](https://7daystodiemods.com) is set up to synchronize automatically with this repository through the site's GitHub Sync.
+
+- The file `.7daystodiemods` in the root of the public `main` branch holds the site's code for this mod. Do not edit, rename or delete it, and keep it when `main` is merged or rewritten.
+- Treat everything published on GitHub as public on the mod site too: check the package, SHA-256 and release text before publishing a release.
+- After each release, open the mod page and check the version, the text and that the download is the `…-coop.zip`. Our releases are marked as pre-releases; whether the site picks those up has not been confirmed yet.
