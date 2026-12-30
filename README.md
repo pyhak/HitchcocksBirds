@@ -10,7 +10,7 @@ Look up. Walk softly. Bring a slingshot.
 
 ![Main menu picture](https://raw.githubusercontent.com/pyhak/HitchcocksBirds/feat/hb-kada-tiers/art/HitchcocksBirds-menu.png)
 
-**Status:** alpha for playing with friends, not a stable release. [Download the newest version](https://github.com/pyhak/HitchcocksBirds/releases). Most features have been tested by one player hosting on Linux; play with real guests is still being tested.
+**Status:** alpha for playing with friends, not a stable release. [Download the newest version](https://github.com/pyhak/HitchcocksBirds/releases). [Changelog](https://github.com/pyhak/HitchcocksBirds/blob/feat/hb-kada-tiers/CHANGELOG.md). Most features have been tested by one player hosting on Linux; play with real guests is still being tested.
 
 ## What changes
 
@@ -106,7 +106,7 @@ Hitchcock's Birds on teistsugune lähenemine 7 Days to Die'le (V3.5, b16), täis
 
 Vaata üles. Astu tasa. Võta kada kaasa.
 
-See on sõpradega mängimiseks mõeldud alpha. [Laadi uusim versioon alla](https://github.com/pyhak/HitchcocksBirds/releases).
+See on sõpradega mängimiseks mõeldud alpha. [Laadi uusim versioon alla](https://github.com/pyhak/HitchcocksBirds/releases). [Muudatused (inglise keeles)](https://github.com/pyhak/HitchcocksBirds/blob/feat/hb-kada-tiers/CHANGELOG.md).
 
 <details>
 <summary><b>Mis täpselt muutub? (rikub üllatused ära)</b></summary>
