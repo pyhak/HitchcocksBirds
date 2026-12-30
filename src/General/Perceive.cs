@@ -111,6 +111,9 @@ namespace HitchcocksBirds.General
             var b = __instance;
             try
             {
+                // Vanilla creates the sorter only in SetSleeper. Birds we put to sleep ourselves (nature, hordes)
+                // never went through it, and List.Sort(null) throws as soon as two players are in sight range.
+                if (b.sorter == null) b.sorter = new EAISetNearestEntityAsTargetSorter(b);
                 if (b.IsDead() || !b.IsSleeping || !Ours(b)) return;
                 float d = Nearest(b, true);
                 if (Perception.Calm(b.IsSleeping, b.GetAttackTarget() != null, d, Tuning.Default))

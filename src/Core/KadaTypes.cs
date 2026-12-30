@@ -11,6 +11,7 @@ namespace HitchcocksBirds.Core
         internal static readonly KadaAmmo Steel = new KadaAmmo { Item = "hbAmmoSteelBall", Damage = 1.5f, Gravity = .7f };
     }
 
+    // Values of quality 1; higher quality adds damage and durability in xml/kada_items.xml.
     // One row per slingshot; the only place where they differ in code. Ammo is in the order of the item's
     // Magazine_items (weakest first), so an index means the same ball on every peer.
     internal sealed class KadaType

@@ -10,3 +10,4 @@ hbAmmoIronBallDesc,items,Ammo,,,,"Slingshot ammo. 25% more damage than a Small S
 hbAmmoSteelBall,items,Ammo,,,,Steel Ball
 hbAmmoSteelBallDesc,items,Ammo,,,,"Slingshot ammo. 50% more damage than a Small Stone, a flatter flight and less stopped by armor.\n\nFor the Tactical Slingshot only."
 hbKadaStone,items,Gun,,,,Slingshot Stone
+statHbKadaDraw,ui_display,Item stat,,,,Full Draw (seconds)

@@ -5,6 +5,10 @@
 	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingBows']/effect_group">
 		<passive_effect name="RecipeTagUnlocked" operation="base_set" level="21,100" value="1" tags="hbKadaHunter"/>
 		<passive_effect name="RecipeTagUnlocked" operation="base_set" level="36,100" value="1" tags="hbKadaTactical,hbAmmoSteelBall"/>
+		<!-- Quality 2 to 6 at the levels of the Primitive Bow, the Iron Crossbow and the Compound Bow. -->
+		<passive_effect name="CraftingTier" operation="base_add" level="2,4,6,8,10,75" value="1,2,3,4,5,5" tags="hbKada"/>
+		<passive_effect name="CraftingTier" operation="base_add" level="23,26,29,32,35,75" value="1,2,3,4,5,5" tags="hbKadaHunter"/>
+		<passive_effect name="CraftingTier" operation="base_add" level="39,43,47,51,55,75" value="1,2,3,4,5,5" tags="hbKadaTactical"/>
 	</append>
 	<append xpath="/progression/crafting_skills/crafting_skill[@name='craftingBows']/display_entry[@item='gunBowT1IronCrossbow']">
 		<unlock_entry item="hbKadaHunter" unlock_tier="1"/>

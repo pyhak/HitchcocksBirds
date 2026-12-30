@@ -53,7 +53,7 @@ namespace HitchcocksBirds.Kada
             var fired = ledger.Find(r.Source.getEntityId(), id);
             float damage = fired != null && fired.Type == type ? fired.Damage : type.Damage(0, 0);
             var stone = (ItemActionAttack)ItemClass.GetItemClass(KadaStone.Item).Actions[0];
-            float bonus = shooter != null ? stone.GetDamageEntity(ItemClass.GetItem(type.Item), shooter) / KadaType.BaseDamage : 1;
+            float bonus = shooter != null ? stone.GetDamageEntity(KadaMod.Item(type, r.Source.AttackingItem.Quality), shooter) / KadaType.BaseDamage : 1;
             int most = KadaRules.Ceiling(damage, bonus, shooter != null && shooter.IsCrouching, (r.HitBodyPart & EnumBodyPartHit.Head) != 0,
                 ItemActionAttack.HeadshotMultiplier, ItemActionAttack.RangedDamagePercent * Math.Max(1f, ItemActionAttack.EntityIncomingDamageModifier));
             if (KadaTrial.On) Log.Out(Tag + "guest damage=" + r.Strength + " most=" + most + " bonus=" + bonus.ToString("0.00"));

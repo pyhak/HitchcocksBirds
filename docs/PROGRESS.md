@@ -115,6 +115,8 @@ ZIP: `build/HitchcocksBirds-0.1.0-alpha.2-coop.zip`, SHA-256 `21007a977c8f5ebe10
 | 7daystodiemods.com GitHub Sync | FILE ON MAIN, first sync PENDING | `.7daystodiemods` in the root of `main` (a03ddf1), nothing else merged; [release notes for maintainers](RELEASE-CHECKLIST.md#automatic-synchronization-with-7daystodiemodscom) |
 | Dropped slingshot error (after alpha.6) | FIXED, PASS (host), second player PENDING | `NullReferenceException` in `EntityItem.VisiblityCheck` every tick while a slingshot lay near. Vanilla bow renderers are now hidden, not destroyed; all three slingshots dropped, collected, stored and reloaded with 0 exceptions; [report](reports/kada-drop-fix.md). Released in `v0.1.0-alpha.7-coop` |
 | alpha.6 Hunter, Tactical, iron and steel balls | PASS (host), guest play PENDING | Branch `feat/hb-kada-tiers`. Models, ammo wheel, damage, unlocks at bows 21 and 36, forged guest damage cut in the game; [report](reports/alpha6-kada.md), [KADA](KADA.md) |
+| Null sorter of sleeping birds (alpha.8) | FIXED, PASS (offline), co-op play PENDING | `ArgumentException: At least one object must implement IComparable` in `EntityVulture.updateTasks` every tick when two players are near a bird that the mod put to sleep: vanilla creates the sorter only in `SetSleeper`. `Perceive.CalmTick` now creates it |
+| Slingshot info window and quality 1 to 6 (alpha.8) | PASS (offline and isolated dedicated server), look and guest play PENDING | Damage, durability, recipe cost, 0 mod slots and old items read as quality 1 were measured in the engine; the host's guest damage ceiling uses the weapon's quality; [KADA](KADA.md) |
 | E6.5 tree polish | ON HOLD | scale-aware branch filter + settle retry committed (b70baf6); reject counters (db0bc23) |
 
 ## Next

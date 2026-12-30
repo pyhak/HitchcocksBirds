@@ -23,6 +23,7 @@ namespace HitchcocksBirds.Kada
             {
                 h.Patch(AccessTools.Method(typeof(ItemActionLauncher), "instantiateProjectile"), prefix: new HarmonyMethod(typeof(KadaMod), nameof(Load)));
                 h.Patch(AccessTools.Method(typeof(ItemClass), "InitializeModel"), postfix: new HarmonyMethod(typeof(KadaMod), nameof(Model)));
+                h.Patch(AccessTools.Method(typeof(EntityPlayerLocal), "SetupStartingItems"), prefix: new HarmonyMethod(typeof(KadaMod), nameof(Starter)));
                 KadaHost.Install(h);
                 Ready = true;
                 Log.Out("[HB.KADA] ready");
@@ -31,6 +32,24 @@ namespace HitchcocksBirds.Kada
             {
                 try { h.UnpatchSelf(); } catch (Exception u) { Log.Error("[HB.KADA] unpatch " + u); }
                 Log.Error("[HB.KADA] slingshot disabled: " + e);
+            }
+        }
+
+        // ItemClass.GetItem would roll a random quality.
+        internal static ItemValue Item(Core.KadaType type, int quality)
+        {
+            quality = Mathf.Clamp(quality, 1, 6);
+            return new ItemValue(ItemClass.GetItemClass(type.Item).Id, quality, quality);
+        }
+
+        // The starter slingshot is always quality 1.
+        static void Starter(EntityPlayerLocal __instance)
+        {
+            foreach (var stack in __instance.itemsOnEnterGame)
+            {
+                var c = stack.itemValue.ItemClass;
+                var type = c != null ? Core.KadaType.Of(c.Name) : null;
+                if (type != null) stack.itemValue = Item(type, 1);
             }
         }
 

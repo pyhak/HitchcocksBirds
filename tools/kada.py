@@ -183,7 +183,7 @@ def main(game, out):
     merge(out / "Config/items.xml", [items])
     merge(out / "Config/entityclasses.xml", list(starter.generate(classes, ET.parse(game / "items.xml").getroot(), items)))
     merge(out / "Config/entityclasses.xml", list(ET.parse(ROOT / "xml/backpack.xml").getroot()))
-    for name in ("recipes.xml", "progression.xml", "Localization.csv"):
+    for name in ("recipes.xml", "progression.xml", "ui_display.xml", "Localization.csv"):
         shutil.copyfile(ROOT / "xml" / name, out / "Config" / name)
     kada = out / "Kada"
     kada.mkdir()

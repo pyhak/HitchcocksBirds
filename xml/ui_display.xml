@@ -1,0 +1,15 @@
+<!-- Stats on the slingshots' info window. Damage, speed and draw time come from src/Core/KadaTypes.cs, so they are shown
+     through display_value only (xml/kada_items.xml): a real EntityDamage effect would change the damage itself.
+     Values are for a full draw with a Small Stone. Own display group: a comparison with a bow would read them as 0. -->
+<configs>
+	<append xpath="/ui_display_info">
+		<item_display>
+			<item_display_info display_type="hbKada" display_group="groupHbKada">
+				<display_entry name="dHbKadaDamage" display_type="Decimal1" title_key="statEntityDamageRanged"/>
+				<display_entry name="dHbKadaSpeed" title_key="statProjectileVelocity"/>
+				<display_entry name="dHbKadaDraw" display_type="Decimal1" title_key="statHbKadaDraw" negative_preferred="true"/>
+				<display_entry name="DegradationMax" title_key="statDegradationMax"/>
+			</item_display_info>
+		</item_display>
+	</append>
+</configs>

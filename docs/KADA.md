@@ -9,7 +9,7 @@ Quiet weapons against birds. The first came in alpha.5, Hunter, Tactical and the
 | Body damage, no draw to full draw | 15 to 25 | 25 to 40 | 40 to 60 |
 | Full draw | 1.2 s | 1.0 s | 0.8 s |
 | Ball speed, no draw to full draw | 14 to 40 m/s | 19 to 55 m/s | 26 to 75 m/s |
-| Durability | 150 shots | 350 | 600 |
+| Durability, quality 1 to 6 | 150 to 300 shots | 350 to 600 | 600 to 1000 |
 | Repair | Wood | Repair Kit | Repair Kit |
 | Ammo | Small Stone | Small Stone, Iron Ball | Small Stone, Iron Ball, Steel Ball |
 
@@ -19,7 +19,21 @@ Quiet weapons against birds. The first came in alpha.5, Hunter, Tactical and the
 | Iron Ball (`hbAmmoIronBall`) | x1.25 | 15% less drop | normal |
 | Steel Ball (`hbAmmoSteelBall`) | x1.5 | 30% less drop | half the target's armor, as the vanilla steel arrow |
 
-Full draw damage: Hunter 40 / 50, Tactical 60 / 75 / 90. The game's difficulty and the vanilla head multiplier come on top.
+Full draw damage at quality 1: Hunter 40 / 50, Tactical 60 / 75 / 90. The game's difficulty and the vanilla head multiplier come on top.
+
+## Quality (alpha.8)
+
+Quality 1 is the table above. Each level adds 7% damage, up to +35% at quality 6 (full draw with a stone: 33.75 / 54 / 81), as on the vanilla bows, and durability. Draw time, ball speed, headshot odds and the lack of mod slots stay the same.
+
+| Quality | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Slingshot, Bows level | start | 2 | 4 | 6 | 8 | 10 |
+| Hunter, Bows level | 21 | 23 | 26 | 29 | 32 | 35 |
+| Tactical, Bows level | 36 | 39 | 43 | 47 | 51 | 55 |
+
+Higher quality costs more. Per level, Hunter: 1 Wood, 1 Forged Iron, 1 Scrap Polymers; Tactical: 1 Forged Steel, 1 Mechanical Parts, 2 Scrap Polymers. The starter slingshot and every slingshot made before alpha.8 are quality 1.
+
+The info window shows full draw damage with a stone, ball speed, draw time and durability (`xml/ui_display.xml`). They are display values; a test keeps them equal to `KadaTypes.cs`.
 
 ## In play
 

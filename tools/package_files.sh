@@ -14,6 +14,7 @@ Config/items.xml
 Config/loot.xml
 Config/progression.xml
 Config/recipes.xml
+Config/ui_display.xml
 HitchcocksBirds.cfg
 HitchcocksBirds.dll
 Kada

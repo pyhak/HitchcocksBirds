@@ -138,6 +138,23 @@ class Items(unittest.TestCase):
         stone = self.action("hbKadaStone")
         self.assertIn("BaseDamage = %s, BaseSpeed = %s;" % (stone["DamageEntity"], stone["Velocity"]), code)
 
+    def test_info_window_shows_the_code_values(self):
+        code = (kada.ROOT / "src/Core/KadaTypes.cs").read_text()
+        rows = re.findall(r'Item = "(hbKada\w*)".*?FullDraw = ([\d.]+)f?, MinDamage = \d+, MaxDamage = (\d+), Speed = (\d+)', code)
+        self.assertEqual([r[0] for r in rows], KADAS)
+        info = ET.parse(kada.ROOT / "xml/ui_display.xml").find(".//item_display_info[@display_type='hbKada']")
+        entries = {e.get("name") for e in info}
+        for item, draw, damage, speed in rows:
+            self.assertEqual(prop(self.item[item], "DisplayType"), "hbKada")
+            shown = {e.get("name"): [float(v) for v in e.get("value").split(",")] for e in self.item[item].iter("display_value")}
+            # The real bonus: 7% at quality 2 up to 35% at quality 6.
+            bonus = self.item[item].find("effect_group/passive_effect[@name='EntityDamage']")
+            self.assertEqual((bonus.get("operation"), bonus.get("value"), bonus.get("tier")), ("perc_add", ".07,.35", "2,6"))
+            self.assertEqual(shown, {"dHbKadaDamage": [round(int(damage) * (1 + .07 * q), 2) for q in range(6)],
+                                     "dHbKadaSpeed": [float(speed)], "dHbKadaDraw": [float(draw)]})
+            self.assertLessEqual(set(shown), entries)
+        self.assertIn("\nstatHbKadaDraw,", (kada.ROOT / "xml/Localization.csv").read_text())
+
     def test_no_sound_wakes_birds(self):
         for name in KADAS:
             self.assertTrue(all(v == "" for k, v in self.action(name).items() if k.startswith("Sound_")))
@@ -150,7 +167,8 @@ class Items(unittest.TestCase):
         for name in KADAS[1:]:
             changed = {k[1] for k in flat(name) ^ base} - {name, "hbKada"}
             self.assertEqual(changed, {"Material", "UnlockedBy", "CustomIcon", "DescriptionKey", "RepairTools", "EconomicValue",
-                                       "Group", "Magazine_items", "DegradationMax"})
+                                       "Group", "Magazine_items", "DegradationMax",
+                                       "dHbKadaDamage", "dHbKadaSpeed", "dHbKadaDraw"})
             self.assertEqual(prop(self.item[name], "RepairTools"), "resourceRepairKit")
 
     def test_steel_only_pierces_armor(self):
@@ -182,18 +200,37 @@ class Items(unittest.TestCase):
         durability = [self.item[n].find("effect_group/passive_effect[@name='DegradationMax']").get("value") for n in KADAS]
         self.assertEqual(durability, ["150", "350", "600"])
 
+    def test_quality(self):
+        for name, durability in zip(KADAS, ("150,300", "350,600", "600,1000")):
+            i = self.item[name]
+            self.assertEqual(prop(i, "QualityMin"), "1")
+            self.assertIsNone(i.find("effect_group").get("tiered"))
+            rows = i.findall("effect_group/passive_effect[@name='DegradationMax']")
+            # An item without quality must keep a durability: at 0 the game refuses to shoot.
+            self.assertEqual([(r.get("value"), r.get("tier")) for r in rows], [(durability.split(",")[0], None), (durability, "1,6")])
+            self.assertEqual(i.find("effect_group/passive_effect[@name='ModSlots']").get("value"), "0")
+
 
 class Crafting(unittest.TestCase):
     RECIPES = {r.get("name"): r for r in ET.parse(kada.ROOT / "xml/recipes.xml").iter("recipe")}
     SKILL = ET.parse(kada.ROOT / "xml/progression.xml").getroot()
 
     def test_unlocks(self):
-        level = {t: int(e.get("level").split(",")[0]) for e in self.SKILL.iter("passive_effect") for t in e.get("tags").split(",")}
+        level = {t: int(e.get("level").split(",")[0]) for e in self.SKILL.iter("passive_effect")
+                 if e.get("name") == "RecipeTagUnlocked" for t in e.get("tags").split(",")}
         self.assertEqual(level, {"hbKadaHunter": 21, "hbKadaTactical": 36, "hbAmmoSteelBall": 36})
         learnable = {n for n, r in self.RECIPES.items() if "learnable" in (r.get("tags") or "").split(",")}
         self.assertEqual(learnable, set(level))
         marked = {i.get("name") for i in ITEMS.iter("item") if i.find("property[@name='UnlockedBy']") is not None}
         self.assertEqual(marked, set(level))
+
+    @unittest.skipUnless(GAME, "needs GAME_DIR")
+    def test_quality_levels_follow_the_bows(self):
+        def tiers(root):
+            return {e.get("tags"): (e.get("level"), e.get("value")) for e in root.iter("passive_effect") if e.get("name") == "CraftingTier"}
+        ours, bows = tiers(self.SKILL), tiers(ET.parse(GAME / "progression.xml").getroot())
+        self.assertEqual(ours, {"hbKada": bows["gunBowT0PrimitiveBow"], "hbKadaHunter": bows["gunBowT1IronCrossbow"],
+                                "hbKadaTactical": bows["gunBowT3CompoundBow"]})
 
     def test_workbench_and_batches(self):
         self.assertEqual({n for n, r in self.RECIPES.items() if r.get("craft_area") == "workbench"},
