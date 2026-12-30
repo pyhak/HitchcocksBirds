@@ -2,7 +2,7 @@
 
 Everyone, host and guests, needs the same version. Downloads: [releases](https://github.com/pyhak/HitchcocksBirds/releases).
 
-## 0.1.0-alpha.8 (2026-12-30, not released yet)
+## 0.1.0-alpha.8 (2026-12-30)
 
 ### Fixed
 - Red `ArgumentException: At least one object must implement IComparable` errors when two or more players were near a sleeping bird. Such a bird also failed to notice players.
